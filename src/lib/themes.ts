@@ -30,7 +30,7 @@ export type ThemeCategory =
   | "Bold"
   | "Classic";
 
-export type ThemeFont = "cormorant" | "inter" | "baloo" | "caveat" | "vt323" | "great-vibes";
+export type ThemeFont = "cormorant" | "inter" | "baloo" | "caveat" | "vt323" | "great-vibes" | "instrument-serif";
 
 /** The heading/display font of a theme. The body font stays Inter. */
 export const THEME_FONT_STACKS: Record<ThemeFont, string> = {
@@ -40,6 +40,7 @@ export const THEME_FONT_STACKS: Record<ThemeFont, string> = {
   caveat: '"Caveat", "Cormorant Garamond", cursive',
   vt323: '"VT323", "Courier New", monospace',
   "great-vibes": '"Great Vibes", "Cormorant Garamond", cursive',
+  "instrument-serif": '"Instrument Serif", Georgia, "Times New Roman", serif',
 };
 
 export const THEME_FONTS: { name: ThemeFont; label: string }[] = [
@@ -49,6 +50,7 @@ export const THEME_FONTS: { name: ThemeFont; label: string }[] = [
   { name: "caveat", label: "Handwritten" },
   { name: "vt323", label: "Pixel retro" },
   { name: "great-vibes", label: "Romantic script" },
+  { name: "instrument-serif", label: "Playful serif" },
 ];
 
 /** How a wall's message cards are shaped and finished. */
@@ -368,6 +370,17 @@ export const THEMES: ThemeDef[] = [
     decorations: ["dollar", "stars", "sparkles"],
     defaults: { bg: "#0f2e1b", accent: "#c9a227", secondary: "#163d24", card: "#14301f", ink: "#f0f7e8" },
     card: { bg: ["#14301f", "#0f2e1b", "#1a3d27"], ink: "#f0f7e8", muted: "#a8c4a0", accent: "#d4af37", letter: "#f3f0d8", letterInk: "#14261a" },
+  },
+  {
+    name: "whimsi",
+    label: "Whimsi",
+    blurb: "Pastel sky, cream cards, playful stickers",
+    category: "Pastel",
+    font: "instrument-serif",
+    cardStyle: "rounded",
+    decorations: ["hearts", "stars", "sparkles"],
+    defaults: { bg: "#bfe9ee", accent: "#ee6aa7", secondary: "#e3f5f6", card: "#fffaf3", ink: "#1f1a1c" },
+    card: { bg: ["#fffaf3", "#ffeaf3", "#e3f5f6"], ink: "#1f1a1c", muted: "#5d5558", accent: "#ee6aa7", letter: "#fffaf3", letterInk: "#1f1a1c" },
   },
 ];
 
