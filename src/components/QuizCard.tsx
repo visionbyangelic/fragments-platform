@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { RotateCcw, Share2, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  buildLeaderboard,
   fetchAttempts,
   fetchQuestions,
   isQuizOpen,
@@ -33,9 +33,12 @@ import {
 
 // The quiz card on a wall: "How well do you know me?" with a QUIZ
 // badge, just like the poll card. Visitors play it right on the
-// wall, one question at a time, then see their score. The
-// leaderboard only shows when the owner flipped it public; the
-// owner sees every score in the gate either way.
+// wall, one question at a time, then see their score. The card
+// stays in the wall flow, in your face; the leaderboard lives in
+// its own tab on the wall, and finishing the quiz offers a jump
+// there. The board only shows when the owner flipped it public
+// (or to the owner themself); the owner sees every score in the
+// gate either way.
 
 type Stage = "idle" | "name" | "playing" | "result";
 
@@ -46,7 +49,7 @@ function resultLine(score: number, total: number): string {
   return "Have you two actually met?";
 }
 
-function LeaderboardList({
+export function LeaderboardList({
   entries,
   visitorId,
 }: {
@@ -291,6 +294,8 @@ export function QuizCard({
   ownerName,
   wallTheme,
   customTheme,
+  isOwner,
+  onShowLeaderboard,
 }: {
   quiz: Quiz;
   visitorId: string | null;
@@ -298,6 +303,8 @@ export function QuizCard({
   ownerName: string;
   wallTheme: string;
   customTheme?: CustomTheme | null;
+  isOwner: boolean;
+  onShowLeaderboard?: () => void;
 }) {
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
@@ -311,8 +318,8 @@ export function QuizCard({
   const [lastScore, setLastScore] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const queryClient = useQueryClient();
   const open = isQuizOpen(quiz);
-  const leaderboard = buildLeaderboard(attempts);
   const players = new Set(attempts.map((a) => a.visitor_id)).size;
   const myBest = attempts
     .filter((a) => a.visitor_id === visitorId)
@@ -400,6 +407,10 @@ export function QuizCard({
         total,
       });
       setAttempts((prev) => [attempt, ...prev]);
+      // The wall's Leaderboard tab reads the same attempts through
+      // its own query — mark it stale now so the board shows this
+      // score the moment the player opens the tab.
+      queryClient.invalidateQueries({ queryKey: ["quiz-attempts", quiz.id] });
     } catch {
       toast.error("Could not save your score — it still counts here, just not on the board");
     } finally {
@@ -433,9 +444,6 @@ export function QuizCard({
           >
             {open ? "Take the quiz" : "This quiz is closed"}
           </Button>
-          {quiz.leaderboard_public && (
-            <LeaderboardList entries={leaderboard} visitorId={visitorId} />
-          )}
         </>
       )}
 
@@ -553,8 +561,15 @@ export function QuizCard({
             <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden />
             Play again — only your best counts
           </Button>
-          {quiz.leaderboard_public && (
-            <LeaderboardList entries={leaderboard} visitorId={visitorId} />
+          {(quiz.leaderboard_public || isOwner) && onShowLeaderboard && (
+            <Button
+              onClick={onShowLeaderboard}
+              variant="secondary"
+              className="mt-2 w-full rounded-full"
+            >
+              <Trophy className="mr-1.5 h-4 w-4" aria-hidden />
+              See where you rank
+            </Button>
           )}
         </div>
       )}

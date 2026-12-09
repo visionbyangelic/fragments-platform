@@ -551,6 +551,15 @@ function GatePage() {
     }
   }
 
+  async function copyQuizLink() {
+    try {
+      await navigator.clipboard.writeText(`${wallUrl}#quiz`);
+      toast.success("Quiz link copied");
+    } catch {
+      toast.error("Copy failed, long-press the link instead");
+    }
+  }
+
   async function toggleFeatured(entryId: string) {
     try {
       await updateProfile(profile!.id, {
@@ -820,6 +829,9 @@ function GatePage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button variant="secondary" onClick={closeActiveQuiz} className="rounded-full">
                     Close the quiz
+                  </Button>
+                  <Button variant="secondary" onClick={copyQuizLink} className="rounded-full">
+                    <Copy className="mr-2 h-4 w-4" /> Copy quiz link
                   </Button>
                   <Button variant="ghost" asChild className="rounded-full">
                     <a href={wallUrl} target="_blank" rel="noreferrer">

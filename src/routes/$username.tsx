@@ -7,7 +7,7 @@ import { FragmentCard } from "@/components/FragmentCard";
 import { QASection } from "@/components/QASection";
 import { SerendipityModal } from "@/components/SerendipityModal";
 import { PollCard } from "@/components/PollCard";
-import { QuizCard } from "@/components/QuizCard";
+import { LeaderboardList, QuizCard } from "@/components/QuizCard";
 import { CapsuleSection } from "@/components/CapsuleSection";
 import {
   fetchEntries,
@@ -17,8 +17,8 @@ import {
   type SealedEntry,
 } from "@/lib/entries";
 import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
-import { fetchActiveQuiz, type Quiz } from "@/lib/quizzes";
 import { fetchLatestPoll, type Poll } from "@/lib/polls";
+import { fetchActiveQuiz, fetchAttempts, buildLeaderboard, type Quiz } from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
 import { fetchReplies } from "@/lib/replies";
@@ -50,6 +50,7 @@ import {
   MessageCircleQuestionMark as MessageCircleQuestion,
   ShieldCheck,
   Sparkles,
+  Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -103,7 +104,7 @@ function Wall() {
   const themedFor = useRef<string | null>(null);
   const [serendipityOpen, setSerendipityOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
-  const [tab, setTab] = useState<"board" | "ama">("board");
+  const [tab, setTab] = useState<"board" | "ama" | "leaderboard">("board");
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -141,6 +142,12 @@ function Wall() {
     queryFn: () => fetchActiveQuiz(profileId!).catch(() => null as Quiz | null),
     enabled: !!profileId,
   });
+  const { data: quizAttempts = [], refetch: refetchQuizAttempts } = useQuery({
+    queryKey: ["quiz-attempts", activeQuiz?.id],
+    queryFn: () => fetchAttempts(activeQuiz!.id).catch(() => []),
+    enabled: !!activeQuiz?.id,
+  });
+  const quizLeaderboard = buildLeaderboard(quizAttempts);
   const { data: capsules = [] } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
@@ -195,6 +202,15 @@ function Wall() {
     applyWallpaperImage(wallpaperUrl, wallpaperTextColor);
     return () => clearWallpaperImage();
   }, [wallpaperUrl, wallpaperTextColor]);
+
+  // A shared quiz link (.../username#quiz) lands the visitor on the quiz card.
+  // This effect sits up here with the other effects — never after the
+  // loading early-returns below, or the hook count changes once the
+  // profile loads and React throws error #310.
+  useEffect(() => {
+    if (window.location.hash !== "#quiz") return;
+    document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [activeQuiz]);
 
   if (profileLoading) {
     return <div className="flex min-h-screen items-center justify-center bg-[#fffaf3] text-[#1f1a1c]">Loading...</div>;
@@ -260,7 +276,18 @@ function Wall() {
     });
 
   const qaOn = showSection(profile.sections, "qa");
-  const effectiveTab = tab === "ama" && !qaOn ? "board" : tab;
+  // The leaderboard gets its own tab: the quiz card stays in the
+  // wall flow, in your face, and the board lives here, where a
+  // long list has room. The tab only shows while a quiz is live
+  // and its board is public — or to the wall's owner.
+  const showLeaderboardTab =
+    !!activeQuiz &&
+    showSection(profile.sections, "quiz") &&
+    (activeQuiz.leaderboard_public || isOwner);
+  const effectiveTab =
+    (tab === "ama" && !qaOn) || (tab === "leaderboard" && !showLeaderboardTab)
+      ? "board"
+      : tab;
 
   async function toggleFeatured(entryId: string) {
     try {
@@ -367,7 +394,15 @@ function Wall() {
 
       <main className="mx-auto max-w-6xl px-6 py-20">
         <div className="mb-12 flex justify-center">
-          <div className={`glass grid w-full max-w-md ${qaOn ? "grid-cols-2" : "grid-cols-1"} rounded-4xl p-1`}>
+          <div
+            className={`glass grid w-full ${
+              qaOn && showLeaderboardTab
+                ? "max-w-lg grid-cols-3"
+                : qaOn || showLeaderboardTab
+                  ? "max-w-md grid-cols-2"
+                  : "max-w-md grid-cols-1"
+            } rounded-4xl p-1`}
+          >
             <button
               onClick={() => setTab("board")}
               className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-medium transition ${
@@ -388,6 +423,17 @@ function Wall() {
                 Q&A
               </button>
             )}
+            {showLeaderboardTab && (
+              <button
+                onClick={() => setTab("leaderboard")}
+                className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-medium transition ${
+                  effectiveTab === "leaderboard" ? "bg-primary text-primary-foreground" : "text-foreground/70"
+                }`}
+              >
+                <Trophy className="h-4 w-4" aria-hidden />
+                Leaderboard
+              </button>
+            )}
           </div>
         </div>
 
@@ -400,7 +446,7 @@ function Wall() {
             )}
 
             {activeQuiz && showSection(profile.sections, "quiz") && (
-              <div className="mx-auto mb-12 max-w-2xl">
+              <div id="quiz" className="mx-auto mb-12 max-w-2xl">
                 <QuizCard
                   quiz={activeQuiz}
                   visitorId={getVisitorId()}
@@ -408,6 +454,13 @@ function Wall() {
                   ownerName={profile.display_name}
                   wallTheme={wallThemeName}
                   customTheme={parseCustomTheme(profile.custom_theme)}
+                  isOwner={isOwner}
+                  onShowLeaderboard={() => {
+                    // Fresh board before the player sees it — the
+                    // attempts query caches, so ask for the latest.
+                    refetchQuizAttempts();
+                    setTab("leaderboard");
+                  }}
                 />
               </div>
             )}
@@ -492,6 +545,26 @@ function Wall() {
               )}
             </div>
           </>
+        ) : effectiveTab === "leaderboard" ? (
+          <div className="mx-auto max-w-2xl">
+            <div className="frag-card glass mb-5 break-inside-avoid rounded-[var(--card-radius)] p-6 sm:p-7">
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                {activeQuiz?.title}
+              </p>
+              {activeQuiz && !activeQuiz.leaderboard_public && isOwner && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Only you can see this board — flip it public in your gate to show everyone.
+                </p>
+              )}
+              {quizLeaderboard.length === 0 ? (
+                <p className="mt-5 text-sm text-muted-foreground">
+                  No one has played yet. Be the first to take the quiz.
+                </p>
+              ) : (
+                <LeaderboardList entries={quizLeaderboard} visitorId={getVisitorId()} />
+              )}
+            </div>
+          </div>
         ) : (
           <QASection
             questions={questions}
