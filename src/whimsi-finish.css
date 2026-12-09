@@ -1,0 +1,132 @@
+/* The Whimsi finish: the rest of the wall wears the sticker-book rules too.
+   Imported by styles.css (it must stay small enough to upload for previews).
+   Every rule below is scoped to Whimsi walls only. */
+
+/* Whimsi finish: the rest of the wall wears the sticker-book rules
+   too, straight from playwhimsi's own stylesheet — solid cream
+   cards, ink-outlined pill buttons with a hard offset shadow, white
+   inputs with an ink edge, and the quiz playing like Whimsi's own
+   (big serif question, hot-pink progress bar, sun-yellow score
+   badge). Scoped to Whimsi walls only, so every other theme is
+   untouched, and dialogs portal outside the wall, so they keep
+   their own look. */
+[data-theme="whimsi"] .wall-page .glass {
+  background: #fffaf3;
+  border: 2px solid #1f1a1c;
+  box-shadow: 3px 4px 0 #1f1a1c;
+}
+
+/* Main action buttons — the pink pills, the hot-pink primary, the
+   form submit and the hero call-to-action: ink outline, hard
+   shadow, and Whimsi's press-down feel. */
+[data-theme="whimsi"] .wall-page .frag-card button[class*="bg-primary"]:not([class*="text-left"]),
+[data-theme="whimsi"] .wall-page .frag-card button[class*="bg-secondary"],
+[data-theme="whimsi"] .wall-page form.glass button[type="submit"],
+[data-theme="whimsi"] .wall-page header button[class*="bg-primary"] {
+  border: 2px solid #1f1a1c;
+  box-shadow: 3px 4px 0 #1f1a1c;
+  font-weight: 700;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+[data-theme="whimsi"] .wall-page .frag-card button[class*="bg-primary"]:not([class*="text-left"]):hover,
+[data-theme="whimsi"] .wall-page .frag-card button[class*="bg-secondary"]:hover,
+[data-theme="whimsi"] .wall-page form.glass button[type="submit"]:hover,
+[data-theme="whimsi"] .wall-page header button[class*="bg-primary"]:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 5px 0 #1f1a1c;
+}
+[data-theme="whimsi"] .wall-page .frag-card button[class*="bg-primary"]:not([class*="text-left"]):active,
+[data-theme="whimsi"] .wall-page .frag-card button[class*="bg-secondary"]:active,
+[data-theme="whimsi"] .wall-page form.glass button[type="submit"]:active,
+[data-theme="whimsi"] .wall-page header button[class*="bg-primary"]:active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px 0 #1f1a1c;
+}
+
+/* Smaller buttons and footer pills: a lighter sticker edge. Small
+   pink buttons keep their pink and just gain the ink edge. */
+[data-theme="whimsi"] .wall-page .frag-card button:not([class*="bg-primary"]):not([class*="bg-secondary"]):not([class*="text-left"]),
+[data-theme="whimsi"] .wall-page .glass button:not([class*="bg-primary"]):not([class*="bg-secondary"]),
+[data-theme="whimsi"] .wall-page header a[class*="rounded-full"],
+[data-theme="whimsi"] .wall-page footer :is(a, button) {
+  background: #fff;
+  border: 1.5px solid #1f1a1c;
+  box-shadow: 2px 2px 0 #1f1a1c;
+}
+[data-theme="whimsi"] .wall-page .frag-card button[class*="bg-primary"]:not([class*="w-full"]),
+[data-theme="whimsi"] .wall-page .glass button[class*="bg-primary"]:not([class*="w-full"]) {
+  border: 1.5px solid #1f1a1c;
+  box-shadow: 2px 2px 0 #1f1a1c;
+}
+
+/* The QUIZ pill and the leaderboard rank dot get the ink edge. */
+[data-theme="whimsi"] .wall-page .frag-card span[class*="bg-primary"] {
+  border: 1.5px solid #1f1a1c;
+}
+
+/* Inputs, Whimsi's way: white, ink edge, soft corners. */
+[data-theme="whimsi"] .wall-page .frag-card :is(input, textarea, select),
+[data-theme="whimsi"] .wall-page form.glass :is(input, textarea, select) {
+  background: #fff;
+  border: 2px solid #1f1a1c;
+  border-radius: 14px;
+  color: #1f1a1c;
+}
+
+/* Quiz answer chips, Whimsi's way: white pills with an ink edge;
+   a right answer turns green, a wrong pick is struck through. */
+[data-theme="whimsi"] .wall-page .frag-card button[class*="border-border"] {
+  background: #fff;
+  border: 2px solid #1f1a1c;
+  box-shadow: 2px 3px 0 #1f1a1c;
+}
+[data-theme="whimsi"] .wall-page .frag-card button[class*="border-border"]:hover {
+  background: #ffeaf3;
+}
+[data-theme="whimsi"] .wall-page .frag-card button[class*="border-primary"] {
+  background: #2f8f5b;
+  border: 2px solid #1f1a1c;
+  box-shadow: 2px 3px 0 #1f1a1c;
+  color: #fff;
+}
+[data-theme="whimsi"] .wall-page .frag-card button[class*="border-destructive"] {
+  background: #fff;
+  border: 2px solid #1f1a1c;
+  box-shadow: 2px 3px 0 #1f1a1c;
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+/* The quiz plays like Whimsi's own: a big serif question, a
+   hot-pink progress bar, and a sun-yellow score badge, tilted
+   like a sticker. */
+[data-theme="whimsi"] .wall-page .frag-card .quiz-question {
+  font-size: clamp(1.75rem, 6vw, 2.4rem);
+  line-height: 1.15;
+}
+[data-theme="whimsi"] .wall-page .frag-card .quiz-progress {
+  height: 14px;
+  margin-top: 8px;
+  border: 2px solid #1f1a1c;
+  border-radius: 999px;
+  background: #fff;
+  overflow: hidden;
+}
+[data-theme="whimsi"] .wall-page .frag-card .quiz-progress > div {
+  height: 100%;
+  background: #ee6aa7;
+  transition: width 0.3s ease;
+}
+[data-theme="whimsi"] .wall-page .frag-card .quiz-score-badge {
+  display: block;
+  width: fit-content;
+  margin: 8px auto 20px;
+  padding: 16px 34px;
+  background: #ffe9a8;
+  border: 2px solid #1f1a1c;
+  border-radius: 28px;
+  box-shadow: 5px 6px 0 #1f1a1c;
+  rotate: -2deg;
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  line-height: 1;
+}

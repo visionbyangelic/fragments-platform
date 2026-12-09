@@ -21,6 +21,15 @@ import {
 } from "@/lib/entries";
 import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
 import { fetchPolls, closePoll, fetchVoteCounts, type Poll } from "@/lib/polls";
+import {
+  buildLeaderboard,
+  closeQuiz,
+  fetchAttempts,
+  fetchQuizzes,
+  setLeaderboardPublic,
+  type Quiz,
+  type QuizAttempt,
+} from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchLetters, type Letter } from "@/lib/letters";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
@@ -64,7 +73,7 @@ import {
 } from "@/lib/custom-theme";
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { toast } from "sonner";
-import { Copy, Lock, ShieldCheck, Home, Inbox, Palette, User, Plus, Hourglass, Mail, BarChart3 } from "lucide-react";
+import { Copy, Lock, ShieldCheck, Home, Inbox, Palette, User, Plus, Hourglass, Mail, BarChart3, Gamepad2, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/gate")({
   head: () => ({
@@ -405,6 +414,11 @@ function GatePage() {
     queryFn: () => fetchPolls(profileId!).catch(() => [] as Poll[]),
     enabled: !!profileId,
   });
+  const { data: quizzes = [], refetch: refetchQuizzes } = useQuery({
+    queryKey: ["quizzes", profileId],
+    queryFn: () => fetchQuizzes(profileId!).catch(() => [] as Quiz[]),
+    enabled: !!profileId,
+  });
   const { data: capsules = [], refetch: refetchCapsules } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
@@ -458,6 +472,7 @@ function GatePage() {
     refetch();
     refetchQuestions();
     refetchPolls();
+    refetchQuizzes();
     refetchCapsules();
     refetchLetters();
     refetchCollections();
@@ -487,6 +502,13 @@ function GatePage() {
   const ownerName = profile.display_name.trim() || profile.username;
   const unanswered = questions.filter((q) => !q.answer).length;
   const activePoll = polls.find((p) => !p.closed && (!p.expires_at || new Date(p.expires_at) > new Date())) ?? null;
+  const activeQuiz = quizzes.find((q) => !q.closed) ?? null;
+  const { data: quizAttempts = [], refetch: refetchQuizAttempts } = useQuery({
+    queryKey: ["quiz-attempts", activeQuiz?.id ?? "none"],
+    queryFn: () => fetchAttempts(activeQuiz!.id).catch(() => [] as QuizAttempt[]),
+    enabled: !!activeQuiz,
+  });
+  const quizLeaderboard = buildLeaderboard(quizAttempts);
 
   async function saveSettings() {
     const links: SocialLink[] = [];
@@ -549,6 +571,32 @@ function GatePage() {
       refetchPolls();
     } catch {
       toast.error("Could not close the poll");
+    }
+  }
+
+  async function closeActiveQuiz() {
+    if (!activeQuiz) return;
+    try {
+      await closeQuiz(activeQuiz.id);
+      toast.success("Quiz closed — the scores stay in your dashboard");
+      refetchQuizzes();
+    } catch {
+      toast.error("Could not close the quiz");
+    }
+  }
+
+  async function toggleQuizLeaderboard(value: boolean) {
+    if (!activeQuiz) return;
+    try {
+      await setLeaderboardPublic(activeQuiz.id, value);
+      toast.success(
+        value
+          ? "Leaderboard is public — everyone can see who knows you best"
+          : "Leaderboard is private — only you see the scores",
+      );
+      refetchQuizzes();
+    } catch {
+      toast.error("Could not change that");
     }
   }
 
@@ -715,6 +763,68 @@ function GatePage() {
                     className="rounded-full"
                   >
                     See it on your wall
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {activeQuiz && (
+              <div className="glass rounded-4xl p-6 sm:p-8">
+                <div className="flex items-center gap-2">
+                  <Gamepad2 className="h-5 w-5 text-primary" aria-hidden />
+                  <p className="text-sm font-medium">Your live quiz</p>
+                </div>
+                <p className="mt-2 font-serif text-2xl leading-snug">{activeQuiz.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {quizAttempts.length}{" "}
+                  {quizAttempts.length === 1 ? "play" : "plays"}
+                  {quizLeaderboard.length > 0 &&
+                    ` · best: ${quizLeaderboard[0].player_name} ${quizLeaderboard[0].score}/${quizLeaderboard[0].total}`}
+                </p>
+                <div className="mt-4 flex items-center justify-between gap-4 rounded-3xl border border-border bg-background/40 p-4">
+                  <div>
+                    <p className="text-sm font-medium">Leaderboard everyone can see</p>
+                    <p className="text-xs text-muted-foreground">
+                      Off means only you see the scores.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={activeQuiz.leaderboard_public}
+                    onCheckedChange={toggleQuizLeaderboard}
+                    aria-label="Leaderboard everyone can see"
+                  />
+                </div>
+                {quizAttempts.length > 0 && (
+                  <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
+                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                      <Trophy className="h-3.5 w-3.5" aria-hidden />
+                      Every score
+                    </p>
+                    {quizAttempts.map((a) => (
+                      <div
+                        key={a.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl bg-background/40 px-4 py-2 text-sm"
+                      >
+                        <span>{a.player_name}</span>
+                        <span className="text-muted-foreground">
+                          {a.score}/{a.total} ·{" "}
+                          {new Date(a.created_at).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={closeActiveQuiz} className="rounded-full">
+                    Close the quiz
+                  </Button>
+                  <Button variant="ghost" asChild className="rounded-full">
+                    <a href={wallUrl} target="_blank" rel="noreferrer">
+                      See it on your wall
+                    </a>
                   </Button>
                 </div>
               </div>
@@ -1022,6 +1132,7 @@ function GatePage() {
               {(
                 [
                   ["poll", "Poll"],
+                  ["quiz", "Quiz"],
                   ["guestbook", "Guestbook"],
                   ["qa", "Question box"],
                   ["social", "Social links"],

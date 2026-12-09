@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Hourglass, Mail, MessageCircleQuestion, BarChart3, ArrowLeft } from "lucide-react";
+import { Hourglass, Mail, MessageCircleQuestion, BarChart3, Gamepad2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { createPoll } from "@/lib/polls";
+import { createQuiz, type QuizQuestionInput } from "@/lib/quizzes";
 import { createCapsule } from "@/lib/capsules";
 import { createLetter } from "@/lib/letters";
 import { updateProfile, type Profile } from "@/lib/platform";
@@ -25,11 +26,11 @@ interface Props {
   onCreated: () => void;
 }
 
-type View = "menu" | "poll" | "capsule" | "letter" | "question";
+type View = "menu" | "poll" | "quiz" | "capsule" | "letter" | "question";
 
 // The Create sheet: the middle button of the dashboard. One place to
-// start the things a wall can hold — a poll, a time capsule, a letter
-// to your future self, or the question box. Future Me is a
+// start the things a wall can hold — a poll, a quiz, a time capsule,
+// a letter to your future self, or the question box. Future Me is a
 // placeholder: letters are kept and revealed on the dashboard when
 // their day comes, and the email that would deliver one still waits
 // for the domain.
@@ -40,6 +41,11 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [pollDays, setPollDays] = useState("");
+
+  const [quizTitle, setQuizTitle] = useState("");
+  const [quizQuestions, setQuizQuestions] = useState<
+    { question: string; kind: "mc" | "tf"; options: string[]; correct: number }[]
+  >([{ question: "", kind: "mc", options: ["", ""], correct: 0 }]);
 
   const [capsuleTitle, setCapsuleTitle] = useState("");
   const [capsuleDate, setCapsuleDate] = useState("");
@@ -70,6 +76,31 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
       close();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create the poll");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitQuiz(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const questions: QuizQuestionInput[] = quizQuestions.map((q) => ({
+        question: q.question,
+        kind: q.kind,
+        options: q.kind === "tf" ? ["True", "False"] : q.options,
+        correct_index: q.correct,
+      }));
+      await createQuiz({
+        profile_id: profile.id,
+        title: quizTitle,
+        questions,
+      });
+      toast.success("Your quiz is live on your wall");
+      onCreated();
+      close();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create the quiz");
     } finally {
       setBusy(false);
     }
@@ -132,14 +163,16 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
       <DialogContent className="glass max-h-[85vh] overflow-y-auto border-none sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
-            {view === "menu" ? "Create something" : view === "poll" ? "A poll" : view === "capsule" ? "A time capsule" : view === "letter" ? "Dear Future Me" : "Question box"}
+            {view === "menu" ? "Create something" : view === "poll" ? "A poll" : view === "quiz" ? "A quiz" : view === "capsule" ? "A time capsule" : view === "letter" ? "Dear Future Me" : "Question box"}
           </DialogTitle>
           <DialogDescription>
             {view === "menu"
               ? "What would you like to leave behind?"
               : view === "poll"
                 ? "Ask your visitors to vote. Results show after they vote."
-                : view === "capsule"
+                : view === "quiz"
+                  ? "How well do your friends know you? 3 to 10 questions — they play on your wall, you see every score, and you choose whether the leaderboard is public."
+                  : view === "capsule"
                   ? "A date and a title. Friends contribute while it is sealed, and it opens itself on the day."
                   : view === "letter"
                     ? "A private letter to your future self. Heads up: the email doesn't work yet, so no email will arrive. Your letter is saved and will open here, on your dashboard, on the day."
@@ -165,6 +198,14 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
               <BarChart3 className="mb-3 h-6 w-6 text-primary" aria-hidden />
               <p className="font-medium">A poll</p>
               <p className="mt-1 text-xs text-muted-foreground">Ask visitors to vote.</p>
+            </button>
+            <button
+              onClick={() => setView("quiz")}
+              className="rounded-3xl border border-border bg-background/40 p-5 text-left transition hover:bg-background/70"
+            >
+              <Gamepad2 className="mb-3 h-6 w-6 text-primary" aria-hidden />
+              <p className="font-medium">A quiz</p>
+              <p className="mt-1 text-xs text-muted-foreground">How well do you know me?</p>
             </button>
             <button
               onClick={() => setView("letter")}
@@ -250,6 +291,238 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
             </div>
             <Button type="submit" disabled={busy} className="w-full rounded-full">
               {busy ? "Please wait…" : "Put the poll on my wall"}
+            </Button>
+          </form>
+        )}
+
+        {view === "quiz" && (
+          <form onSubmit={submitQuiz} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="quiz-title">Your quiz title</Label>
+              <Input
+                id="quiz-title"
+                value={quizTitle}
+                onChange={(e) => setQuizTitle(e.target.value)}
+                placeholder="How well do you know me?"
+                maxLength={80}
+                className="bg-background/70"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Start with one of these</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  "What's my favourite food?",
+                  "What's my dream holiday?",
+                  "Morning person or night owl?",
+                  "Tea or coffee?",
+                  "What's my favourite film?",
+                  "Beach or mountains?",
+                ].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => {
+                      const empty = quizQuestions.findIndex((q) => !q.question.trim());
+                      if (empty >= 0) {
+                        setQuizQuestions(
+                          quizQuestions.map((q, i) =>
+                            i === empty ? { ...q, question: s } : q,
+                          ),
+                        );
+                      } else if (quizQuestions.length < 10) {
+                        setQuizQuestions([
+                          ...quizQuestions,
+                          { question: s, kind: "mc", options: ["", ""], correct: 0 },
+                        ]);
+                      }
+                    }}
+                    className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-xs transition hover:bg-background/70"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {quizQuestions.map((q, qi) => (
+              <div key={qi} className="space-y-3 rounded-3xl border border-border bg-background/30 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Question {qi + 1}</p>
+                  {quizQuestions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setQuizQuestions(quizQuestions.filter((_, i) => i !== qi))}
+                      className="text-xs text-muted-foreground transition hover:text-foreground"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <Input
+                  value={q.question}
+                  onChange={(e) =>
+                    setQuizQuestions(
+                      quizQuestions.map((x, i) => (i === qi ? { ...x, question: e.target.value } : x)),
+                    )
+                  }
+                  placeholder="Ask something about you…"
+                  maxLength={200}
+                  className="bg-background/70"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuizQuestions(
+                        quizQuestions.map((x, i) => (i === qi ? { ...x, kind: "mc" as const } : x)),
+                      )
+                    }
+                    className={`flex-1 rounded-full border px-3 py-2 text-xs font-medium transition ${
+                      q.kind === "mc" ? "border-primary bg-primary/15" : "border-border bg-background/40"
+                    }`}
+                  >
+                    Multiple choice
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuizQuestions(
+                        quizQuestions.map((x, i) =>
+                          i === qi ? { ...x, kind: "tf" as const, correct: 0 } : x,
+                        ),
+                      )
+                    }
+                    className={`flex-1 rounded-full border px-3 py-2 text-xs font-medium transition ${
+                      q.kind === "tf" ? "border-primary bg-primary/15" : "border-border bg-background/40"
+                    }`}
+                  >
+                    True or false
+                  </button>
+                </div>
+                {q.kind === "mc" ? (
+                  <>
+                    {q.options.map((opt, oi) => (
+                      <div key={oi} className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name={`quiz-${qi}-correct`}
+                          checked={q.correct === oi}
+                          onChange={() =>
+                            setQuizQuestions(
+                              quizQuestions.map((x, i) => (i === qi ? { ...x, correct: oi } : x)),
+                            )
+                          }
+                          aria-label="This is the right answer"
+                          className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+                        />
+                        <Input
+                          value={opt}
+                          onChange={(e) =>
+                            setQuizQuestions(
+                              quizQuestions.map((x, i) =>
+                                i === qi
+                                  ? { ...x, options: x.options.map((o, j) => (j === oi ? e.target.value : o)) }
+                                  : x,
+                              ),
+                            )
+                          }
+                          placeholder={`Option ${oi + 1}`}
+                          maxLength={60}
+                          className="bg-background/70"
+                        />
+                      </div>
+                    ))}
+                    <div className="flex gap-2">
+                      {q.options.length < 4 && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() =>
+                            setQuizQuestions(
+                              quizQuestions.map((x, i) =>
+                                i === qi ? { ...x, options: [...x.options, ""] } : x,
+                              ),
+                            )
+                          }
+                          className="rounded-full"
+                        >
+                          + Option
+                        </Button>
+                      )}
+                      {q.options.length > 2 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() =>
+                            setQuizQuestions(
+                              quizQuestions.map((x, i) =>
+                                i === qi
+                                  ? {
+                                      ...x,
+                                      options: x.options.slice(0, -1),
+                                      correct: Math.min(x.correct, x.options.length - 2),
+                                    }
+                                  : x,
+                              ),
+                            )
+                          }
+                          className="rounded-full"
+                        >
+                          − Option
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Tap the circle next to the right answer.
+                    </p>
+                  </>
+                ) : (
+                  <div className="flex gap-2">
+                    {["True", "False"].map((label, li) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() =>
+                          setQuizQuestions(
+                            quizQuestions.map((x, i) => (i === qi ? { ...x, correct: li } : x)),
+                          )
+                        }
+                        className={`flex-1 rounded-full border px-3 py-2.5 text-sm font-medium transition ${
+                          q.correct === li ? "border-primary bg-primary/15" : "border-border bg-background/40"
+                        }`}
+                      >
+                        {label}
+                        {q.correct === li && " ✓"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {quizQuestions.length < 10 && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setQuizQuestions([
+                    ...quizQuestions,
+                    { question: "", kind: "mc", options: ["", ""], correct: 0 },
+                  ])
+                }
+                className="w-full rounded-full"
+              >
+                + Add a question ({quizQuestions.length}/10)
+              </Button>
+            )}
+            <p className="text-xs text-muted-foreground">
+              3 to 10 questions. The leaderboard stays private until you
+              make it public from your dashboard.
+            </p>
+            <Button type="submit" disabled={busy} className="w-full rounded-full">
+              {busy ? "Please wait…" : "Put the quiz on my wall"}
             </Button>
           </form>
         )}

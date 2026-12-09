@@ -7,6 +7,7 @@ import { FragmentCard } from "@/components/FragmentCard";
 import { QASection } from "@/components/QASection";
 import { SerendipityModal } from "@/components/SerendipityModal";
 import { PollCard } from "@/components/PollCard";
+import { QuizCard } from "@/components/QuizCard";
 import { CapsuleSection } from "@/components/CapsuleSection";
 import {
   fetchEntries,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/entries";
 import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
 import { fetchActivePoll, type Poll } from "@/lib/polls";
+import { fetchActiveQuiz, type Quiz } from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
 import { fetchReplies } from "@/lib/replies";
@@ -134,6 +136,11 @@ function Wall() {
     queryFn: () => fetchActivePoll(profileId!).catch(() => null as Poll | null),
     enabled: !!profileId,
   });
+  const { data: activeQuiz = null } = useQuery({
+    queryKey: ["active-quiz", profileId],
+    queryFn: () => fetchActiveQuiz(profileId!).catch(() => null as Quiz | null),
+    enabled: !!profileId,
+  });
   const { data: capsules = [] } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
@@ -190,7 +197,7 @@ function Wall() {
   }, [wallpaperUrl, wallpaperTextColor]);
 
   if (profileLoading) {
-    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+    return <div className="flex min-h-screen items-center justify-center bg-[#fffaf3] text-[#1f1a1c]">Loading...</div>;
   }
 
   if (!profile) {
@@ -301,7 +308,7 @@ function Wall() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="wall-page min-h-screen">
       <WallDecorations decorations={wallDecorations} />
       <div className="relative">
       <Hero
@@ -389,6 +396,19 @@ function Wall() {
             {activePoll && showSection(profile.sections, "poll") && (
               <div className="mx-auto mb-12 max-w-2xl">
                 <PollCard poll={activePoll} visitorId={getVisitorId()} />
+              </div>
+            )}
+
+            {activeQuiz && showSection(profile.sections, "quiz") && (
+              <div className="mx-auto mb-12 max-w-2xl">
+                <QuizCard
+                  quiz={activeQuiz}
+                  visitorId={getVisitorId()}
+                  wallUsername={profile.username}
+                  ownerName={profile.display_name}
+                  wallTheme={wallThemeName}
+                  customTheme={parseCustomTheme(profile.custom_theme)}
+                />
               </div>
             )}
 

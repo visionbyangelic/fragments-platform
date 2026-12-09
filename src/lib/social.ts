@@ -113,6 +113,7 @@ export function parseSocialLinks(value: unknown): SocialLink[] {
 /** Which wall sections show. Absent means shown — old walls keep everything. */
 export type WallSections = {
   poll?: boolean;
+  quiz?: boolean;
   guestbook?: boolean;
   qa?: boolean;
   social?: boolean;

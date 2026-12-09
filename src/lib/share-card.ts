@@ -493,3 +493,190 @@ export async function shareFragmentCard(
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   return "downloaded";
 }
+
+export interface ScoreCardInput {
+  /** Points the player scored. */
+  score: number;
+  /** Questions in the quiz. */
+  total: number;
+  /** The quiz title. */
+  quizTitle: string;
+  /** The name the player played under. */
+  playerName: string;
+  username: string;
+  displayName: string;
+  theme: string;
+  /** The wall's own colours when its theme is Custom. */
+  customTheme?: CustomTheme | null;
+}
+
+/** A quiz score on its own card: the score is the poster, big in
+    the middle, with the quiz title above it and the player's name
+    underneath. The link pill takes people to the wall to play. */
+async function renderScoreCanvas(
+  input: ScoreCardInput,
+  theme: string,
+  custom?: CustomTheme | null,
+): Promise<HTMLCanvasElement> {
+  const pal = paletteFor(theme, custom);
+  await document.fonts.ready;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not available");
+
+  // Sanctuary gradient background
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, pal.bg[0]);
+  grad.addColorStop(0.5, pal.bg[1]);
+  grad.addColorStop(1, pal.bg[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft aura glow
+  const aura = ctx.createRadialGradient(W * 0.25, H * 0.15, 0, W * 0.25, H * 0.15, 620);
+  aura.addColorStop(0, pal.accent + "55");
+  aura.addColorStop(1, pal.accent + "00");
+  ctx.fillStyle = aura;
+  ctx.fillRect(0, 0, W, H);
+
+  const innerW = W - PAD * 2;
+  let y = 96;
+
+  // Wordmark
+  ctx.fillStyle = pal.muted;
+  ctx.font = `600 30px ${SANS}`;
+  ctx.fillText("F R A G M E N T S", PAD, y);
+  y += 52;
+  ctx.fillStyle = pal.ink;
+  ctx.font = `italic 600 44px ${SERIF}`;
+  ctx.fillText(`${input.displayName}'s wall`, PAD, y);
+  y += 84;
+
+  // The quiz title
+  ctx.fillStyle = pal.accent;
+  ctx.font = `600 26px ${SANS}`;
+  ctx.fillText("HOW WELL DO YOU KNOW ME?", PAD, y);
+  y += 26;
+
+  const footerTop = H - 210;
+  const contentTop = y;
+  const availH = footerTop - contentTop;
+  let tSize = 64;
+  let tLines: string[] = [];
+  for (;;) {
+    ctx.font = `600 ${tSize}px ${SERIF}`;
+    tLines = wrapLines(ctx, input.quizTitle, innerW);
+    if (tLines.length <= 3 || tSize <= 36) break;
+    tSize -= 4;
+  }
+  const titleH = tLines.length * tSize * 1.16;
+  const scoreSize = 230;
+  const scoreH = scoreSize * 1.1;
+  const nameH = 62;
+  const blockH = titleH + 40 + scoreH + 30 + nameH;
+  let ty = contentTop + (availH - blockH) / 2;
+  ctx.font = `600 ${tSize}px ${SERIF}`;
+  ctx.fillStyle = pal.ink;
+  for (const line of tLines) {
+    ty += tSize * 1.16;
+    ctx.fillText(line, PAD, ty);
+  }
+
+  // The score itself, big and centred — it is the whole point.
+  ty += 40 + scoreSize;
+  ctx.font = `600 ${scoreSize}px ${SERIF}`;
+  ctx.fillStyle = pal.accent;
+  ctx.textAlign = "center";
+  ctx.fillText(`${input.score}/${input.total}`, W / 2, ty);
+  ctx.textAlign = "left";
+
+  ty += 30 + 44;
+  ctx.font = `italic 600 40px ${SERIF}`;
+  ctx.fillStyle = pal.ink;
+  ctx.globalAlpha = 0.75;
+  ctx.fillText(`— ${input.playerName}`, PAD, ty);
+  ctx.globalAlpha = 1;
+
+  // Footer: the wall link, the whole point of the card
+  const link = `myfragments.vercel.app/${input.username}`;
+  ctx.font = `600 40px ${SANS}`;
+  const linkW = ctx.measureText(link).width;
+  const pillW = linkW + 72;
+  const pillX = (W - pillW) / 2;
+  const pillY = H - 168;
+  roundRect(ctx, pillX, pillY, pillW, 84, 42);
+  ctx.fillStyle = pal.accent;
+  ctx.fill();
+  ctx.fillStyle = pal.bg[1];
+  ctx.textAlign = "center";
+  ctx.fillText(link, W / 2, pillY + 56);
+  ctx.textAlign = "left";
+  ctx.fillStyle = pal.muted;
+  ctx.font = `500 30px ${SANS}`;
+  const tag = "Take the quiz — beat my score";
+  ctx.fillText(tag, (W - ctx.measureText(tag).width) / 2, H - 44);
+
+  return canvas;
+}
+
+export async function renderScoreCard(
+  input: ScoreCardInput,
+  options: ShareCardOptions = {},
+): Promise<Blob> {
+  const size = CARD_SIZES[options.size ?? "story"];
+  const canvas = await renderScoreCanvas(
+    input,
+    options.theme ?? input.theme,
+    options.customTheme ?? input.customTheme,
+  );
+  return canvasToJpeg(canvas, size.width, size.height, 0.85);
+}
+
+/** Small JPEG data URL for the live preview in the save dialog. */
+export async function renderScoreCardPreview(
+  input: ScoreCardInput,
+  options: ShareCardOptions = {},
+): Promise<string> {
+  const canvas = await renderScoreCanvas(
+    input,
+    options.theme ?? input.theme,
+    options.customTheme ?? input.customTheme,
+  );
+  const small = document.createElement("canvas");
+  small.width = 360;
+  small.height = 450;
+  const ctx = small.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not available");
+  ctx.drawImage(canvas, 0, 0, 360, 450);
+  return small.toDataURL("image/jpeg", 0.8);
+}
+
+export async function shareScoreCard(
+  input: ScoreCardInput,
+  options: ShareCardOptions = {},
+): Promise<"shared" | "downloaded"> {
+  const blob = await renderScoreCard(input, options);
+  const file = new File([blob], `fragments-${input.username}-quiz.jpg`, { type: "image/jpeg" });
+
+  const nav = navigator as Navigator & {
+    canShare?: (data: { files: File[] }) => boolean;
+    share?: (data: { files: File[]; title?: string }) => Promise<void>;
+  };
+  if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
+    await nav.share({ files: [file], title: "Fragments" });
+    return "shared";
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return "downloaded";
+}
