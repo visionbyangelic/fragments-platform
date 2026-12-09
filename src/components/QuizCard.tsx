@@ -12,6 +12,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
+  correctQuestionIds,
   fetchAttempts,
   fetchQuestions,
   isQuizOpen,
@@ -38,7 +39,9 @@ import {
 // its own tab on the wall, and finishing the quiz offers a jump
 // there. The board only shows when the owner flipped it public
 // (or to the owner themself); the owner sees every score in the
-// gate either way.
+// gate either way. The board ranks by best score, then by fewest
+// tries, then by the owner's killer question — so every play saves
+// which questions it got right, not just the total.
 
 type Stage = "idle" | "name" | "playing" | "result";
 
@@ -85,6 +88,8 @@ export function LeaderboardList({
           </span>
           <span className="text-muted-foreground">
             {e.score}/{e.total}
+            {e.attempts === 1 && " · 1st try"}
+            {e.killer_correct === true && " · killer ✓"}
           </span>
         </div>
       ))}
@@ -321,9 +326,13 @@ export function QuizCard({
   const queryClient = useQueryClient();
   const open = isQuizOpen(quiz);
   const players = new Set(attempts.map((a) => a.visitor_id)).size;
-  const myBest = attempts
+  const myPlays = attempts
     .filter((a) => a.visitor_id === visitorId)
-    .reduce((best, a) => Math.max(best, a.score), -1);
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const myBest = myPlays.reduce((best, a) => Math.max(best, a.score), -1);
+  // How many tries it took to reach that best — the board's
+  // tie-break, so it shows here too.
+  const myTries = myBest >= 0 ? myPlays.findIndex((a) => a.score === myBest) + 1 : 0;
 
   useEffect(() => {
     let live = true;
@@ -405,6 +414,9 @@ export function QuizCard({
         player_name: playerName,
         score,
         total,
+        // The board's killer-question tie-break reads which
+        // questions this play got right, so save those ids too.
+        answers: correctQuestionIds(questions, answers),
       });
       setAttempts((prev) => [attempt, ...prev]);
       // The wall's Leaderboard tab reads the same attempts through
@@ -435,7 +447,7 @@ export function QuizCard({
           <p className="mt-2 text-sm text-muted-foreground">
             {total} {total === 1 ? "question" : "questions"}
             {players > 0 && ` · ${players} ${players === 1 ? "person has" : "people have"} played`}
-            {myBest >= 0 && ` · your best: ${myBest}/${total}`}
+            {myBest >= 0 && ` · your best: ${myBest}/${total} · ${myTries} ${myTries === 1 ? "try" : "tries"}`}
           </p>
           <Button
             onClick={begin}

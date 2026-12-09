@@ -25,10 +25,13 @@ import {
   buildLeaderboard,
   closeQuiz,
   fetchAttempts,
+  fetchQuestions as fetchQuizQuestions,
   fetchQuizzes,
+  setKillerQuestion,
   setLeaderboardPublic,
   type Quiz,
   type QuizAttempt,
+  type QuizQuestion,
 } from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchLetters, type Letter } from "@/lib/letters";
@@ -429,7 +432,18 @@ function GatePage() {
     queryFn: () => fetchAttempts(activeQuiz!.id).catch(() => [] as QuizAttempt[]),
     enabled: !!activeQuiz,
   });
-  const quizLeaderboard = buildLeaderboard(quizAttempts);
+  // The live quiz's questions, for picking the killer question.
+  // Same rule as above: this query lives up here with the others,
+  // never after the early returns.
+  const { data: activeQuizQuestions = [] } = useQuery({
+    queryKey: ["quiz-questions", activeQuiz?.id ?? "none"],
+    queryFn: () => fetchQuizQuestions(activeQuiz!.id).catch(() => [] as QuizQuestion[]),
+    enabled: !!activeQuiz,
+  });
+  const quizLeaderboard = buildLeaderboard(
+    quizAttempts,
+    activeQuiz?.killer_question_id ?? null,
+  );
   const { data: capsules = [], refetch: refetchCapsules } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
@@ -606,6 +620,23 @@ function GatePage() {
         value
           ? "Leaderboard is public — everyone can see who knows you best"
           : "Leaderboard is private — only you see the scores",
+      );
+      refetchQuizzes();
+    } catch {
+      toast.error("Could not change that");
+    }
+  }
+
+  // Pick (or clear) the killer question: the tie-breaker when two
+  // players share a best score reached in the same few tries.
+  async function pickKillerQuestion(questionId: string | null) {
+    if (!activeQuiz) return;
+    try {
+      await setKillerQuestion(activeQuiz.id, questionId);
+      toast.success(
+        questionId
+          ? "Killer question set — it breaks ties on the board"
+          : "Killer question cleared",
       );
       refetchQuizzes();
     } catch {
@@ -806,6 +837,26 @@ function GatePage() {
                     onCheckedChange={toggleQuizLeaderboard}
                     aria-label="Leaderboard everyone can see"
                   />
+                </div>
+                <div className="mt-4 space-y-2">
+                  <Label htmlFor="killer-question">Killer question</Label>
+                  <select
+                    id="killer-question"
+                    value={activeQuiz.killer_question_id ?? ""}
+                    onChange={(e) => pickKillerQuestion(e.target.value || null)}
+                    className="w-full rounded-xl border border-input bg-background/70 px-3 py-2 text-sm"
+                  >
+                    <option value="">None — ties fall back to first</option>
+                    {activeQuizQuestions.map((q) => (
+                      <option key={q.id} value={q.id}>
+                        {q.question}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    When two players have the same best score in the same
+                    few tries, whoever got this one right ranks higher.
+                  </p>
                 </div>
                 {quizAttempts.length > 0 && (
                   <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">

@@ -46,6 +46,11 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
   const [quizQuestions, setQuizQuestions] = useState<
     { question: string; kind: "mc" | "tf"; options: string[]; correct: number }[]
   >([{ question: "", kind: "mc", options: ["", ""], correct: 0 }]);
+  // Which question is the killer — the tie-breaker when two players
+  // share a best score reached in the same few tries. Null means
+  // no killer question; ties then fall back to whoever got there
+  // first. The gate can change it after the quiz is live.
+  const [killerIndex, setKillerIndex] = useState<number | null>(null);
 
   const [capsuleTitle, setCapsuleTitle] = useState("");
   const [capsuleDate, setCapsuleDate] = useState("");
@@ -95,6 +100,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
         profile_id: profile.id,
         title: quizTitle,
         questions,
+        killer_question_index: killerIndex,
       });
       toast.success("Your quiz is live on your wall");
       onCreated();
@@ -350,15 +356,37 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
               <div key={qi} className="space-y-3 rounded-3xl border border-border bg-background/30 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium">Question {qi + 1}</p>
-                  {quizQuestions.length > 1 && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setQuizQuestions(quizQuestions.filter((_, i) => i !== qi))}
-                      className="text-xs text-muted-foreground transition hover:text-foreground"
+                      onClick={() => setKillerIndex(killerIndex === qi ? null : qi)}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                        killerIndex === qi
+                          ? "border-primary bg-primary/15"
+                          : "border-border bg-background/40"
+                      }`}
+                      title="The killer question breaks ties when two players have the same best score in the same few tries"
                     >
-                      Remove
+                      {killerIndex === qi ? "Killer ✓" : "Set as killer"}
                     </button>
-                  )}
+                    {quizQuestions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuizQuestions(quizQuestions.filter((_, i) => i !== qi));
+                          // Removing a question shifts the ones after
+                          // it; keep the killer pointing at the same
+                          // question, or clear it if it was removed.
+                          setKillerIndex((prev) =>
+                            prev === null ? null : prev === qi ? null : prev > qi ? prev - 1 : prev,
+                          );
+                        }}
+                        className="text-xs text-muted-foreground transition hover:text-foreground"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <Input
                   value={q.question}
@@ -519,7 +547,10 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
             )}
             <p className="text-xs text-muted-foreground">
               3 to 10 questions. The leaderboard stays private until you
-              make it public from your dashboard.
+              make it public from your dashboard. Mark one question as
+              the killer — it breaks ties when two players have the same
+              best score in the same few tries. You can change it later
+              in your dashboard.
             </p>
             <Button type="submit" disabled={busy} className="w-full rounded-full">
               {busy ? "Please wait…" : "Put the quiz on my wall"}

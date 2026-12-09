@@ -147,7 +147,10 @@ function Wall() {
     queryFn: () => fetchAttempts(activeQuiz!.id).catch(() => []),
     enabled: !!activeQuiz?.id,
   });
-  const quizLeaderboard = buildLeaderboard(quizAttempts);
+  const quizLeaderboard = buildLeaderboard(
+    quizAttempts,
+    activeQuiz?.killer_question_id ?? null,
+  );
   const { data: capsules = [] } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
