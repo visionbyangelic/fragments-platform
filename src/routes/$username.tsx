@@ -17,8 +17,8 @@ import {
   type SealedEntry,
 } from "@/lib/entries";
 import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
-import { fetchActivePoll, type Poll } from "@/lib/polls";
 import { fetchActiveQuiz, type Quiz } from "@/lib/quizzes";
+import { fetchLatestPoll, type Poll } from "@/lib/polls";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
 import { fetchReplies } from "@/lib/replies";
@@ -116,12 +116,12 @@ function Wall() {
   });
 
   const profileId = profile?.id;
-  const { data: entries = [], refetch } = useQuery({
+  const { data: entries = [], isLoading: entriesLoading, refetch } = useQuery({
     queryKey: ["entries", profileId],
     queryFn: () => fetchEntries(profileId!),
     enabled: !!profileId,
   });
-  const { data: sealed = [] } = useQuery({
+  const { data: sealed = [], isLoading: sealedLoading } = useQuery({
     queryKey: ["sealed", profileId],
     queryFn: () => fetchSealedEntries(profileId!),
     enabled: !!profileId,
@@ -131,9 +131,9 @@ function Wall() {
     queryFn: () => fetchQuestions(profileId!),
     enabled: !!profileId,
   });
-  const { data: activePoll = null } = useQuery({
-    queryKey: ["active-poll", profileId],
-    queryFn: () => fetchActivePoll(profileId!).catch(() => null as Poll | null),
+  const { data: latestPoll = null } = useQuery({
+    queryKey: ["latest-poll", profileId],
+    queryFn: () => fetchLatestPoll(profileId!).catch(() => null as Poll | null),
     enabled: !!profileId,
   });
   const { data: activeQuiz = null } = useQuery({
@@ -393,9 +393,9 @@ function Wall() {
 
         {effectiveTab === "board" ? (
           <>
-            {activePoll && showSection(profile.sections, "poll") && (
+            {latestPoll && showSection(profile.sections, "poll") && (
               <div className="mx-auto mb-12 max-w-2xl">
-                <PollCard poll={activePoll} visitorId={getVisitorId()} />
+                <PollCard poll={latestPoll} visitorId={getVisitorId()} />
               </div>
             )}
 
@@ -431,9 +431,11 @@ function Wall() {
             )}
 
             {publicFragments.length === 0 && sealed.length === 0 ? (
-              <p className="mb-16 text-center text-muted-foreground">
-                No fragments yet. Be the first to leave one.
-              </p>
+              !(entriesLoading || sealedLoading) && (
+                <p className="mb-16 text-center text-muted-foreground">
+                  No fragments yet. Be the first to leave one.
+                </p>
+              )
             ) : (
               <div className="mb-20 columns-1 gap-5 sm:columns-2 lg:columns-3">
                 {showSection(profile.sections, "sealed") &&

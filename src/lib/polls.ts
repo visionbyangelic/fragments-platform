@@ -50,6 +50,19 @@ export async function fetchActivePoll(profileId: string): Promise<Poll | null> {
   }
 }
 
+// The wall shows the latest poll, open or closed: closing a poll
+// leaves its results on the wall (the close toast says so), and a
+// new poll takes the spot when one opens. PollCard already renders
+// a closed poll as results bars with "this poll is closed".
+export async function fetchLatestPoll(profileId: string): Promise<Poll | null> {
+  try {
+    const polls = await fetchPolls(profileId);
+    return polls.find((p) => isPollOpen(p)) ?? polls[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createPoll(input: {
   profile_id: string;
   question: string;
