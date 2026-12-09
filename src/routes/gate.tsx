@@ -419,6 +419,17 @@ function GatePage() {
     queryFn: () => fetchQuizzes(profileId!).catch(() => [] as Quiz[]),
     enabled: !!profileId,
   });
+  // The live quiz and its attempts. These sit up here with the
+  // other queries — never after the loading early-returns below,
+  // or the hook count changes once the profile loads and React
+  // throws error #310.
+  const activeQuiz = quizzes.find((q) => !q.closed) ?? null;
+  const { data: quizAttempts = [], refetch: refetchQuizAttempts } = useQuery({
+    queryKey: ["quiz-attempts", activeQuiz?.id ?? "none"],
+    queryFn: () => fetchAttempts(activeQuiz!.id).catch(() => [] as QuizAttempt[]),
+    enabled: !!activeQuiz,
+  });
+  const quizLeaderboard = buildLeaderboard(quizAttempts);
   const { data: capsules = [], refetch: refetchCapsules } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
@@ -502,13 +513,6 @@ function GatePage() {
   const ownerName = profile.display_name.trim() || profile.username;
   const unanswered = questions.filter((q) => !q.answer).length;
   const activePoll = polls.find((p) => !p.closed && (!p.expires_at || new Date(p.expires_at) > new Date())) ?? null;
-  const activeQuiz = quizzes.find((q) => !q.closed) ?? null;
-  const { data: quizAttempts = [], refetch: refetchQuizAttempts } = useQuery({
-    queryKey: ["quiz-attempts", activeQuiz?.id ?? "none"],
-    queryFn: () => fetchAttempts(activeQuiz!.id).catch(() => [] as QuizAttempt[]),
-    enabled: !!activeQuiz,
-  });
-  const quizLeaderboard = buildLeaderboard(quizAttempts);
 
   async function saveSettings() {
     const links: SocialLink[] = [];
