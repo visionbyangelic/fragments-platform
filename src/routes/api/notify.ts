@@ -98,7 +98,11 @@ export const Route = createFileRoute("/api/notify")({
         const table = kind === "fragment" ? "entries" : "questions";
         const { data: row, error: rowError } = await admin
           .from(table)
-          .select("*")
+          .select(
+            kind === "fragment"
+              ? "id, profile_id, name, message, reveal_date, created_at"
+              : "id, profile_id, name, question, created_at",
+          )
           .eq("id", id)
           .maybeSingle();
         if (rowError || !row) return json({ error: "Not found" }, 404);

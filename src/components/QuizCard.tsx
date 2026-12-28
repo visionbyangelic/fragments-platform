@@ -12,11 +12,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  correctQuestionIds,
   fetchAttempts,
   fetchQuestions,
   isQuizOpen,
-  scoreAnswers,
   submitAttempt,
   type LeaderboardEntry,
   type Quiz,
@@ -321,6 +319,10 @@ export function QuizCard({
   const [nameLocked, setNameLocked] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [lastScore, setLastScore] = useState<number | null>(null);
+  // Correct picks, revealed by the database only after the
+  // attempt was scored and saved. Null while playing: the
+  // answers are not in this browser to peek at.
+  const [correctIndexes, setCorrectIndexes] = useState<number[] | null>(null);
   const [saving, setSaving] = useState(false);
 
   const queryClient = useQueryClient();
@@ -339,7 +341,7 @@ export function QuizCard({
     fetchQuestions(quiz.id)
       .then((q) => live && setQuestions(q))
       .catch(() => live && setQuestions([]));
-    fetchAttempts(quiz.id)
+    fetchAttempts(quiz.id, visitorId)
       .then((a) => live && setAttempts(a))
       .catch(() => {});
     // Signed in? Play under your own name — no typing needed.
@@ -378,6 +380,7 @@ export function QuizCard({
       setCurrent(0);
       setPicked(null);
       setLastScore(null);
+      setCorrectIndexes(null);
       setStage("playing");
     } else {
       setNameDraft(playerName);
@@ -392,6 +395,7 @@ export function QuizCard({
     setCurrent(0);
     setPicked(null);
     setLastScore(null);
+      setCorrectIndexes(null);
     setStage("playing");
   }
 
@@ -402,29 +406,27 @@ export function QuizCard({
       setPicked(null);
       return;
     }
-    const score = scoreAnswers(questions, answers);
-    setLastScore(score);
-    setStage("result");
-    if (!open) return;
+    if (!open) {
+      toast.error("This quiz is closed");
+      return;
+    }
+    // Picks go to the database, which scores and saves in one
+    // step. The score shown is the score that was saved.
     setSaving(true);
     try {
       const attempt = await submitAttempt({
         quiz_id: quiz.id,
         visitor_id: visitorId,
         player_name: playerName,
-        score,
-        total,
-        // The board's killer-question tie-break reads which
-        // questions this play got right, so save those ids too.
-        answers: correctQuestionIds(questions, answers),
+        picks: answers,
       });
+      setLastScore(attempt.score);
+      setCorrectIndexes(attempt.correct_indexes ?? null);
+      setStage("result");
       setAttempts((prev) => [attempt, ...prev]);
-      // The wall's Leaderboard tab reads the same attempts through
-      // its own query — mark it stale now so the board shows this
-      // score the moment the player opens the tab.
       queryClient.invalidateQueries({ queryKey: ["quiz-attempts", quiz.id] });
     } catch {
-      toast.error("Could not save your score — it still counts here, just not on the board");
+      toast.error("Could not save your score. Check your connection and try again");
     } finally {
       setSaving(false);
     }
@@ -501,14 +503,11 @@ export function QuizCard({
           <p className="quiz-question mt-2 font-serif text-xl leading-snug">{question.question}</p>
           <div className="mt-4 space-y-2">
             {question.options.map((opt, i) => {
-              const isCorrect = i === question.correct_index;
               const isPicked = i === picked;
-              const revealed = picked !== null;
               return (
                 <button
                   key={i}
                   onClick={() => {
-                    if (revealed) return;
                     setPicked(i);
                     setAnswers((prev) => {
                       const next = [...prev];
@@ -516,25 +515,20 @@ export function QuizCard({
                       return next;
                     });
                   }}
-                  disabled={revealed}
                   className={`w-full rounded-full border px-4 py-2.5 text-left text-sm font-medium transition ${
-                    revealed && isCorrect
+                    isPicked
                       ? "border-primary bg-primary/15 text-foreground"
-                      : revealed && isPicked
-                        ? "border-destructive/60 bg-destructive/10 text-foreground"
-                        : "border-border bg-background/40 hover:bg-background/70"
-                  } disabled:opacity-100`}
+                      : "border-border bg-background/40 hover:bg-background/70"
+                  }`}
                 >
                   {opt}
-                  {revealed && isCorrect && " ✓"}
-                  {revealed && isPicked && !isCorrect && " ✗"}
                 </button>
               );
             })}
           </div>
           {picked !== null && (
             <Button onClick={next} disabled={saving} className="mt-4 w-full rounded-full">
-              {current + 1 < total ? "Next question" : "See my score"}
+              {saving ? "Scoring…" : current + 1 < total ? "Next question" : "See my score"}
             </Button>
           )}
         </div>
@@ -549,6 +543,24 @@ export function QuizCard({
           <p className="text-center text-sm text-muted-foreground">
             {resultLine(lastScore, total)}
           </p>
+          {correctIndexes && (
+            <div className="space-y-2 text-left">
+              {questions.map((q, i) => {
+                const right = answers[i] === correctIndexes[i];
+                return (
+                  <p key={q.id} className="text-sm text-muted-foreground">
+                    {right ? "✓" : "✗"} {q.question}{" "}
+                    <span className="text-foreground">
+                      {q.options[correctIndexes[i]]}
+                    </span>
+                    {!right && answers[i] !== null && (
+                      <> · you picked {q.options[answers[i] as number]}</>
+                    )}
+                  </p>
+                );
+              })}
+            </div>
+          )}
           <ScoreShareButton
             score={lastScore}
             total={total}
@@ -566,6 +578,7 @@ export function QuizCard({
               setCurrent(0);
               setPicked(null);
               setLastScore(null);
+              setCorrectIndexes(null);
               setStage("playing");
             }}
             className="w-full rounded-full"

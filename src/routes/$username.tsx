@@ -144,7 +144,7 @@ function Wall() {
   });
   const { data: quizAttempts = [], refetch: refetchQuizAttempts } = useQuery({
     queryKey: ["quiz-attempts", activeQuiz?.id],
-    queryFn: () => fetchAttempts(activeQuiz!.id).catch(() => []),
+    queryFn: () => fetchAttempts(activeQuiz!.id, getVisitorId()).catch(() => []),
     enabled: !!activeQuiz?.id,
   });
   const quizLeaderboard = buildLeaderboard(

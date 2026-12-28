@@ -22,18 +22,24 @@ export type Question = {
 
 const sb = supabase as unknown as {
   from: (table: string) => any;
-  channel: typeof supabase.channel;
-  removeChannel: typeof supabase.removeChannel;
+  rpc: (fn: string, args?: Record<string, unknown>) => any;
 };
 
+// Safe columns only. Sender recording stays in the database for
+// our own tracking; browsers never receive sender columns. The
+// owner-only sender name arrives through fetch_wall_questions.
+const QUESTION_COLUMNS =
+  "id, profile_id, name, question, answer, is_anonymous, is_published, answered_at, created_at, updated_at";
+
 export async function fetchQuestions(profileId: string): Promise<Question[]> {
-  const { data, error } = await sb
-    .from("questions")
-    .select("*")
-    .eq("profile_id", profileId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await sb.rpc("fetch_wall_questions", {
+    p_profile_id: profileId,
+  });
   if (error) throw error;
-  return (data ?? []) as Question[];
+  return ((data ?? []) as Question[]).map((q) => ({
+    ...q,
+    sender_visitor_id: null,
+  }));
 }
 
 export async function submitQuestion(input: {
@@ -44,7 +50,8 @@ export async function submitQuestion(input: {
   /** The sender's own wall username. Only the caller ever passes
       their own — the database refuses anyone else's. Recorded even
       when is_anonymous is true; the owner only sees it when it is
-      false, so the name is banked for a possible future reveal. */
+      false; the stored name is our tracking record, never
+      sent to a visitor browser. */
   sender_username?: string | null;
   /** The browser's visitor id, if one could be made. */
   sender_visitor_id?: string | null;
@@ -54,9 +61,13 @@ export async function submitQuestion(input: {
     throw new Error("Question must be between 3 and 800 characters.");
   }
 
-  const { data, error } = await sb
+  // Id minted here, not read back: an unpublished question is
+  // not readable by its sender, so returning the row would fail.
+  const id = crypto.randomUUID();
+  const { error } = await sb
     .from("questions")
     .insert({
+      id,
       profile_id: input.profile_id,
       name: input.is_anonymous ? null : input.name?.trim() || null,
       question: cleanQuestion,
@@ -66,11 +77,9 @@ export async function submitQuestion(input: {
       answered_at: null,
       sender_username: input.sender_username ?? null,
       sender_visitor_id: input.sender_visitor_id ?? null,
-    })
-    .select("id")
-    .single();
+    });
   if (error) throw error;
-  return (data as { id: string }).id;
+  return id;
 }
 
 export async function answerQuestion(id: string, answer: string): Promise<void> {
@@ -96,33 +105,18 @@ export async function deleteQuestion(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export function subscribeToQuestions(onChange: () => void, profileId: string) {
-  const channel = sb
-    .channel(`questions-changes-${profileId}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "questions",
-        filter: `profile_id=eq.${profileId}`,
-      },
-      () => {
-        onChange();
-      },
-    )
-    .subscribe();
-  return () => {
-    sb.removeChannel(channel);
-  };
+export function subscribeToQuestions(onChange: () => void, _profileId: string) {
+  // Polling, not realtime: realtime payloads carry whole rows,
+  // sender columns included. See subscribeToEntries.
+  const timer = setInterval(onChange, 30_000);
+  return () => clearInterval(timer);
 }
 
 export async function fetchRandomQuestion(profileId: string): Promise<Question | null> {
   const { count, error: countError } = await sb
-    .from("questions")
+    .from("questions_public")
     .select("id", { count: "exact", head: true })
     .eq("profile_id", profileId)
-    .eq("is_published", true)
     .not("answer", "is", null);
 
   if (countError || !count || count === 0) return null;
@@ -130,14 +124,17 @@ export async function fetchRandomQuestion(profileId: string): Promise<Question |
   const randomOffset = Math.floor(Math.random() * count);
 
   const { data, error } = await sb
-    .from("questions")
-    .select("*")
+    .from("questions_public")
+    .select(QUESTION_COLUMNS)
     .eq("profile_id", profileId)
-    .eq("is_published", true)
     .not("answer", "is", null)
     .range(randomOffset, randomOffset)
     .maybeSingle();
 
   if (error || !data) return null;
-  return data as Question;
+  return {
+    ...(data as Question),
+    sender_username: null,
+    sender_visitor_id: null,
+  };
 }

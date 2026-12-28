@@ -29,7 +29,7 @@ export type CapsuleContribution = {
 export async function fetchCapsules(profileId: string): Promise<Capsule[]> {
   const { data, error } = await sb
     .from("capsules")
-    .select("*")
+    .select("id, profile_id, title, reveal_date, created_at")
     .eq("profile_id", profileId)
     .order("reveal_date", { ascending: true });
   if (error) throw error;
@@ -52,7 +52,7 @@ export async function createCapsule(input: {
   const { data, error } = await sb
     .from("capsules")
     .insert({ profile_id: input.profile_id, title, reveal_date: reveal.toISOString() })
-    .select("*")
+    .select("id, profile_id, title, reveal_date, created_at")
     .single();
   if (error) throw error;
   return data as Capsule;
@@ -66,7 +66,7 @@ export async function deleteCapsule(capsuleId: string): Promise<void> {
 export async function fetchCapsuleContributions(capsuleId: string): Promise<CapsuleContribution[]> {
   const { data, error } = await sb
     .from("capsule_contributions_public")
-    .select("*")
+    .select("id, capsule_id, name, message, created_at")
     .eq("capsule_id", capsuleId)
     .order("created_at", { ascending: true });
   if (error) throw error;

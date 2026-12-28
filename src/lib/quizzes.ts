@@ -13,7 +13,11 @@ import { supabase } from "@/integrations/supabase/client";
 
 const sb = supabase as unknown as {
   from: (table: string) => any;
+  rpc: (fn: string, args?: Record<string, unknown>) => any;
 };
+
+const QUIZ_COLUMNS =
+  "id, profile_id, title, leaderboard_public, closed, killer_question_id, created_at";
 
 export type QuizQuestionKind = "mc" | "tf";
 
@@ -23,7 +27,9 @@ export type QuizQuestion = {
   question: string;
   kind: QuizQuestionKind;
   options: string[];
-  correct_index: number;
+  /** Only the quiz owner ever receives this. Players get null:
+      answers stay in the database until an attempt is scored. */
+  correct_index: number | null;
   position: number;
 };
 
@@ -81,7 +87,7 @@ export function isQuizOpen(quiz: Quiz): boolean {
 export async function fetchQuizzes(profileId: string): Promise<Quiz[]> {
   const { data, error } = await sb
     .from("quizzes")
-    .select("*")
+    .select(QUIZ_COLUMNS)
     .eq("profile_id", profileId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -98,11 +104,9 @@ export async function fetchActiveQuiz(profileId: string): Promise<Quiz | null> {
 }
 
 export async function fetchQuestions(quizId: string): Promise<QuizQuestion[]> {
-  const { data, error } = await sb
-    .from("quiz_questions")
-    .select("*")
-    .eq("quiz_id", quizId)
-    .order("position", { ascending: true });
+  const { data, error } = await sb.rpc("fetch_quiz_questions", {
+    p_quiz_id: quizId,
+  });
   if (error) throw error;
   return (data ?? []) as QuizQuestion[];
 }
@@ -160,7 +164,7 @@ export async function createQuiz(input: {
       leaderboard_public: false,
       closed: false,
     })
-    .select("*")
+    .select(QUIZ_COLUMNS)
     .single();
   if (error) throw error;
   const quiz = data as Quiz;
@@ -236,67 +240,44 @@ export async function setKillerQuestion(
   if (error) throw error;
 }
 
-/** How many questions this visitor got right. */
-export function scoreAnswers(
-  questions: QuizQuestion[],
-  answers: (number | null)[],
-): number {
-  return questions.reduce(
-    (score, q, i) => score + (answers[i] === q.correct_index ? 1 : 0),
-    0,
-  );
-}
+export type ScoredAttempt = QuizAttempt & {
+  /** Correct pick per question, revealed only after the attempt
+      was scored and saved, for the result review. */
+  correct_indexes: number[];
+};
 
-/** The ids of the questions this play got right, in question
-    order — this is what the board checks the killer question
-    against, and what a future "which questions fool people" view
-    would read. */
-export function correctQuestionIds(
-  questions: QuizQuestion[],
-  answers: (number | null)[],
-): string[] {
-  return questions
-    .filter((q, i) => answers[i] === q.correct_index)
-    .map((q) => q.id);
-}
-
+/** Send the picks, not a score. The database works out the
+    score, the total and which questions were right, and saves
+    the attempt in the same step, so a saved score is always a
+    score that was actually earned. */
 export async function submitAttempt(input: {
   quiz_id: string;
   visitor_id: string | null;
   player_name: string;
-  score: number;
-  total: number;
-  /** Question ids this play got right. */
-  answers: string[];
-}): Promise<QuizAttempt> {
+  /** One pick per question, in question order; null is a skip. */
+  picks: (number | null)[];
+}): Promise<ScoredAttempt> {
   if (!input.visitor_id) throw new Error("Could not tell this browser apart — try again");
   const name = input.player_name.trim() || "Anonymous";
   if (name.length > 40) throw new Error("Keep your name under 40 characters");
-  if (input.total <= 0 || input.score < 0 || input.score > input.total) {
-    throw new Error("That score does not add up");
-  }
-  const { data, error } = await sb
-    .from("quiz_attempts")
-    .insert({
-      quiz_id: input.quiz_id,
-      visitor_id: input.visitor_id,
-      player_name: name,
-      score: input.score,
-      total: input.total,
-      answers: input.answers,
-    })
-    .select("*")
-    .single();
+  const { data, error } = await sb.rpc("submit_quiz_attempt", {
+    p_quiz_id: input.quiz_id,
+    p_visitor_id: input.visitor_id,
+    p_player_name: name,
+    p_answers: input.picks,
+  });
   if (error) throw error;
-  return data as QuizAttempt;
+  return data as ScoredAttempt;
 }
 
-export async function fetchAttempts(quizId: string): Promise<QuizAttempt[]> {
-  const { data, error } = await sb
-    .from("quiz_attempts")
-    .select("*")
-    .eq("quiz_id", quizId)
-    .order("created_at", { ascending: false });
+export async function fetchAttempts(
+  quizId: string,
+  visitorId: string | null = null,
+): Promise<QuizAttempt[]> {
+  const { data, error } = await sb.rpc("fetch_quiz_attempts", {
+    p_quiz_id: quizId,
+    p_visitor_id: visitorId,
+  });
   if (error) throw error;
   return (data ?? []) as QuizAttempt[];
 }

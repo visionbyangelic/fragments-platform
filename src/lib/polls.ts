@@ -34,7 +34,7 @@ export function isPollOpen(poll: Poll): boolean {
 export async function fetchPolls(profileId: string): Promise<Poll[]> {
   const { data, error } = await sb
     .from("polls")
-    .select("*")
+    .select("id, profile_id, question, options, expires_at, closed, created_at")
     .eq("profile_id", profileId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -94,7 +94,7 @@ export async function createPoll(input: {
       expires_at: input.expires_at ?? null,
       closed: false,
     })
-    .select("*")
+    .select("id, profile_id, question, options, expires_at, closed, created_at")
     .single();
   if (error) throw error;
   return data as Poll;

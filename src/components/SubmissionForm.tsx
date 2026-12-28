@@ -32,15 +32,13 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true }: Props
   const maxLength = asQuestion ? 800 : 3000;
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-  // Who sent it, for the record — not for display. A logged-in
-  // sender's username is always stored, even with the anonymous
-  // toggle on, and the browser's visitor id is stored with every
-  // fragment and question. The wall's owner sees the name only when
-  // the sender did not hide: the toggle hides it from the owner for
-  // now, and the stored name is banked in case revealing senders
-  // ever becomes a paid feature. Anonymous still looks anonymous —
-  // and nothing in the form tells a sender the owner can see who
-  // they are: that stays unsaid until it ever becomes a feature.
+  // Who sent it, for our own tracking, not for display. A
+  // logged-in sender's username is always stored, even with the
+  // anonymous toggle on, and the browser's visitor id is stored
+  // with every fragment and question. That record stays in the
+  // database: visitors' browsers never receive it, and the wall's
+  // owner sees the name only when the sender did not hide. The
+  // privacy page says this plainly.
   const recordedSender = myProfile ? myProfile.username : null;
 
   async function handleSubmit(e: React.FormEvent) {

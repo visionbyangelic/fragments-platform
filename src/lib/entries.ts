@@ -15,7 +15,7 @@ export type Entry = {
       shown to the wall's owner, and only when sender_hidden is false. */
   sender_username: string | null;
   /** True when the sender left it anonymously: the name is recorded
-      for a possible future reveal, but the owner cannot see it now. */
+      for our own tracking, but the owner cannot see it now. */
   sender_hidden: boolean;
   /** A stable id for the browser it came from (localStorage), so
       fragments from the same browser can be linked even when the
@@ -39,9 +39,16 @@ export type SealedEntry = {
 // loosely typed client for these queries.
 const sb = supabase as unknown as {
   from: (table: string) => any;
-  channel: typeof supabase.channel;
-  removeChannel: typeof supabase.removeChannel;
+  rpc: (fn: string, args?: Record<string, unknown>) => any;
 };
+
+// Columns a browser may ever receive for a fragment. Sender
+// recording stays in the database for our own tracking; the
+// sender columns are never selected here. The owner-only sender
+// name arrives through fetch_wall_entries, which checks who is
+// asking and whether the sender hid.
+const ENTRY_COLUMNS =
+  "id, profile_id, name, message, color, shape, is_visible, is_private, is_favorite, reveal_date, created_at";
 
 export const FRAGMENT_COLORS = [
   { value: "blush", label: "Blush", token: "--frag-blush" },
@@ -72,19 +79,20 @@ export function colorStyle(color: string): React.CSSProperties {
 // wall was the bug. The shape column stays in the database, unread.
 
 export async function fetchEntries(profileId: string): Promise<Entry[]> {
-  const { data, error } = await sb
-    .from("entries")
-    .select("*")
-    .eq("profile_id", profileId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await sb.rpc("fetch_wall_entries", {
+    p_profile_id: profileId,
+  });
   if (error) throw error;
-  return (data ?? []) as Entry[];
+  return ((data ?? []) as Entry[]).map((e) => ({
+    ...e,
+    sender_visitor_id: null,
+  }));
 }
 
 export async function fetchSealedEntries(profileId: string): Promise<SealedEntry[]> {
   const { data, error } = await sb
     .from("sealed_entries")
-    .select("*")
+    .select("id, profile_id, name, reveal_date, created_at")
     .eq("profile_id", profileId)
     .order("reveal_date", { ascending: true });
   if (error) throw error;
@@ -107,9 +115,14 @@ export async function submitEntry(input: {
   /** The browser's visitor id, if one could be made. */
   sender_visitor_id?: string | null;
 }): Promise<string> {
-  const { data, error } = await sb
+  // The id is minted here, not read back: a sealed fragment's row
+  // is not readable by its sender, so asking the database to
+  // return it would fail the whole insert.
+  const id = crypto.randomUUID();
+  const { error } = await sb
     .from("entries")
     .insert({
+      id,
       profile_id: input.profile_id,
       name: input.name,
       message: input.message,
@@ -120,11 +133,9 @@ export async function submitEntry(input: {
       sender_username: input.sender_username ?? null,
       sender_hidden: input.sender_hidden ?? false,
       sender_visitor_id: input.sender_visitor_id ?? null,
-    })
-    .select("id")
-    .single();
+    });
   if (error) throw error;
-  return (data as { id: string }).id;
+  return id;
 }
 
 export async function setEntryVisibility(id: string, is_visible: boolean): Promise<void> {
@@ -142,48 +153,36 @@ export async function deleteEntry(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export function subscribeToEntries(onChange: () => void, profileId: string) {
-  const channel = sb
-    .channel(`entries-changes-${profileId}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "entries",
-        filter: `profile_id=eq.${profileId}`,
-      },
-      () => {
-        onChange();
-      },
-    )
-    .subscribe();
-  return () => {
-    sb.removeChannel(channel);
-  };
+export function subscribeToEntries(onChange: () => void, _profileId: string) {
+  // Polling, not realtime: realtime payloads carry whole rows to
+  // subscribed browsers, sender columns included. A 30 second
+  // refetch keeps the wall fresh without that leak.
+  const timer = setInterval(onChange, 30_000);
+  return () => clearInterval(timer);
 }
 
 export async function fetchRandomEntry(profileId: string): Promise<Entry | null> {
   const { count, error: countError } = await sb
-    .from("entries")
+    .from("entries_public")
     .select("id", { count: "exact", head: true })
-    .eq("profile_id", profileId)
-    .eq("is_visible", true)
-    .eq("is_private", false);
+    .eq("profile_id", profileId);
 
   if (countError || !count || count === 0) return null;
 
   const randomOffset = Math.floor(Math.random() * count);
 
   const { data, error } = await sb
-    .from("entries")
-    .select("*")
+    .from("entries_public")
+    .select(ENTRY_COLUMNS)
     .eq("profile_id", profileId)
-    .eq("is_visible", true)
-    .eq("is_private", false)
     .range(randomOffset, randomOffset)
     .maybeSingle();
 
   if (error || !data) return null;
-  return data as Entry;
+  return {
+    ...(data as Entry),
+    sender_username: null,
+    sender_hidden: false,
+    sender_visitor_id: null,
+  };
 }

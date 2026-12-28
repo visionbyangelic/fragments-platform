@@ -18,7 +18,7 @@ export type Collection = {
 export async function fetchCollections(profileId: string): Promise<Collection[]> {
   const { data, error } = await sb
     .from("collections")
-    .select("*")
+    .select("id, profile_id, name, created_at")
     .eq("profile_id", profileId)
     .order("created_at", { ascending: true });
   if (error) throw error;
@@ -33,7 +33,7 @@ export async function createCollection(profileId: string, name: string): Promise
   const { data, error } = await sb
     .from("collections")
     .insert({ profile_id: profileId, name: clean })
-    .select("*")
+    .select("id, profile_id, name, created_at")
     .single();
   if (error) throw error;
   return data as Collection;

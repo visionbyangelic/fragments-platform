@@ -22,7 +22,7 @@ export type Letter = {
 export async function fetchLetters(profileId: string): Promise<Letter[]> {
   const { data, error } = await sb
     .from("letters")
-    .select("*")
+    .select("id, profile_id, letter, deliver_date, opened, created_at")
     .eq("profile_id", profileId)
     .order("deliver_date", { ascending: true });
   if (error) throw error;
@@ -45,7 +45,7 @@ export async function createLetter(input: {
   const { data, error } = await sb
     .from("letters")
     .insert({ profile_id: input.profile_id, letter: clean, deliver_date: deliver.toISOString() })
-    .select("*")
+    .select("id, profile_id, letter, deliver_date, opened, created_at")
     .single();
   if (error) throw error;
   return data as Letter;

@@ -109,31 +109,46 @@ export function normalizeUsername(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
+// What a visitor's browser may receive about a wall. Auth id,
+// notification switch and admin flag are owner-only and come
+// through my_profile / all_profiles_admin instead.
+const PUBLIC_PROFILE_COLUMNS =
+  "id, username, display_name, theme, wall_open, suspended, created_at, custom_prompt, custom_theme, theme_overrides, bio, social_links, sections, qotd, featured_entry_id, wallpaper_url, wallpaper_text_color";
+
+function asProfile(row: Record<string, unknown> | null): Profile | null {
+  if (!row) return null;
+  return {
+    email_notifications: true,
+    is_platform_admin: false,
+    auth_user_id: null,
+    ...row,
+  } as Profile;
+}
+
 export async function fetchProfileByUsername(username: string): Promise<Profile | null> {
   const { data, error } = await sb
     .from("profiles")
-    .select("*")
+    .select(PUBLIC_PROFILE_COLUMNS)
     .eq("username", normalizeUsername(username))
     .maybeSingle();
   if (error) throw error;
-  return (data as Profile) ?? null;
+  return asProfile(data as Record<string, unknown> | null);
 }
 
 export async function fetchProfileByAuthUserId(userId: string): Promise<Profile | null> {
-  const { data, error } = await sb
-    .from("profiles")
-    .select("*")
-    .eq("auth_user_id", userId)
-    .maybeSingle();
+  // Own profile in full, through the function that only ever
+  // returns the caller's row. The userId argument is kept for
+  // callers; the database trusts the session, not the argument.
+  void userId;
+  const { data, error } = await sb.rpc("my_profile");
   if (error) throw error;
-  return (data as Profile) ?? null;
+  const rows = (data ?? []) as Profile[];
+  return rows[0] ?? null;
 }
 
 export async function fetchAllProfiles(): Promise<Profile[]> {
-  const { data, error } = await sb
-    .from("profiles")
-    .select("*")
-    .order("created_at", { ascending: true });
+  // Platform admin only; the function returns nothing otherwise.
+  const { data, error } = await sb.rpc("all_profiles_admin");
   if (error) throw error;
   return (data ?? []) as Profile[];
 }
@@ -162,10 +177,13 @@ export async function createProfile(input: {
       theme: isThemeName(input.theme) ? input.theme : randomThemeName(),
       custom_theme: input.custom_theme ?? null,
     })
-    .select("*")
+    .select(PUBLIC_PROFILE_COLUMNS)
     .single();
   if (error) throw error;
-  return data as Profile;
+  const profile = asProfile(data as Record<string, unknown>);
+  if (!profile) throw new Error("Profile did not come back");
+  profile.auth_user_id = input.auth_user_id;
+  return profile;
 }
 
 export async function updateProfile(
@@ -207,7 +225,7 @@ export type Report = {
 export async function fetchReports(): Promise<Report[]> {
   const { data, error } = await sb
     .from("reports")
-    .select("*")
+    .select("id, profile_id, reason, created_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as Report[];

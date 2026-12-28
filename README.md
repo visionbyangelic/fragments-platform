@@ -16,7 +16,7 @@ Fragments started as my personal message wall. This is the version anyone can us
 
 - One app, one database. Every wall lives at `/username`, and row level security in Postgres is what keeps each person's backend private to them.
 - React with TanStack Start, styled with the same two themes as my personal wall (Dusk by default, Pink Dream one tap away).
-- Supabase for the database, accounts and realtime updates. Hosted on Vercel.
+- Supabase for the database and accounts. Hosted on Vercel.
 
 ## Running it locally
 
@@ -25,7 +25,7 @@ bun install
 bun run dev
 ```
 
-You will need a `.env` with your own Supabase project's URL and publishable key (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, plus the same values without the `VITE_` prefix for the server). The database schema lives in `supabase/schema.sql`.
+You will need a `.env` with your own Supabase project's URL and publishable key (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, plus the same values without the `VITE_` prefix for the server). The database schema lives in `supabase/schema.sql`, then run `migrations/001` through `migrations/009` in order.
 
 ## Status
 
