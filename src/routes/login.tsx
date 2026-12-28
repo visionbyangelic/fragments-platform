@@ -25,6 +25,8 @@ function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resendEmail, setResendEmail] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,7 +65,34 @@ function LoginPage() {
       }
       navigate({ to: "/gate" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign in failed");
+      const message = err instanceof Error ? err.message : "Sign in failed";
+      if (/not confirmed|confirm your email/i.test(message)) {
+        // Signed up but never clicked the confirmation link. Show the
+        // resend box instead of a dead-end error.
+        setUnconfirmed(true);
+        if (login.trim().includes("@")) setResendEmail(login.trim());
+        toast.error("Your email is not confirmed yet. Resend the link below");
+      } else {
+        toast.error(message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResend(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: resendEmail.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/gate` },
+      });
+      if (error) throw error;
+      toast.success("Confirmation email sent. Check your inbox and spam folder");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not resend the email");
     } finally {
       setBusy(false);
     }
@@ -161,6 +190,28 @@ function LoginPage() {
             {busy ? "Please wait…" : "Sign in"}
           </Button>
         </form>
+        {unconfirmed && (
+          <form onSubmit={handleResend} className="mt-4 space-y-2 rounded-2xl border border-border p-4">
+            <p className="text-sm text-muted-foreground">
+              You signed up but have not confirmed your email yet. Check
+              your spam or junk folder for the first link, or resend it:
+            </p>
+            <Label htmlFor="resend-email">Your signup email</Label>
+            <Input
+              id="resend-email"
+              type="email"
+              required
+              value={resendEmail}
+              onChange={(e) => setResendEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="bg-background/70"
+              autoComplete="email"
+            />
+            <Button type="submit" disabled={busy} variant="outline" className="w-full rounded-full">
+              {busy ? "Please wait…" : "Resend confirmation email"}
+            </Button>
+          </form>
+        )}
         {forgot ? (
           <form onSubmit={handleForgot} className="mt-4 space-y-2">
             <Label htmlFor="reset-email">Email for the reset link</Label>

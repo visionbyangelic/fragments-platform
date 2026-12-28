@@ -35,6 +35,32 @@ function SignupPage() {
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
+
+  async function handleResend() {
+    setResendBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/gate` },
+      });
+      if (error) throw error;
+      toast.success("Confirmation email sent again. Check your inbox and spam folder");
+      setResendCooldown(60);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not resend the email");
+    } finally {
+      setResendBusy(false);
+    }
+  }
 
   useEffect(() => {
     const name = normalizeUsername(username);
@@ -129,6 +155,23 @@ function SignupPage() {
             We sent a confirmation link to {email}. Open it, then sign in and
             your wall @{normalizeUsername(username)} will be waiting to claim.
           </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            No email yet? Check your spam or junk folder first, it loves
+            hiding there. Still nothing after a minute? Resend it below.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleResend}
+            disabled={resendBusy || resendCooldown > 0}
+            className="mt-4 w-full rounded-full"
+          >
+            {resendBusy
+              ? "Sending…"
+              : resendCooldown > 0
+                ? `Resend in ${resendCooldown}s`
+                : "Resend confirmation email"}
+          </Button>
           <Link
             to="/login"
             className="mt-6 inline-block rounded-full bg-primary px-6 py-2.5 font-medium text-primary-foreground transition hover:opacity-90"
