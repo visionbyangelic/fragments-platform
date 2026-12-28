@@ -144,17 +144,22 @@ function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <Button
             type="button"
-            variant="outline"
             onClick={handleGoogle}
             disabled={busy}
-            className="w-full rounded-full"
+            className="h-14 w-full rounded-full text-base font-semibold shadow-lg"
           >
-            <GoogleMark className="h-5 w-5" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white">
+              <GoogleMark className="h-5 w-5" />
+            </span>
             Continue with Google
           </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            Fastest way in. No password to remember, no confirmation email
+            to wait for.
+          </p>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" />
-            or with your email or wall name
+            or slower, with your email or wall name
             <span className="h-px flex-1 bg-border" />
           </div>
           <div className="space-y-2">
@@ -186,8 +191,8 @@ function LoginPage() {
               autoComplete="current-password"
             />
           </div>
-          <Button type="submit" disabled={busy} className="w-full rounded-full">
-            {busy ? "Please wait…" : "Sign in"}
+          <Button type="submit" variant="outline" disabled={busy} className="w-full rounded-full">
+            {busy ? "Please wait…" : "Sign in with email"}
           </Button>
         </form>
         {unconfirmed && (
