@@ -61,8 +61,20 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
 export function Hero({ displayName, username, isOwner, onBegin, themeControl, bio, socialLinks }: Props) {
   const name = displayName.trim() || username;
   return (
-    <header className="relative">
-
+    <header className="relative overflow-hidden">
+      {/* The owner's wallpaper picture paints the hero too, fading
+          out toward the bottom so it carries on down the page.
+          Removing this layer in the simple redesign changed how
+          every wallpaper wall looked, so it stays. */}
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: "var(--wallpaper-overlay, none), var(--wallpaper-image, var(--gradient-aura)), var(--gradient-sanctuary)",
+          backgroundSize: "var(--wallpaper-size, var(--wall-pattern-size, auto)), var(--wallpaper-size, var(--wall-pattern-size, auto)), auto",
+          maskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
+        }}
+      />
       <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-6">
         <Link to="/" className="font-serif text-xl tracking-tight">
           Fragments

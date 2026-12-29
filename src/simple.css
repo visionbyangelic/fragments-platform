@@ -105,3 +105,14 @@ h1, h2, h3, h4 {
   font-weight: 400;
   letter-spacing: 0;
 }
+
+/* Walls are the owner's, not the site's. A wallpaper wall keeps
+   its picture showing through translucent cards and its theme
+   decorations; the simple finish only governs site pages. */
+.has-wallpaper .glass {
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+.wall-page .wall-decorations {
+  display: block;
+}
