@@ -116,3 +116,73 @@ h1, h2, h3, h4 {
 .wall-page .wall-decorations {
   display: block;
 }
+
+/* Corner shape is the owner's too. The small radius above is the
+   site pages' paper look; applied to every theme it squared off
+   walls whose themes were drawn round (midnight cards went from
+   1.25rem corners to 0.75rem). Each theme gets its own original
+   radius back inside wall pages only, so the landing, signup and
+   login keep the simple shape. Card styles from the theme editor
+   and a sender's own shape choice still win: they set the radius
+   on the card itself. */
+html[data-theme="pixel"] .wall-page {
+  --radius: 0.25rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="minimal"] .wall-page {
+  --radius: 0.5rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="dark-academia"] .wall-page {
+  --radius: 0.75rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="matcha"] .wall-page,
+html[data-theme="love-letter"] .wall-page,
+html[data-theme="starry"] .wall-page {
+  --radius: 1rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="noir-gold"] .wall-page,
+html[data-theme="arctic"] .wall-page,
+html[data-theme="moonlight"] .wall-page,
+html[data-theme="dusk"] .wall-page,
+html[data-theme="pink-dream"] .wall-page,
+html[data-theme="midnight"] .wall-page,
+html[data-theme="vintage"] .wall-page,
+html[data-theme="lagoon"] .wall-page,
+html[data-theme="ember"] .wall-page,
+html[data-theme="forest"] .wall-page,
+html[data-theme="custom"] .wall-page {
+  --radius: 1.25rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="whimsi"] .wall-page {
+  --radius: 1.375rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="cherry"] .wall-page,
+html[data-theme="sunset-blaze"] .wall-page,
+html[data-theme="desert-dunes"] .wall-page,
+html[data-theme="mint-cloud"] .wall-page,
+html[data-theme="rosewood"] .wall-page,
+html[data-theme="dreamy-rose"] .wall-page,
+html[data-theme="match-day"] .wall-page,
+html[data-theme="money-moves"] .wall-page,
+html[data-theme="lavender"] .wall-page,
+html[data-theme="ocean"] .wall-page {
+  --radius: 1.5rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="y2k"] .wall-page,
+html[data-theme="sunshine"] .wall-page {
+  --radius: 1.75rem;
+  --card-radius: var(--radius);
+}
+html[data-theme="coquette"] .wall-page,
+html[data-theme="dreamy-pink-sky"] .wall-page,
+html[data-theme="cloud"] .wall-page,
+html[data-theme="peach"] .wall-page {
+  --radius: 2rem;
+  --card-radius: var(--radius);
+}
