@@ -1,0 +1,107 @@
+/* The simple finish. Fragments should look like paper, not a
+   generated landing page: warm off-white, ink, one quiet red,
+   hairline borders, solid cards. No gradients, no glass, no glow,
+   anywhere. Wall themes keep their own colours, because the owner
+   chose them, but they wear them flat now. */
+
+html[data-theme] {
+  --radius: 0.75rem;
+  --card-radius: 0.75rem;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --gradient-sanctuary: none;
+  --gradient-aura: none;
+  --glass-bg: var(--card);
+  --glass-border: var(--border);
+  --shadow-soft: 0 1px 2px rgb(28 25 23 / 0.05);
+  --shadow-glow: none;
+}
+
+/* The site's own pages (landing, signup, login) wear Moonlight,
+   so Moonlight becomes the house look: paper and ink. */
+html[data-theme="moonlight"] {
+  color-scheme: light;
+  --background: #faf8f4;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --primary: #1c1917;
+  --primary-foreground: #faf8f4;
+  --secondary: #f0ece4;
+  --secondary-foreground: #1c1917;
+  --muted: #f0ece4;
+  --muted-foreground: #6f6a63;
+  --accent: #a63d2a;
+  --accent-foreground: #ffffff;
+  --border: #e3ddd2;
+  --input: #d8d0c2;
+  --ring: #a63d2a;
+  --sidebar: #faf8f4;
+  --sidebar-foreground: #1c1917;
+  --sidebar-primary: #1c1917;
+  --sidebar-primary-foreground: #faf8f4;
+  --sidebar-accent: #f0ece4;
+  --sidebar-accent-foreground: #1c1917;
+  --sidebar-border: #e3ddd2;
+  --sidebar-ring: #a63d2a;
+  --frag-foreground: #1c1917;
+  --frag-blush: #f6e9e4;
+  --frag-lavender: #ece9f2;
+  --frag-sky: #e7edf1;
+  --frag-mint: #e8efe9;
+  --frag-peach: #f7ecdf;
+  --frag-lilac: #efe9f2;
+  --letter-cream: #f7f1e3;
+  --letter-aged: #efe6d2;
+  --letter-pink: #f6e8e4;
+  --letter-blue: #e8edf0;
+  --letter-foreground: #1c1917;
+}
+
+/* Solid cards. The class keeps its old name so nothing that uses
+   it has to change; it just stops pretending to be glass. */
+.glass {
+  background: var(--card);
+  backdrop-filter: none;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.05);
+}
+
+/* Gradient words become plain ink, with the accent kept for the
+   one word that earns it on the landing page. */
+.text-gradient {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  color: inherit;
+}
+
+/* Floating motif decorations were the loudest AI tell. Gone. */
+.wall-decorations {
+  display: none;
+}
+
+/* Notes sit flat on the wall. No lift, no glow on hover. */
+.frag-card {
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.06);
+}
+.frag-card:hover {
+  transform: none;
+  box-shadow: 0 1px 3px rgb(28 25 23 / 0.09);
+}
+
+/* Inputs are white paper with a hairline edge. */
+input,
+textarea,
+select {
+  box-shadow: none;
+}
+
+/* Headings: real serif, normal weight, no tracking tricks. */
+h1, h2, h3, h4 {
+  font-weight: 400;
+  letter-spacing: 0;
+}

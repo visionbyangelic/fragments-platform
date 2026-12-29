@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleMark } from "@/components/GoogleMark";
 import { toast } from "sonner";
-import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -148,8 +147,7 @@ function SignupPage() {
   if (confirmSent) {
     return (
       <div className="flex min-h-screen items-center justify-center px-6">
-        <div className="glass w-full max-w-sm rounded-4xl p-8 text-center">
-          <Sparkles className="mx-auto mb-3 h-8 w-8 text-primary" />
+        <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8">
           <h1 className="font-serif text-3xl">Check your email</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             We sent a confirmation link to {email}. Open it, then sign in and
@@ -164,7 +162,7 @@ function SignupPage() {
             variant="outline"
             onClick={handleResend}
             disabled={resendBusy || resendCooldown > 0}
-            className="mt-4 w-full rounded-full"
+            className="mt-4 w-full rounded-lg"
           >
             {resendBusy
               ? "Sending…"
@@ -174,7 +172,7 @@ function SignupPage() {
           </Button>
           <Link
             to="/login"
-            className="mt-6 inline-block rounded-full bg-primary px-6 py-2.5 font-medium text-primary-foreground transition hover:opacity-90"
+            className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 font-medium text-primary-foreground transition hover:opacity-90"
           >
             Go to sign in
           </Link>
@@ -185,9 +183,8 @@ function SignupPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-12">
-      <div className="glass w-full max-w-sm rounded-4xl p-8">
-        <div className="mb-6 text-center">
-          <Sparkles className="mx-auto mb-3 h-8 w-8 text-primary" />
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8">
+        <div className="mb-6">
           <h1 className="font-serif text-3xl">Claim your link</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Your wall, your rules. Set up in under a minute.
@@ -198,9 +195,9 @@ function SignupPage() {
             type="button"
             onClick={handleGoogle}
             disabled={busy}
-            className="h-14 w-full rounded-full text-base font-semibold shadow-lg"
+            variant="outline" className="h-12 w-full rounded-lg text-base font-medium"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white">
+            <span className="flex items-center justify-center">
               <GoogleMark className="h-5 w-5" />
             </span>
             Continue with Google
@@ -222,7 +219,7 @@ function SignupPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="yourname"
-              className="bg-background/70"
+              className="bg-white"
               autoComplete="username"
             />
             <p className="text-xs text-muted-foreground">
@@ -242,7 +239,7 @@ function SignupPage() {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="How your wall greets people"
-              className="bg-background/70"
+              className="bg-white"
             />
           </div>
           <div className="space-y-2">
@@ -253,7 +250,7 @@ function SignupPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="bg-background/70"
+              className="bg-white"
               autoComplete="email"
             />
           </div>
@@ -266,11 +263,11 @@ function SignupPage() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-background/70"
+              className="bg-white"
               autoComplete="new-password"
             />
           </div>
-          <Button type="submit" variant="outline" disabled={busy} className="w-full rounded-full">
+          <Button type="submit" variant="outline" disabled={busy} className="w-full rounded-lg">
             {busy ? "Please wait…" : "Create my wall with email"}
           </Button>
         </form>

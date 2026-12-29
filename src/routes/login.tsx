@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleMark } from "@/components/GoogleMark";
 import { toast } from "sonner";
-import { ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -133,9 +132,8 @@ function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="glass w-full max-w-sm rounded-4xl p-8">
-        <div className="mb-6 text-center">
-          <ShieldCheck className="mx-auto mb-3 h-8 w-8 text-primary" />
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8">
+        <div className="mb-6">
           <h1 className="font-serif text-3xl">Welcome back</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Sign in to open your gate: your fragments, your questions, your wall.
@@ -146,9 +144,9 @@ function LoginPage() {
             type="button"
             onClick={handleGoogle}
             disabled={busy}
-            className="h-14 w-full rounded-full text-base font-semibold shadow-lg"
+            variant="outline" className="h-12 w-full rounded-lg text-base font-medium"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white">
+            <span className="flex items-center justify-center">
               <GoogleMark className="h-5 w-5" />
             </span>
             Continue with Google
@@ -171,7 +169,7 @@ function LoginPage() {
               value={login}
               onChange={(e) => setLogin(e.target.value)}
               placeholder="you@example.com or yourname"
-              className="bg-background/70"
+              className="bg-white"
               autoComplete="username"
             />
             <p className="text-xs text-muted-foreground">
@@ -187,11 +185,11 @@ function LoginPage() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-background/70"
+              className="bg-white"
               autoComplete="current-password"
             />
           </div>
-          <Button type="submit" variant="outline" disabled={busy} className="w-full rounded-full">
+          <Button type="submit" variant="outline" disabled={busy} className="w-full rounded-lg">
             {busy ? "Please wait…" : "Sign in with email"}
           </Button>
         </form>
@@ -209,10 +207,10 @@ function LoginPage() {
               value={resendEmail}
               onChange={(e) => setResendEmail(e.target.value)}
               placeholder="you@example.com"
-              className="bg-background/70"
+              className="bg-white"
               autoComplete="email"
             />
-            <Button type="submit" disabled={busy} variant="outline" className="w-full rounded-full">
+            <Button type="submit" disabled={busy} variant="outline" className="w-full rounded-lg">
               {busy ? "Please wait…" : "Resend confirmation email"}
             </Button>
           </form>
@@ -227,14 +225,14 @@ function LoginPage() {
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
               placeholder="you@example.com"
-              className="bg-background/70"
+              className="bg-white"
               autoComplete="email"
             />
             <Button
               type="submit"
               disabled={busy}
               variant="outline"
-              className="w-full rounded-full"
+              className="w-full rounded-lg"
             >
               {busy ? "Please wait…" : "Send reset link"}
             </Button>

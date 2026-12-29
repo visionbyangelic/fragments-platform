@@ -2,6 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "./whimsi-finish.css";
+@import "./simple.css";
 
 @custom-variant dark (&:is(.dark *));
 

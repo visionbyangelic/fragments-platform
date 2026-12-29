@@ -49,7 +49,6 @@ import {
   Lock,
   MessageCircleQuestionMark as MessageCircleQuestion,
   ShieldCheck,
-  Sparkles,
   Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -395,7 +394,7 @@ function Wall() {
         ownerName={ownerName}
       />
 
-      <main className="mx-auto max-w-6xl px-6 py-20">
+      <main className="mx-auto max-w-6xl px-6 py-10">
         <div className="mb-12 flex justify-center">
           <div
             className={`glass grid w-full ${
@@ -404,21 +403,20 @@ function Wall() {
                 : qaOn || showLeaderboardTab
                   ? "max-w-md grid-cols-2"
                   : "max-w-md grid-cols-1"
-            } rounded-4xl p-1`}
+            } rounded-xl p-1`}
           >
             <button
               onClick={() => setTab("board")}
-              className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-medium transition ${
+              className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
                 effectiveTab === "board" ? "bg-primary text-primary-foreground" : "text-foreground/70"
               }`}
             >
-              <Sparkles className="h-4 w-4" aria-hidden />
               Fragments
             </button>
             {qaOn && (
               <button
                 onClick={() => setTab("ama")}
-                className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-medium transition ${
+                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
                   effectiveTab === "ama" ? "bg-primary text-primary-foreground" : "text-foreground/70"
                 }`}
               >
@@ -429,7 +427,7 @@ function Wall() {
             {showLeaderboardTab && (
               <button
                 onClick={() => setTab("leaderboard")}
-                className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-medium transition ${
+                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
                   effectiveTab === "leaderboard" ? "bg-primary text-primary-foreground" : "text-foreground/70"
                 }`}
               >
@@ -542,7 +540,7 @@ function Wall() {
               {profile.wall_open ? (
                 <SubmissionForm profileId={profile.id} ownerName={ownerName} qaEnabled={qaOn} />
               ) : (
-                <div className="glass rounded-4xl p-8 text-center text-muted-foreground">
+                <div className="glass rounded-2xl p-8 text-center text-muted-foreground">
                   This wall is closed to new fragments for now.
                 </div>
               )}
