@@ -18,6 +18,7 @@
 // forest). A retired theme is not deleted: any wall already on one
 // keeps it, and the pickers still show it to that wall's owner.
 export type ThemeCategory =
+  | "New"
   | "Pastel"
   | "Kawaii"
   | "Minimalist"
@@ -395,7 +396,7 @@ export const THEMES: ThemeDef[] = [
     name: "phone-diary",
     label: "Phone Diary",
     blurb: "Pink dots, white cards, diary stickers",
-    category: "Kawaii",
+    category: "New",
     font: "baloo",
     cardStyle: "rounded",
     decorations: ["hearts", "stars", "bows"],
@@ -410,7 +411,7 @@ export const THEMES: ThemeDef[] = [
     name: "strawberry-lemonade",
     label: "Strawberry Lemonade",
     blurb: "Green sunburst, cream cards, poster type",
-    category: "Y2K",
+    category: "New",
     font: "archivo",
     cardStyle: "rounded",
     decorations: ["stars", "sparkles"],
@@ -420,6 +421,9 @@ export const THEMES: ThemeDef[] = [
 ];
 
 export const THEME_CATEGORIES: ThemeCategory[] = [
+  // New themes lead the gallery, so the freshest walls are the
+  // first set anyone sees when they open the picker.
+  "New",
   "Dreamy",
   "Romantic",
   "Pastel",
