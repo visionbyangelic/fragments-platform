@@ -380,9 +380,9 @@ html[data-theme="strawberry-lemonade"]:not(.has-wallpaper) body {
   position: relative;
   border: none;
   border-radius: 26px;
-  padding: 34px 30px 58px;
+  padding: 20px 22px 36px;
   background:
-    linear-gradient(#fff, #fff) center 16px / calc(100% - 32px) calc(100% - 104px) no-repeat,
+    linear-gradient(#fff, #fff) center 10px / calc(100% - 24px) calc(100% - 56px) no-repeat,
     linear-gradient(180deg, #a8ddf2 0 54%, #74c93a 54% 100%);
   box-shadow: 0 8px 0 rgb(194 46 110 / 0.3);
   color: #1e4d2b;
@@ -639,7 +639,7 @@ html[data-theme="strawberry-lemonade"]:not(.has-wallpaper) body {
   border: 3px solid #2c4a12;
   border-radius: 28px;
   box-shadow: 7px 7px 0 #ff8fb8;
-  padding: 40px 38px;
+  padding: 30px 28px;
   color: #2c4a12;
 }
 [data-theme="strawberry-lemonade"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
@@ -718,4 +718,55 @@ html[data-theme="strawberry-lemonade"]:not(.has-wallpaper) body {
 [data-theme="phone-diary"] .wall-page main div:has(> h2) > p {
   color: #fff;
   font-weight: 600;
+}
+
+/* Compact cards (29 Dec 2026): short notes sat in huge tall cards
+   with empty space under the share row. Cards hug their content
+   now: tighter padding, note text a step smaller, and the gaps
+   between note, signature, reactions and share row halved. The
+   look of each theme is unchanged, only the air is gone. */
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass),
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) {
+  padding: 18px 20px;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) > button > p,
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) > button > p {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) > button > div,
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) > button > div {
+  margin-top: 10px;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"],
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"] {
+  margin-top: 10px;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"],
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"] {
+  margin-top: 6px;
+}
+[data-theme="phone-diary"] .wall-page main div[class*="columns-1"] > div,
+[data-theme="strawberry-lemonade"] .wall-page main div[class*="columns-1"] > div {
+  margin-bottom: 14px;
+}
+[data-theme="phone-diary"] .wall-page .frag-card.glass,
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass {
+  padding: 22px;
+}
+
+/* Phone Diary keeps a slim sticker band at the card foot, not the
+   tall empty one: the sticker word sits in the corner and the
+   white note panel ends just above it. */
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) {
+  padding: 20px 22px 36px;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass)::after {
+  right: 16px;
+  bottom: 8px;
+  font-size: 16px;
+}
+/* Strawberry Lemonade poll keeps its checkerboard frame roomy. */
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass {
+  padding: 30px 28px;
 }

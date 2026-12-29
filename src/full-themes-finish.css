@@ -1031,3 +1031,54 @@ html[data-theme="library"]:not(.has-wallpaper) body {
   height: 26px !important;
   opacity: 0.4;
 }
+
+/* Compact cards (29 Dec 2026): short notes sat in huge tall cards
+   with empty space under the share row. Cards hug their content
+   now: tighter padding, note text a step smaller, and the gaps
+   between note, signature, reactions and share row halved. The
+   look of each theme is unchanged, only the air is gone. */
+[data-theme="sakura"] .wall-page .frag-card:not(.glass),
+[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass),
+[data-theme="library"] .wall-page .frag-card:not(.glass) {
+  padding: 18px 20px;
+}
+[data-theme="sakura"] .wall-page .frag-card:not(.glass) > button > p,
+[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) > button > p,
+[data-theme="library"] .wall-page .frag-card:not(.glass) > button > p {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+[data-theme="sakura"] .wall-page .frag-card:not(.glass) > button > div,
+[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) > button > div,
+[data-theme="library"] .wall-page .frag-card:not(.glass) > button > div {
+  margin-top: 10px;
+}
+[data-theme="sakura"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"],
+[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"],
+[data-theme="library"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"] {
+  margin-top: 10px;
+}
+[data-theme="sakura"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"],
+[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"],
+[data-theme="library"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"] {
+  margin-top: 6px;
+}
+[data-theme="sakura"] .wall-page main div[class*="columns-1"] > div,
+[data-theme="tech-terminal"] .wall-page main div[class*="columns-1"] > div,
+[data-theme="library"] .wall-page main div[class*="columns-1"] > div {
+  margin-bottom: 14px;
+}
+[data-theme="sakura"] .wall-page .frag-card.glass,
+[data-theme="tech-terminal"] .wall-page .frag-card.glass,
+[data-theme="library"] .wall-page .frag-card.glass {
+  padding: 22px;
+}
+
+/* Tech Terminal keeps room for its file-name header line. */
+[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) {
+  padding-top: 40px;
+}
+[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass)::before {
+  top: 13px;
+  left: 20px;
+}
