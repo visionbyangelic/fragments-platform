@@ -17,7 +17,7 @@ export function PollCard({ poll, visitorId }: { poll: Poll; visitorId: string | 
 
   useEffect(() => {
     let live = true;
-    fetchVoteCounts(poll.id)
+    fetchVoteCounts(poll.id, poll.options.length)
       .then((c) => live && setCounts(c))
       .catch(() => {});
     fetchMyVote(poll.id, visitorId)

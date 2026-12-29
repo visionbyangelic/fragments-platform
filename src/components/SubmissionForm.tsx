@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,6 +48,16 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
   const [sealDate, setSealDate] = useState("");
   const [color, setColor] = useState<string>(FRAGMENT_COLORS[0].value);
   const [submitting, setSubmitting] = useState(false);
+  // Signed in? Your name is already known, so the form starts
+  // with it filled in. Typing over it wins, and it never
+  // refills over something you wrote yourself.
+  const nameTouched = useRef(false);
+  const signedInName = myProfile
+    ? myProfile.display_name.trim() || myProfile.username
+    : "";
+  useEffect(() => {
+    if (signedInName && !nameTouched.current) setName(signedInName);
+  }, [signedInName]);
 
   const maxLength = asQuestion ? 800 : 3000;
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -112,7 +122,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
       if (asQuestion) {
         const questionId = await submitQuestion({
           profile_id: profileId,
-          name: anonymous ? null : name.trim() || null,
+          name: anonymous ? null : name.trim().slice(0, 40) || null,
           question: clean,
           is_anonymous: anonymous,
           sender_username: recordedSender,
@@ -124,7 +134,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
       } else {
         const entryId = await submitEntry({
           profile_id: profileId,
-          name: anonymous ? null : name.trim() || null,
+          name: anonymous ? null : name.trim().slice(0, 40) || null,
           message: clean,
           color,
           reveal_date: sealed ? new Date(`${sealDate}T00:00:00`).toISOString() : null,
@@ -158,7 +168,9 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           visibleOnWall: !sealed && !onlyForOwner && !approveMode,
         });
       }
-      setName("");
+      nameTouched.current = false;
+      setName(signedInName);
+      setColor(FRAGMENT_COLORS[0].value);
       setMessage("");
       setAnonymous(false);
       setAsQuestion(false);
@@ -182,7 +194,11 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           <Input
             id="name"
             value={anonymous ? "" : name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              nameTouched.current = true;
+              setName(e.target.value);
+            }}
+            maxLength={40}
             disabled={anonymous}
             placeholder={anonymous ? "Anonymous" : "Who is this from?"}
             className="bg-background/70"
@@ -263,7 +279,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
                   aria-label={c.label}
                   title={c.label}
                   onClick={() => setColor(c.value)}
-                  className={`h-9 w-9 rounded-full transition ${
+                  className={`relative h-9 w-9 rounded-full transition before:absolute before:-inset-1 before:content-[''] ${
                     color === c.value
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "ring-1 ring-border hover:scale-110"

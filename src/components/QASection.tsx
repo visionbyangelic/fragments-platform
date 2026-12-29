@@ -165,7 +165,7 @@ function ShareCardButton({
                   aria-label="Custom — the wall's own colours"
                   title="Custom — the wall's own colours"
                   onClick={() => setTheme(CUSTOM_THEME_NAME)}
-                  className={`h-10 w-10 shrink-0 rounded-full transition ${
+                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
                     theme === CUSTOM_THEME_NAME
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "ring-1 ring-border"
@@ -184,7 +184,7 @@ function ShareCardButton({
                   aria-label={t.label}
                   title={t.label}
                   onClick={() => setTheme(t.name)}
-                  className={`h-10 w-10 shrink-0 rounded-full transition ${
+                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
                     theme === t.name
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "ring-1 ring-border"

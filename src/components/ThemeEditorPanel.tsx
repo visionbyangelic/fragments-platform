@@ -206,7 +206,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                   setDraftCustom({ ...draftCustom, [key]: e.target.value })
                 }
                 aria-label={label}
-                className="h-10 w-12 shrink-0 cursor-pointer rounded-full border border-border bg-transparent p-1"
+                className="h-11 w-12 shrink-0 cursor-pointer rounded-full border border-border bg-transparent p-1"
               />
               <div className="min-w-0">
                 <Label className="text-sm">{label}</Label>
@@ -310,7 +310,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                     aria-label={c.label}
                     aria-pressed={selected}
                     title={c.label}
-                    className={`h-8 w-8 rounded-full border transition ${
+                    className={`relative h-8 w-8 rounded-full border transition before:absolute before:-inset-1.5 before:content-[''] ${
                       selected
                         ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                         : "border-border hover:scale-110"

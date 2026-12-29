@@ -120,6 +120,14 @@ export interface ThemeDef {
       Eight lookalikes were retired 26 Nov 2026, at her call, after
       an audit found seven near-duplicate groups in the gallery. */
   retired?: boolean;
+  /** A full look: the theme's finish CSS paints its own
+      background, colours, type and card shape. The owner's
+      wallpaper picture steps aside for it, and the customise
+      editor hides the controls its finish would ignore. This
+      flag is the one list; wallpaper.ts derives its set from
+      it, so a new full theme cannot repeat the 29 Dec bug
+      where the picture painted back over the theme. */
+  fullLook?: boolean;
   /** The five editor colours in hex, matching the theme's CSS.
       The customisation editor starts its pickers here, and only
       colours the owner changes are saved as overrides. */
@@ -137,6 +145,7 @@ export const THEMES: ThemeDef[] = [
     // read as a diary instead of a colour swap live in
     // cute-themes-finish.css.
     name: "phone-diary",
+    fullLook: true,
     label: "Phone Diary",
     blurb: "Pink dots, white cards, diary stickers",
     category: "New",
@@ -152,6 +161,7 @@ export const THEMES: ThemeDef[] = [
     // Y2K rather than Bold because the sunburst and sticker energy
     // sit with the other Y2K walls, not the dark Bold ones.
     name: "strawberry-lemonade",
+    fullLook: true,
     label: "Strawberry Lemonade",
     blurb: "Green sunburst, cream cards, poster type",
     category: "New",
@@ -167,6 +177,7 @@ export const THEMES: ThemeDef[] = [
     // batch the same evening Phone Diary and Strawberry Lemonade
     // landed; finish rules in full-themes-finish.css.
     name: "sakura",
+    fullLook: true,
     label: "Sakura",
     blurb: "Blossom pink, washi tape, stamp badges",
     category: "New",
@@ -181,6 +192,7 @@ export const THEMES: ThemeDef[] = [
     // scanlines, window chrome, shell prompts. Same preview batch;
     // finish rules in full-themes-finish.css.
     name: "tech-terminal",
+    fullLook: true,
     label: "Tech Terminal",
     blurb: "Green phosphor, scanlines, shell prompts",
     category: "New",
@@ -196,6 +208,7 @@ export const THEMES: ThemeDef[] = [
     // the first batch, picked in the second; finish rules in
     // full-themes-finish.css.
     name: "library",
+    fullLook: true,
     label: "Library",
     blurb: "Dark wood, cream paper, gold and wax",
     category: "New",
@@ -210,6 +223,7 @@ export const THEMES: ThemeDef[] = [
     // page, cream cards, wax-sealed note. Third preview batch;
     // finish rules in full-themes-batch3.css.
     name: "reading-room",
+    fullLook: true,
     label: "Reading Room",
     blurb: "Autumn sunset, parchment, cream pages",
     category: "New",
@@ -224,6 +238,7 @@ export const THEMES: ThemeDef[] = [
     // sewing buttons that really navigate, pink checked rows.
     // Third preview batch; finish in full-themes-batch3.css.
     name: "study-panel",
+    fullLook: true,
     label: "Study Panel",
     blurb: "Graph paper, button rail, pink study rows",
     category: "New",
@@ -238,6 +253,7 @@ export const THEMES: ThemeDef[] = [
     // posts with hairlines. No logos, just the feed shape.
     // Third preview batch; finish in full-themes-batch3.css.
     name: "timeline",
+    fullLook: true,
     label: "Timeline",
     blurb: "White feed, blue cover, flat posts",
     category: "New",
@@ -252,6 +268,7 @@ export const THEMES: ThemeDef[] = [
     // score cards. Third preview batch; finish in
     // full-themes-batch3.css.
     name: "retro-arcade",
+    fullLook: true,
     label: "Retro Arcade",
     blurb: "Neon cabinet, pixel type, high scores",
     category: "New",
@@ -266,6 +283,7 @@ export const THEMES: ThemeDef[] = [
     // jellyfish glow, bubbles. Third preview batch; finish in
     // full-themes-batch3.css.
     name: "aquarium",
+    fullLook: true,
     label: "Aquarium",
     blurb: "Deep teal water, glass cards, bubbles",
     category: "New",

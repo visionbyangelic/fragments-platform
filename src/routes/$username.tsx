@@ -18,7 +18,7 @@ import {
 } from "@/lib/entries";
 import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
 import { fetchLatestPoll, type Poll } from "@/lib/polls";
-import { fetchActiveQuiz, fetchAttempts, buildLeaderboard, type Quiz } from "@/lib/quizzes";
+import { fetchActiveQuiz, fetchQuizSummary, type Quiz } from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
 import { fetchReplies } from "@/lib/replies";
@@ -49,7 +49,10 @@ import {
   Flag,
   Lock,
   PenLine,
+  Search,
+  X,
   MessageCircleQuestionMark as MessageCircleQuestion,
+  Share2,
   ShieldCheck,
   Trophy,
 } from "lucide-react";
@@ -140,6 +143,7 @@ function SealedCard({ entry, index }: { entry: SealedEntry; index: number }) {
 
 function Wall() {
   const { username } = Route.useParams();
+  const loaderData = Route.useLoaderData();
   const { profile: myProfile } = useSession();
   const { setTheme } = useTheme();
   const formRef = useRef<HTMLDivElement>(null);
@@ -155,6 +159,10 @@ function Wall() {
   const [editMode, setEditMode] = useState(false);
   const [tab, setTab] = useState<"board" | "ama" | "leaderboard">("board");
   const [reportOpen, setReportOpen] = useState(false);
+  // Visitor search, only offered on walls with enough fragments
+  // to need it. It filters what is already loaded, so live
+  // updates, the masonry and reactions behave exactly as before.
+  const [fragmentSearch, setFragmentSearch] = useState("");
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
   // Preview mode (the landing page's Preview wall button):
@@ -169,18 +177,18 @@ function Wall() {
   // Decorations the theme panel is previewing; null means the saved ones.
   const [previewDecorations, setPreviewDecorations] = useState<Decoration[] | null>(null);
 
-  const { data: profile, isLoading: profileLoading, refetch: refetchProfile } = useQuery({
+  const { data: profile, isLoading: profileLoading, isError: profileError, refetch: refetchProfile } = useQuery({
     queryKey: ["profile", username],
     queryFn: () => fetchProfileByUsername(username),
   });
 
   const profileId = profile?.id;
-  const { data: entries = [], isLoading: entriesLoading, refetch } = useQuery({
+  const { data: entries = [], isLoading: entriesLoading, isError: entriesError, refetch } = useQuery({
     queryKey: ["entries", profileId],
     queryFn: () => fetchEntries(profileId!),
     enabled: !!profileId,
   });
-  const { data: sealed = [], isLoading: sealedLoading, refetch: refetchSealed } = useQuery({
+  const { data: sealed = [], isLoading: sealedLoading, isError: sealedError, refetch: refetchSealed } = useQuery({
     queryKey: ["sealed", profileId],
     queryFn: () => fetchSealedEntries(profileId!),
     enabled: !!profileId,
@@ -200,15 +208,17 @@ function Wall() {
     queryFn: () => fetchActiveQuiz(profileId!).catch(() => null as Quiz | null),
     enabled: !!profileId,
   });
-  const { data: quizAttempts = [], refetch: refetchQuizAttempts } = useQuery({
-    queryKey: ["quiz-attempts", activeQuiz?.id],
-    queryFn: () => fetchAttempts(activeQuiz!.id, getVisitorId()).catch(() => []),
+  const { data: quizSummary, refetch: refetchQuizSummary } = useQuery({
+    queryKey: ["quiz-summary", activeQuiz?.id],
+    queryFn: () =>
+      fetchQuizSummary(
+        activeQuiz!.id,
+        getVisitorId(),
+        activeQuiz!.killer_question_id,
+      ).catch(() => null),
     enabled: !!activeQuiz?.id,
   });
-  const quizLeaderboard = buildLeaderboard(
-    quizAttempts,
-    activeQuiz?.killer_question_id ?? null,
-  );
+  const quizLeaderboard = quizSummary?.leaderboard ?? [];
   const { data: capsules = [], refetch: refetchCapsules } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
@@ -276,6 +286,23 @@ function Wall() {
     document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [activeQuiz]);
 
+  // A fragment permalink (.../username#fragment-<id>) lands on
+  // that fragment and rings it, the same ring a fresh send gets.
+  // Only public fragments carry a permalink, and a private or
+  // hidden id in a link simply finds nothing to ring.
+  const permalinkForRef = useRef<string | null>(null);
+  useEffect(() => {
+    const match = window.location.hash.match(/^#fragment-([0-9a-f-]{36})$/i);
+    if (!match) return;
+    const id = match[1];
+    if (permalinkForRef.current === id) return;
+    if (!entries.some((e: Entry) => e.id === id && !e.is_private && e.is_visible)) return;
+    permalinkForRef.current = id;
+    setFragmentSearch("");
+    scrolledForRef.current = null;
+    setHighlightId(id);
+  }, [entries]);
+
   // The sticky leave-a-fragment pill, for long walls on a phone:
   // it appears once the hero has scrolled away, and steps aside
   // near the send form and the footer so it never covers either.
@@ -327,13 +354,64 @@ function Wall() {
   }, [highlightId, entries]);
 
   if (profileLoading) {
-    return <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-[#fffaf3] text-[#1f1a1c]">Loading...</div>;
+    // The loading wall wears the theme colours already on the
+    // document (the last wall this browser visited, set before
+    // paint in __root) and the owner's name when the loader
+    // already knows it, instead of bare cream for everyone.
+    const loadingName = loaderData?.displayName ?? `@${username}`;
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-6 text-foreground"
+      >
+        <div className="glass max-w-md rounded-4xl p-10 text-center text-card-foreground">
+          <p className="font-serif text-4xl">{loadingName}</p>
+          <p className="mt-3 flex items-center justify-center gap-2 text-muted-foreground">
+            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+            Opening this wall…
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (profileError && !profile) {
+    // A failed fetch is not an unclaimed name. Say so, and offer
+    // the retry instead of inviting someone to claim a wall that
+    // may already be loved.
+    return (
+      <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-6 text-foreground">
+        <div className="glass max-w-md rounded-4xl p-10 text-center text-card-foreground">
+          <h1 className="font-serif text-4xl">This wall could not load</h1>
+          <p className="mt-3 text-muted-foreground">
+            Something went wrong reaching @{username}&rsquo;s wall.
+            It may be your connection. The wall itself is fine.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => void refetchProfile()}
+              className="inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition hover:opacity-90"
+            >
+              Try again
+            </button>
+            <Link
+              to="/"
+              className="inline-flex min-h-11 items-center rounded-full border border-border bg-card/40 px-6 font-medium backdrop-blur transition hover:bg-card/70"
+            >
+              Go home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!profile) {
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden px-6">
-        <div className="glass max-w-md rounded-4xl p-10 text-center">
+        <div className="glass max-w-md rounded-4xl p-10 text-center text-card-foreground">
           <h1 className="font-serif text-4xl">No wall here yet</h1>
           <p className="mt-3 text-muted-foreground">
             Nobody has claimed @{username} yet.
@@ -364,7 +442,7 @@ function Wall() {
   if (profile.suspended && !isOwner && !myProfile?.is_platform_admin) {
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden px-6">
-        <div className="glass max-w-md rounded-4xl p-10 text-center">
+        <div className="glass max-w-md rounded-4xl p-10 text-center text-card-foreground">
           <h1 className="font-serif text-4xl">This wall is unavailable</h1>
           <p className="mt-3 text-muted-foreground">
             @{profile.username} cannot be visited right now.
@@ -388,6 +466,15 @@ function Wall() {
       if (b.id === profile.featured_entry_id) return 1;
       return 0;
     });
+
+  const searchQuery = fragmentSearch.trim().toLowerCase();
+  const shownFragments = searchQuery
+    ? publicFragments.filter(
+        (e: Entry) =>
+          e.message.toLowerCase().includes(searchQuery) ||
+          (e.name ?? "").toLowerCase().includes(searchQuery),
+      )
+    : publicFragments;
 
   const qaOn = showSection(profile.sections, "qa");
   // The leaderboard gets its own tab: the quiz card stays in the
@@ -480,6 +567,7 @@ function Wall() {
   // wall to scroll to; their toast already said so honestly.
   async function handleSent(info: SentInfo) {
     if (info.kind !== "fragment") return;
+    setFragmentSearch("");
     const [result] = await Promise.all([refetch(), refetchSealed()]);
     if (!info.visibleOnWall || !info.entryId) return;
     scrolledForRef.current = null;
@@ -626,6 +714,8 @@ function Wall() {
       <main ref={fragmentsRef} className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-6 sm:py-8">
         <div className="mb-6 flex justify-center">
           <div
+            role="tablist"
+            aria-label="Wall sections"
             className={`glass grid w-full ${
               qaOn && showLeaderboardTab
                 ? "max-w-lg grid-cols-3"
@@ -635,8 +725,11 @@ function Wall() {
             } rounded-xl p-1`}
           >
             <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveTab === "board"}
               onClick={() => setTab("board")}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
                 effectiveTab === "board" ? "bg-primary text-primary-foreground" : "text-foreground/70"
               }`}
             >
@@ -644,8 +737,11 @@ function Wall() {
             </button>
             {qaOn && (
               <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTab === "ama"}
                 onClick={() => setTab("ama")}
-                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
                   effectiveTab === "ama" ? "bg-primary text-primary-foreground" : "text-foreground/70"
                 }`}
               >
@@ -655,8 +751,11 @@ function Wall() {
             )}
             {showLeaderboardTab && (
               <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTab === "leaderboard"}
                 onClick={() => setTab("leaderboard")}
-                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
                   effectiveTab === "leaderboard" ? "bg-primary text-primary-foreground" : "text-foreground/70"
                 }`}
               >
@@ -688,7 +787,7 @@ function Wall() {
                   onShowLeaderboard={() => {
                     // Fresh board before the player sees it — the
                     // attempts query caches, so ask for the latest.
-                    refetchQuizAttempts();
+                    refetchQuizSummary();
                     setTab("leaderboard");
                   }}
                 />
@@ -707,6 +806,56 @@ function Wall() {
               </div>
             )}
 
+            {publicFragments.length >= 12 && (
+              <div className="glass mx-auto mb-6 flex max-w-md items-center gap-2 rounded-full p-1.5 pl-4">
+                <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <input
+                  type="search"
+                  value={fragmentSearch}
+                  onChange={(e) => setFragmentSearch(e.target.value)}
+                  placeholder="Search these fragments…"
+                  aria-label="Search fragments on this wall"
+                  className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                />
+                {fragmentSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setFragmentSearch("")}
+                    aria-label="Clear search"
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-background/55 backdrop-blur transition hover:bg-background/75"
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(entriesError || sealedError) && (
+              <div
+                role="alert"
+                className="frag-card glass mx-auto mb-6 max-w-md rounded-[var(--card-radius)] p-6 text-center"
+              >
+                <p className="font-serif text-2xl leading-snug">
+                  The fragments could not load
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {publicFragments.length > 0 || sealed.length > 0
+                    ? "What you see below may be missing the newest pieces."
+                    : "This wall is not empty, we just could not reach its fragments. It may be your connection."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void refetch();
+                    void refetchSealed();
+                  }}
+                  className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
             {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (
               <h2 className="mb-6 text-center font-serif text-3xl text-gradient">
                 Guestbook — signatures from visitors
@@ -714,7 +863,7 @@ function Wall() {
             )}
 
             {publicFragments.length === 0 && sealed.length === 0 ? (
-              !(entriesLoading || sealedLoading) &&
+              !(entriesLoading || sealedLoading || entriesError || sealedError) &&
               (isOwner ? (
                 <div className="frag-card glass mx-auto mb-16 max-w-md rounded-[var(--card-radius)] p-6 text-center sm:p-7">
                   <p className="font-serif text-2xl leading-snug">
@@ -774,12 +923,31 @@ function Wall() {
                 </div>
               ))
             ) : (
+              searchQuery && shownFragments.length === 0 ? (
+                <div className="mb-16 text-center">
+                  <p className="font-serif text-2xl leading-snug">
+                    No fragments match that search.
+                  </p>
+                  <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+                    Try a different word, or clear the search to see
+                    the whole wall again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setFragmentSearch("")}
+                    className="mt-5 min-h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                  >
+                    Clear search
+                  </button>
+                </div>
+              ) : (
               <div className="mb-20 columns-1 gap-5 sm:columns-2 lg:columns-3">
-                {showSection(profile.sections, "sealed") &&
+                {!searchQuery &&
+                  showSection(profile.sections, "sealed") &&
                   sealed.map((entry, i) => (
                     <SealedCard key={entry.id} entry={entry} index={i} />
                   ))}
-                {publicFragments.map((entry: Entry, i: number) => (
+                {shownFragments.map((entry: Entry, i: number) => (
                   <FragmentCard
                     key={entry.id}
                     entry={entry}
@@ -802,6 +970,7 @@ function Wall() {
                   />
                 ))}
               </div>
+              )
             )}
 
             {capsules.length > 0 && (
@@ -882,40 +1051,47 @@ function Wall() {
         <p className="font-serif text-base text-foreground/80">Fragments</p>
         <p className="mt-1">This wall belongs to @{profile.username}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={shareWall}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+          >
+            <Share2 className="h-3.5 w-3.5" aria-hidden /> Share this wall
+          </button>
           <Link
             to="/signup"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
           >
             Get your own wall
           </Link>
           <button
             onClick={() => setSerendipityOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
           >
             <Dices className="h-3.5 w-3.5" /> Serendipity
           </button>
           <Link
             to="/privacy"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
           >
             Privacy
           </Link>
           <Link
             to="/terms"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
           >
             Terms
           </Link>
           <Link
             to="/faq"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
           >
             FAQ
           </Link>
           {!isOwner && (
             <button
               onClick={() => setReportOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
             >
               <Flag className="h-3.5 w-3.5" /> Report this wall
             </button>

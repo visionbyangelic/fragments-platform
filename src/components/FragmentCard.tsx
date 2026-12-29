@@ -72,6 +72,25 @@ interface Props {
   highlighted?: boolean;
 }
 
+/** When a fragment landed, in plain words: today, yesterday,
+    a few days ago, then a short date. Small and theme-neutral,
+    so it sits quietly on every card finish. */
+function fragmentDate(createdAt: string): string {
+  const then = new Date(createdAt);
+  if (Number.isNaN(then.getTime())) return "";
+  const startOfDay = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(new Date()) - startOfDay(then)) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return then.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 function ReactionRow({
   entryId,
   reactions,
@@ -110,7 +129,7 @@ function ReactionRow({
             aria-label={label}
             aria-pressed={mine}
             title={label}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium backdrop-blur transition ${
+            className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium backdrop-blur transition before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] ${
               mine
                 ? "bg-primary text-primary-foreground"
                 : "bg-background/55 hover:bg-background/75"
@@ -130,6 +149,7 @@ function ReactionRow({
     save a light JPEG. The image shows exactly what the wall shows —
     the words and the displayed name — and nothing else. */
 function FragmentShareButton({
+  entryId,
   message,
   author,
   color,
@@ -138,6 +158,7 @@ function FragmentShareButton({
   wallTheme,
   customTheme,
 }: {
+  entryId: string;
   message: string;
   author: string;
   /** The colour the sender picked for this fragment, as stored. */
@@ -221,7 +242,7 @@ function FragmentShareButton({
           setTheme(wallTheme);
           setOpen(true);
         }}
-        className="rounded-full text-xs"
+        className="min-h-11 rounded-full px-4 text-xs"
       >
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share as image
@@ -263,7 +284,7 @@ function FragmentShareButton({
                   aria-label="Custom — the wall's own colours"
                   title="Custom — the wall's own colours"
                   onClick={() => setTheme(CUSTOM_THEME_NAME)}
-                  className={`h-10 w-10 shrink-0 rounded-full transition ${
+                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
                     theme === CUSTOM_THEME_NAME
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "ring-1 ring-border"
@@ -282,7 +303,7 @@ function FragmentShareButton({
                   aria-label={t.label}
                   title={t.label}
                   onClick={() => setTheme(t.name)}
-                  className={`h-10 w-10 shrink-0 rounded-full transition ${
+                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
                     theme === t.name
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "ring-1 ring-border"
@@ -301,15 +322,32 @@ function FragmentShareButton({
             </p>
           </div>
 
-          <div className="mt-6 flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="rounded-full">
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    `${window.location.origin}/${wallUsername}#fragment-${entryId}`,
+                  );
+                  toast.success("Fragment link copied");
+                } catch {
+                  toast.error("Copy failed, long-press the link instead");
+                }
+              }}
+              className="mr-auto min-h-11 rounded-full"
+            >
+              Copy link to this fragment
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="min-h-11 rounded-full">
               Cancel
             </Button>
             <Button
               type="button"
               onClick={handleShare}
               disabled={sharing || rendering || !preview}
-              className="rounded-full"
+              className="min-h-11 rounded-full"
             >
               <Share2 className="mr-2 h-4 w-4" aria-hidden />
               {sharing ? "Making your card…" : "Share / Save image"}
@@ -436,6 +474,7 @@ export function FragmentCard({
   return (
     <>
       <div
+        id={!entry.is_private && entry.is_visible ? `fragment-${entry.id}` : undefined}
         data-fragment-id={entry.id}
         className="mb-5 break-inside-avoid animate-float-up scroll-mt-24"
         style={{ animationDelay: `${Math.min(index * 60, 600)}ms` }}
@@ -467,7 +506,17 @@ export function FragmentCard({
               {entry.message}
             </p>
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-sm italic opacity-70">— {displayName}</p>
+              <p className="text-sm italic opacity-70">
+                — {displayName}
+                {fragmentDate(entry.created_at) && (
+                  <span className="text-xs not-italic">
+                    {" · "}
+                    <time dateTime={entry.created_at}>
+                      {fragmentDate(entry.created_at)}
+                    </time>
+                  </span>
+                )}
+              </p>
               {entry.message.length > 150 && (
                 <span className="text-xs font-medium opacity-50 transition-opacity group-hover:opacity-100">
                   Read full note →
@@ -497,6 +546,7 @@ export function FragmentCard({
               hidden can leak out as a picture. */}
           {wallUsername && !entry.is_private && entry.is_visible && (
             <FragmentShareButton
+              entryId={entry.id}
               message={entry.message}
               author={displayName}
               color={entry.color}
@@ -632,6 +682,14 @@ export function FragmentCard({
               style={{ fontFamily: "Georgia, 'Noto Serif', serif" }}
             >
               — {displayName}
+              {fragmentDate(entry.created_at) && (
+                <span className="text-[13px] not-italic">
+                  {" · "}
+                  <time dateTime={entry.created_at}>
+                    {fragmentDate(entry.created_at)}
+                  </time>
+                </span>
+              )}
             </p>
             {isOwner && entry.sender_username && !entry.sender_hidden && (
               <p className="mt-1 text-sm font-medium opacity-70">
@@ -656,6 +714,7 @@ export function FragmentCard({
               {wallUsername && !entry.is_private && entry.is_visible && (
                 <div className="shrink-0 [&>div]:mt-0">
                   <FragmentShareButton
+                    entryId={entry.id}
                     message={entry.message}
                     author={displayName}
                     color={entry.color}

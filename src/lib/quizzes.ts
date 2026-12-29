@@ -334,3 +334,79 @@ export function buildLeaderboard(
     )
     .slice(0, 10);
 }
+
+/** Everything a wall needs to talk about a quiz, without
+    downloading every play: the top-ten board, how many plays
+    and players there are, and this browser's own best. The
+    counts keep the same visibility as fetch_quiz_attempts: a
+    private board counts only your own plays back to you, a
+    public one (or the owner asking) counts everyone. */
+export type QuizSummary = {
+  leaderboard: LeaderboardEntry[];
+  totalPlays: number;
+  players: number;
+  /** This browser's plays, best score and tries it took to
+      reach it. myBest is null before the first play. */
+  myPlays: number;
+  myBest: number | null;
+  myTries: number;
+};
+
+function summaryFromAttempts(
+  attempts: QuizAttempt[],
+  visitorId: string | null,
+  killerQuestionId: string | null,
+): QuizSummary {
+  const mine = attempts
+    .filter((a) => visitorId !== null && a.visitor_id === visitorId)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const myBest =
+    mine.length > 0 ? Math.max(...mine.map((a) => a.score)) : null;
+  return {
+    leaderboard: buildLeaderboard(attempts, killerQuestionId),
+    totalPlays: attempts.length,
+    players: new Set(attempts.map((a) => a.visitor_id)).size,
+    myPlays: mine.length,
+    myBest,
+    myTries:
+      myBest === null ? 0 : mine.findIndex((a) => a.score === myBest) + 1,
+  };
+}
+
+/** The board, counted in the database (migration 013). Before
+    that migration runs the function does not exist, so this
+    falls back to downloading the attempts and counting here,
+    exactly as the wall always did. Either way the numbers and
+    the ranking are the same; only the bytes differ. The gate
+    still downloads every attempt on purpose, because it lists
+    every score for the owner. */
+export async function fetchQuizSummary(
+  quizId: string,
+  visitorId: string | null = null,
+  killerQuestionId: string | null = null,
+): Promise<QuizSummary> {
+  const { data, error } = await sb.rpc("quiz_summary", {
+    p_quiz_id: quizId,
+    p_visitor_id: visitorId,
+  });
+  if (!error && data) {
+    const raw = data as {
+      leaderboard?: LeaderboardEntry[];
+      total_plays?: number;
+      players?: number;
+      my_plays?: number;
+      my_best?: number | null;
+      my_tries?: number;
+    };
+    return {
+      leaderboard: raw.leaderboard ?? [],
+      totalPlays: raw.total_plays ?? 0,
+      players: raw.players ?? 0,
+      myPlays: raw.my_plays ?? 0,
+      myBest: raw.my_best ?? null,
+      myTries: raw.my_tries ?? 0,
+    };
+  }
+  const attempts = await fetchAttempts(quizId, visitorId);
+  return summaryFromAttempts(attempts, visitorId, killerQuestionId);
+}

@@ -128,7 +128,7 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
                   emit({ colors: { ...colors, [key]: e.target.value }, font, decorations, cardStyle })
                 }
                 aria-label={label}
-                className="h-10 w-12 shrink-0 cursor-pointer rounded-full border border-border bg-transparent p-1"
+                className="h-11 w-12 shrink-0 cursor-pointer rounded-full border border-border bg-transparent p-1"
               />
               <div className="min-w-0">
                 <Label className="text-sm">{label}</Label>

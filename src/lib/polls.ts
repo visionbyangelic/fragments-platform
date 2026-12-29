@@ -110,16 +110,26 @@ export async function deletePoll(pollId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function fetchVoteCounts(pollId: string): Promise<number[]> {
-  const { data, error } = await sb
-    .from("poll_votes")
-    .select("option_index")
-    .eq("poll_id", pollId);
-  if (error) throw error;
-  const counts: number[] = [];
-  for (const row of (data ?? []) as { option_index: number }[]) {
-    counts[row.option_index] = (counts[row.option_index] ?? 0) + 1;
-  }
+/** Vote counts without downloading the votes. Each option gets
+    one head-count query (count exact, no rows back), so a poll
+    with ten thousand votes costs the same few bytes as one with
+    ten. Votes are public to read (008), so no new rule or
+    migration is needed for the database to count them. */
+export async function fetchVoteCounts(
+  pollId: string,
+  optionCount = 4,
+): Promise<number[]> {
+  const counts = await Promise.all(
+    Array.from({ length: optionCount }, async (_, i) => {
+      const { count, error } = await sb
+        .from("poll_votes")
+        .select("id", { count: "exact", head: true })
+        .eq("poll_id", pollId)
+        .eq("option_index", i);
+      if (error) throw error;
+      return count ?? 0;
+    }),
+  );
   return counts;
 }
 

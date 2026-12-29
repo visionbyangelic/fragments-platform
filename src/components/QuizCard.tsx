@@ -12,14 +12,14 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  fetchAttempts,
   fetchQuestions,
+  fetchQuizSummary,
   isQuizOpen,
   submitAttempt,
   type LeaderboardEntry,
   type Quiz,
-  type QuizAttempt,
   type QuizQuestion,
+  type QuizSummary,
 } from "@/lib/quizzes";
 import { fetchProfileByAuthUserId } from "@/lib/platform";
 import { supabase } from "@/integrations/supabase/client";
@@ -231,7 +231,7 @@ function ScoreShareButton({
                   aria-label="Custom — the wall's own colours"
                   title="Custom — the wall's own colours"
                   onClick={() => setTheme(CUSTOM_THEME_NAME)}
-                  className={`h-10 w-10 shrink-0 rounded-full transition ${
+                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
                     theme === CUSTOM_THEME_NAME
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "ring-1 ring-border"
@@ -250,7 +250,7 @@ function ScoreShareButton({
                   aria-label={t.label}
                   title={t.label}
                   onClick={() => setTheme(t.name)}
-                  className={`h-10 w-10 shrink-0 rounded-full transition ${
+                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
                     theme === t.name
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "ring-1 ring-border"
@@ -311,7 +311,10 @@ export function QuizCard({
   onShowLeaderboard?: () => void;
 }) {
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
-  const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
+  // The board and counts, counted in the database (013) with
+  // the old download as fallback inside fetchQuizSummary. This
+  // card never needs the raw plays, only the numbers.
+  const [summary, setSummary] = useState<QuizSummary | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
@@ -328,22 +331,19 @@ export function QuizCard({
 
   const queryClient = useQueryClient();
   const open = isQuizOpen(quiz);
-  const players = new Set(attempts.map((a) => a.visitor_id)).size;
-  const myPlays = attempts
-    .filter((a) => a.visitor_id === visitorId)
-    .sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const myBest = myPlays.reduce((best, a) => Math.max(best, a.score), -1);
+  const players = summary?.players ?? 0;
+  const myBest = summary?.myBest ?? -1;
   // How many tries it took to reach that best — the board's
   // tie-break, so it shows here too.
-  const myTries = myBest >= 0 ? myPlays.findIndex((a) => a.score === myBest) + 1 : 0;
+  const myTries = summary?.myTries ?? 0;
 
   useEffect(() => {
     let live = true;
     fetchQuestions(quiz.id)
       .then((q) => live && setQuestions(q))
       .catch(() => live && setQuestions([]));
-    fetchAttempts(quiz.id, visitorId)
-      .then((a) => live && setAttempts(a))
+    fetchQuizSummary(quiz.id, visitorId, quiz.killer_question_id)
+      .then((s) => live && setSummary(s))
       .catch(() => {});
     // Signed in? Play under your own name — no typing needed.
     supabase.auth
@@ -361,7 +361,7 @@ export function QuizCard({
     return () => {
       live = false;
     };
-  }, [quiz.id]);
+  }, [quiz.id, quiz.killer_question_id, visitorId]);
 
   if (questions === null) {
     return (
@@ -425,8 +425,23 @@ export function QuizCard({
       setLastScore(attempt.score);
       setCorrectIndexes(attempt.correct_indexes ?? null);
       setStage("result");
-      setAttempts((prev) => [attempt, ...prev]);
+      // Fold this play into the numbers already on screen, the
+      // same way the downloaded list used to grow by one.
+      setSummary((prev) => {
+        if (!prev) return prev;
+        const firstPlay = prev.myPlays === 0;
+        const improved = prev.myBest === null || attempt.score > prev.myBest;
+        return {
+          ...prev,
+          totalPlays: prev.totalPlays + 1,
+          players: prev.players + (firstPlay ? 1 : 0),
+          myPlays: prev.myPlays + 1,
+          myBest: improved ? attempt.score : prev.myBest,
+          myTries: improved ? prev.myPlays + 1 : prev.myTries,
+        };
+      });
       queryClient.invalidateQueries({ queryKey: ["quiz-attempts", quiz.id] });
+      queryClient.invalidateQueries({ queryKey: ["quiz-summary", quiz.id] });
     } catch {
       toast.error("Could not save your score. Check your connection and try again");
     } finally {

@@ -24,6 +24,11 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   profile: Profile;
   onCreated: () => void;
+  /** The live poll's question, when one is running: a new poll
+      closes it, and the owner should hear that before, not after. */
+  activePollQuestion?: string | null;
+  /** Same for the live quiz's title. */
+  activeQuizTitle?: string | null;
 }
 
 type View = "menu" | "poll" | "quiz" | "capsule" | "letter" | "question";
@@ -34,7 +39,7 @@ type View = "menu" | "poll" | "quiz" | "capsule" | "letter" | "question";
 // placeholder: letters are kept and revealed on the dashboard when
 // their day comes, and the email that would deliver one still waits
 // for the domain.
-export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
+export function CreateSheet({ open, onOpenChange, profile, onCreated, activePollQuestion, activeQuizTitle }: Props) {
   const [view, setView] = useState<View>("menu");
   const [busy, setBusy] = useState(false);
 
@@ -65,6 +70,28 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
     onOpenChange(false);
   }
 
+  // After a create, the fields go back to blank. Keeping them
+  // meant reopening the sheet showed the thing you just made,
+  // one tap from posting it twice.
+  function resetPoll() {
+    setPollQuestion("");
+    setPollOptions(["", ""]);
+    setPollDays("");
+  }
+  function resetQuiz() {
+    setQuizTitle("");
+    setQuizQuestions([{ question: "", kind: "mc", options: ["", ""], correct: 0 }]);
+    setKillerIndex(null);
+  }
+  function resetCapsule() {
+    setCapsuleTitle("");
+    setCapsuleDate("");
+  }
+  function resetLetter() {
+    setLetterText("");
+    setLetterDate("");
+  }
+
   async function submitPoll(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -77,6 +104,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
         expires_at: expires,
       });
       toast.success("Your poll is live on your wall");
+      resetPoll();
       onCreated();
       close();
     } catch (err) {
@@ -103,6 +131,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
         killer_question_index: killerIndex,
       });
       toast.success("Your quiz is live on your wall");
+      resetQuiz();
       onCreated();
       close();
     } catch (err) {
@@ -118,6 +147,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
     try {
       await createCapsule({ profile_id: profile.id, title: capsuleTitle, reveal_date: capsuleDate });
       toast.success("Your time capsule is sealed until its day");
+      resetCapsule();
       onCreated();
       close();
     } catch (err) {
@@ -133,6 +163,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
     try {
       await createLetter({ profile_id: profile.id, letter: letterText, deliver_date: letterDate });
       toast.success("Your letter is sealed until its day");
+      resetLetter();
       onCreated();
       close();
     } catch (err) {
@@ -242,6 +273,15 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
 
         {view === "poll" && (
           <form onSubmit={submitPoll} className="space-y-4">
+            {activePollQuestion && (
+              <p role="alert" className="rounded-3xl border border-border bg-background/50 p-4 text-sm leading-relaxed">
+                You already have a live poll:{" "}
+                <span className="font-medium">“{activePollQuestion}”</span>.
+                Putting this one on your wall closes that one and it
+                leaves your wall. Its votes stay saved, but nobody
+                can vote on it again.
+              </p>
+            )}
             <div className="space-y-2">
               <Label htmlFor="poll-q">Your question</Label>
               <Input
@@ -296,13 +336,22 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
               </select>
             </div>
             <Button type="submit" disabled={busy} className="w-full rounded-full">
-              {busy ? "Please wait…" : "Put the poll on my wall"}
+              {busy ? "Please wait…" : activePollQuestion ? "Replace my poll" : "Put the poll on my wall"}
             </Button>
           </form>
         )}
 
         {view === "quiz" && (
           <form onSubmit={submitQuiz} className="space-y-4">
+            {activeQuizTitle && (
+              <p role="alert" className="rounded-3xl border border-border bg-background/50 p-4 text-sm leading-relaxed">
+                You already have a live quiz:{" "}
+                <span className="font-medium">“{activeQuizTitle}”</span>.
+                Putting this one on your wall closes that one and it
+                leaves your wall, leaderboard and all. The scores
+                stay saved, but nobody can play it again.
+              </p>
+            )}
             <div className="space-y-2">
               <Label htmlFor="quiz-title">Your quiz title</Label>
               <Input
@@ -553,7 +602,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
               in your dashboard.
             </p>
             <Button type="submit" disabled={busy} className="w-full rounded-full">
-              {busy ? "Please wait…" : "Put the quiz on my wall"}
+              {busy ? "Please wait…" : activeQuizTitle ? "Replace my quiz" : "Put the quiz on my wall"}
             </Button>
           </form>
         )}

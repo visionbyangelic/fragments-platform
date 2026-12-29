@@ -80,7 +80,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Fragments — your corner of the internet" },
       {
         name: "description",
@@ -161,7 +161,7 @@ function RootComponent() {
         <SiteThemeGuard />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <Toaster position="top-center" />
+        <Toaster position="top-center" containerAriaLabel="Notifications" />
       </ThemeProvider>
     </QueryClientProvider>
   );

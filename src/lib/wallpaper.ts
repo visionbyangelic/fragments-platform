@@ -5,6 +5,7 @@
 // over the theme's background; the theme's colours, fonts and
 // decorations stay exactly as they are.
 import { supabase } from "@/integrations/supabase/client";
+import { LEGACY_THEMES, THEMES } from "@/lib/themes";
 
 const BUCKET = "wallpapers";
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB before shrinking
@@ -83,18 +84,12 @@ export function applyWallpaperImage(url: string | null, textColor?: string | nul
     Without this, picking a full theme previewed beautifully, then
     the picture painted back over it on save and the wall looked
     unchanged (29 Dec 2026). */
-const FULL_LOOK_THEMES = new Set([
-  "phone-diary",
-  "strawberry-lemonade",
-  "sakura",
-  "tech-terminal",
-  "library",
-  "reading-room",
-  "study-panel",
-  "timeline",
-  "retro-arcade",
-  "aquarium",
-]);
+// Derived from the fullLook flag in themes.ts, never hand-listed
+// here again: the hand-duplicated list is exactly how a new full
+// theme would have repeated the 29 Dec wallpaper bug.
+const FULL_LOOK_THEMES = new Set(
+  [...THEMES, ...LEGACY_THEMES].filter((t) => t.fullLook).map((t) => t.name),
+);
 
 export function themeOwnsWallpaper(theme: string | null | undefined): boolean {
   return !!theme && FULL_LOOK_THEMES.has(theme);

@@ -201,7 +201,7 @@ export function Hero({ displayName, username, isOwner, onBegin, themeControl, bi
                     rel="noopener noreferrer"
                     aria-label={SOCIAL_LABELS[link.platform]}
                     title={SOCIAL_LABELS[link.platform]}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium transition hover:bg-secondary"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-1.5 text-xs font-medium transition hover:bg-secondary"
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden />
                     {SOCIAL_LABELS[link.platform]}
