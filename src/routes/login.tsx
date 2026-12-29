@@ -1,10 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { GoogleMark } from "@/components/GoogleMark";
+import {
+  CuteAuthShell,
+  CuteDivider,
+  CuteField,
+  CuteGoogleButton,
+  CuteSubmit,
+  cuteInputClass,
+} from "@/components/CuteAuth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/login")({
@@ -131,128 +135,109 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8">
-        <div className="mb-6">
-          <h1 className="font-serif text-3xl">Welcome back</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sign in to open your gate: your fragments, your questions, your wall.
+    <CuteAuthShell
+      title="Welcome"
+      titleAccent="back ♡"
+      subtitle="Your fragments missed you."
+      tape="your little link ♡"
+      chips
+    >
+      <form onSubmit={handleSubmit}>
+        <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
+        <CuteDivider>or with email or wall name</CuteDivider>
+        <CuteField id="login" label="Email or wall name">
+          <input
+            id="login"
+            type="text"
+            required
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
+            placeholder="you@email.com or yourname"
+            className={cuteInputClass}
+            autoComplete="username"
+          />
+        </CuteField>
+        <CuteField id="password" label="Password">
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className={cuteInputClass}
+            autoComplete="current-password"
+          />
+        </CuteField>
+        <CuteSubmit disabled={busy}>
+          {busy ? "Please wait…" : "Sign in ♡"}
+        </CuteSubmit>
+      </form>
+      {unconfirmed && (
+        <form onSubmit={handleResend} className="mt-4 rounded-[24px] bg-[#fff5f8] p-4">
+          <p className="text-sm font-semibold text-[#8a7768]">
+            You signed up but have not confirmed your email yet. Check
+            your spam or junk folder for the first link, or resend it:
           </p>
-        </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Button
-            type="button"
-            onClick={handleGoogle}
-            disabled={busy}
-            variant="outline" className="h-12 w-full rounded-lg text-base font-medium"
-          >
-            <span className="flex items-center justify-center">
-              <GoogleMark className="h-5 w-5" />
-            </span>
-            Continue with Google
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            Fastest way in. No password to remember, no confirmation email
-            to wait for.
-          </p>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            or slower, with your email or wall name
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="login">Email or wall name</Label>
-            <Input
-              id="login"
-              type="text"
-              required
-              value={login}
-              onChange={(e) => setLogin(e.target.value)}
-              placeholder="you@example.com or yourname"
-              className="bg-white"
-              autoComplete="username"
-            />
-            <p className="text-xs text-muted-foreground">
-              Your wall name works too, for example angelic.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="bg-white"
-              autoComplete="current-password"
-            />
-          </div>
-          <Button type="submit" variant="outline" disabled={busy} className="w-full rounded-lg">
-            {busy ? "Please wait…" : "Sign in with email"}
-          </Button>
-        </form>
-        {unconfirmed && (
-          <form onSubmit={handleResend} className="mt-4 space-y-2 rounded-2xl border border-border p-4">
-            <p className="text-sm text-muted-foreground">
-              You signed up but have not confirmed your email yet. Check
-              your spam or junk folder for the first link, or resend it:
-            </p>
-            <Label htmlFor="resend-email">Your signup email</Label>
-            <Input
+          <CuteField id="resend-email" label="Your signup email">
+            <input
               id="resend-email"
               type="email"
               required
               value={resendEmail}
               onChange={(e) => setResendEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="bg-white"
+              placeholder="you@email.com"
+              className={`${cuteInputClass} bg-white`}
               autoComplete="email"
             />
-            <Button type="submit" disabled={busy} variant="outline" className="w-full rounded-lg">
-              {busy ? "Please wait…" : "Resend confirmation email"}
-            </Button>
-          </form>
-        )}
-        {forgot ? (
-          <form onSubmit={handleForgot} className="mt-4 space-y-2">
-            <Label htmlFor="reset-email">Email for the reset link</Label>
-            <Input
+          </CuteField>
+          <button
+            type="submit"
+            disabled={busy}
+            className="mt-3 h-[50px] w-full rounded-full border-2 border-[#ffe0e9] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition hover:bg-[#fff5f8] disabled:opacity-60"
+          >
+            {busy ? "Please wait…" : "Resend confirmation email"}
+          </button>
+        </form>
+      )}
+      {forgot ? (
+        <form onSubmit={handleForgot}>
+          <CuteField id="reset-email" label="Email for the reset link">
+            <input
               id="reset-email"
               type="email"
               required
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="bg-white"
+              placeholder="you@email.com"
+              className={cuteInputClass}
               autoComplete="email"
             />
-            <Button
-              type="submit"
-              disabled={busy}
-              variant="outline"
-              className="w-full rounded-lg"
-            >
-              {busy ? "Please wait…" : "Send reset link"}
-            </Button>
-          </form>
-        ) : (
+          </CuteField>
           <button
-            type="button"
-            onClick={() => setForgot(true)}
-            className="mt-4 block w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+            type="submit"
+            disabled={busy}
+            className="mt-3 h-[50px] w-full rounded-full border-2 border-[#ffe0e9] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition hover:bg-[#fff5f8] disabled:opacity-60"
           >
-            Forgot your password?
+            {busy ? "Please wait…" : "Send reset link"}
           </button>
-        )}
-        <p className="mt-4 text-center text-sm text-muted-foreground">
-          New here?{" "}
-          <Link to="/signup" className="underline-offset-4 hover:underline">
-            Claim your link
-          </Link>
-        </p>
-      </div>
-    </div>
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setForgot(true)}
+          className="mt-4 block w-full text-center text-sm font-bold text-[#8a7768] hover:text-[#ff6f97]"
+        >
+          Forgot your password?
+        </button>
+      )}
+      <p className="mt-3 text-center text-sm font-bold text-[#8a7768]">
+        New here?{" "}
+        <Link to="/signup" className="font-extrabold text-[#ff6f97] hover:underline">
+          Claim your link
+        </Link>
+      </p>
+    </CuteAuthShell>
   );
 }

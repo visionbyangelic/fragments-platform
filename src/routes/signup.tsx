@@ -7,10 +7,14 @@ import {
   normalizeUsername,
   USERNAME_RE,
 } from "@/lib/platform";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { GoogleMark } from "@/components/GoogleMark";
+import {
+  CuteAuthShell,
+  CuteDivider,
+  CuteField,
+  CuteGoogleButton,
+  CuteSubmit,
+  cuteInputClass,
+} from "@/components/CuteAuth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/signup")({
@@ -30,7 +34,6 @@ function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
@@ -107,7 +110,7 @@ function SignupPage() {
         PENDING_PROFILE_KEY,
         JSON.stringify({
           username: name,
-          display_name: displayName.trim() || name,
+          display_name: name,
         }),
       );
       const { data, error } = await supabase.auth.signUp({
@@ -146,138 +149,109 @@ function SignupPage() {
 
   if (confirmSent) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-6">
-        <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8">
-          <h1 className="font-serif text-3xl">Check your email</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            We sent a confirmation link to {email}. Open it, then sign in and
-            your wall @{normalizeUsername(username)} will be waiting to claim.
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            No email yet? Check your spam or junk folder first, it loves
-            hiding there. Still nothing after a minute? Resend it below.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleResend}
-            disabled={resendBusy || resendCooldown > 0}
-            className="mt-4 w-full rounded-lg"
-          >
-            {resendBusy
-              ? "Sending…"
-              : resendCooldown > 0
-                ? `Resend in ${resendCooldown}s`
-                : "Resend confirmation email"}
-          </Button>
-          <Link
-            to="/login"
-            className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 font-medium text-primary-foreground transition hover:opacity-90"
-          >
-            Go to sign in
-          </Link>
-        </div>
-      </div>
+      <CuteAuthShell
+        title="Check your"
+        titleAccent="email ♡"
+        subtitle="One tap in your inbox and your wall is yours."
+        tape="almost there ♡"
+      >
+        <p className="text-[15px] font-semibold leading-relaxed">
+          We sent a confirmation link to {email}. Open it, then sign in and
+          your wall @{normalizeUsername(username)} will be waiting to claim.
+        </p>
+        <p className="mt-3 text-sm font-semibold text-[#8a7768]">
+          No email yet? Check your spam or junk folder first, it loves
+          hiding there. Still nothing after a minute? Resend it below.
+        </p>
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={resendBusy || resendCooldown > 0}
+          className="mt-4 h-[50px] w-full rounded-full border-2 border-[#ffe0e9] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition hover:bg-[#fff5f8] disabled:opacity-60"
+        >
+          {resendBusy
+            ? "Sending…"
+            : resendCooldown > 0
+              ? `Resend in ${resendCooldown}s`
+              : "Resend confirmation email"}
+        </button>
+        <Link
+          to="/login"
+          className="mt-3 flex h-14 w-full items-center justify-center rounded-full bg-[#ff7aa2] text-base font-extrabold text-white shadow-[0_5px_0_#e75484] transition hover:bg-[#ff6f97]"
+        >
+          Go to sign in
+        </Link>
+      </CuteAuthShell>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-12">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8">
-        <div className="mb-6">
-          <h1 className="font-serif text-3xl">Claim your link</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Your wall, your rules. Set up in under a minute.
-          </p>
-        </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Button
-            type="button"
-            onClick={handleGoogle}
-            disabled={busy}
-            variant="outline" className="h-12 w-full rounded-lg text-base font-medium"
-          >
-            <span className="flex items-center justify-center">
-              <GoogleMark className="h-5 w-5" />
-            </span>
-            Continue with Google
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            Fastest way in. No password to remember, no confirmation email
-            to wait for.
-          </p>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            or slower, with your email
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="username">Username</Label>
-            <Input
-              id="username"
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="yourname"
-              className="bg-white"
-              autoComplete="username"
-            />
-            <p className="text-xs text-muted-foreground">
+    <CuteAuthShell
+      title="Claim your"
+      titleAccent="cute link"
+      subtitle="Notes from your people, all in one place."
+      tape="my little link ♡"
+      chips
+    >
+      <form onSubmit={handleSubmit}>
+        <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
+        <CuteDivider>or with email</CuteDivider>
+        <CuteField id="username" label="Username">
+          <input
+            id="username"
+            required
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="@ yourname"
+            className={cuteInputClass}
+            autoComplete="username"
+          />
+          {usernameState !== "idle" && (
+            <p className="mx-1 mt-1.5 text-xs font-bold text-[#c39aa8]">
               {usernameState === "checking" && "Checking…"}
               {usernameState === "ok" && `Your link will be /${normalizeUsername(username)}`}
               {usernameState === "taken" && "That username is taken."}
               {usernameState === "reserved" && "That name belongs to Fragments — pick another one."}
               {usernameState === "invalid" &&
                 "3 to 20 characters: small letters, numbers, underscores."}
-              {usernameState === "idle" && "This becomes your link and your wall's name."}
             </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="display-name">Display name</Label>
-            <Input
-              id="display-name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="How your wall greets people"
-              className="bg-white"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="bg-white"
-              autoComplete="email"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="bg-white"
-              autoComplete="new-password"
-            />
-          </div>
-          <Button type="submit" variant="outline" disabled={busy} className="w-full rounded-lg">
-            {busy ? "Please wait…" : "Create my wall with email"}
-          </Button>
-        </form>
-        <p className="mt-4 text-center text-sm text-muted-foreground">
-          Already have a wall?{" "}
-          <Link to="/login" className="underline-offset-4 hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
+          )}
+        </CuteField>
+        <CuteField id="email" label="Email">
+          <input
+            id="email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@email.com"
+            className={cuteInputClass}
+            autoComplete="email"
+          />
+        </CuteField>
+        <CuteField id="password" label="Password">
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className={cuteInputClass}
+            autoComplete="new-password"
+          />
+        </CuteField>
+        <CuteSubmit disabled={busy}>
+          {busy ? "Please wait…" : "Create my wall ♡"}
+        </CuteSubmit>
+      </form>
+      <p className="mt-[15px] text-center text-sm font-bold text-[#8a7768]">
+        Already have a wall?{" "}
+        <Link to="/login" className="font-extrabold text-[#ff6f97] hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </CuteAuthShell>
   );
 }
