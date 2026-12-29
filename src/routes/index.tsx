@@ -233,7 +233,7 @@ function Landing() {
 
   return (
     <div
-      className="flex min-h-[100svh] flex-col overflow-x-clip [overscroll-behavior-y:none]"
+      className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none] [touch-action:pan-x]"
       style={{
         background: `linear-gradient(160deg, ${theme.bg}, ${theme.bg2})`,
         color: theme.ink,
@@ -254,8 +254,8 @@ function Landing() {
         }
       `}</style>
 
-      <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        <header className="flex h-[68px] items-center justify-between pb-2 pt-5">
+      <div className="mx-auto w-full max-w-[1180px] shrink-0 px-5 sm:px-8">
+        <header className="flex h-[56px] items-center justify-between pb-1 pt-4 sm:h-[68px] sm:pb-2 sm:pt-5">
           <span className="text-[22px] font-extrabold tracking-tight">
             fragments<span style={{ color: theme.accent }}>.</span>
           </span>
@@ -298,19 +298,19 @@ function Landing() {
           </nav>
         </header>
 
-        <section className="pk-rise max-w-[640px] pt-6 sm:pt-10 [contain:layout]">
-          <h1 style={serif} className="h-[88px] text-[43px] font-normal leading-[1.02] sm:h-[131px] sm:text-[64px] lg:h-[155px] lg:text-[76px]">
+        <section className="pk-rise max-w-[640px] pt-3 sm:pt-10 [contain:layout]">
+          <h1 style={serif} className="h-[78px] text-[38px] font-normal leading-[1.02] sm:h-[131px] sm:text-[64px] lg:h-[155px] lg:text-[76px]">
             People have things
             <br />
             to <em style={{ color: theme.accent }}>tell you.</em>
           </h1>
           <p
-            className="mb-5 mt-3.5 h-[45px] max-w-[440px] text-[15.5px] font-medium leading-[1.45] sm:h-[24px] sm:text-[16.5px]"
+            className="mb-4 mt-2.5 h-[45px] max-w-[440px] text-[15.5px] font-medium leading-[1.45] sm:mb-5 sm:mt-3.5 sm:h-[24px] sm:text-[16.5px]"
             style={{ color: theme.muted }}
           >
             One link for notes, questions, polls and sealed notes.
           </p>
-          <div className="flex h-[50px] gap-2.5">
+          <div className="flex h-[48px] gap-2.5 sm:h-[50px]">
             <Link
               to="/signup"
               className="flex-1 rounded-full px-4 py-3.5 text-center text-[15px] font-extrabold transition active:scale-95 sm:flex-none sm:px-6"
@@ -331,20 +331,20 @@ function Landing() {
       </div>
 
       {/* The pocket: notes tucked in, drag through them, tap to pop. */}
-      <section className="relative mt-auto pt-10">
+      <section className="relative mt-auto flex min-h-0 flex-1 flex-col pt-8 sm:pt-10">
         <div
           aria-hidden
-          className="absolute left-1/2 top-3 z-30 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] font-bold shadow-lg"
+          className="absolute left-1/2 top-1.5 z-30 sm:top-3 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] font-bold shadow-lg"
           style={{ background: theme.card, color: "#2b2135", border: `1.5px solid ${theme.line}` }}
         >
           &harr; Drag the pocket &middot; tap a note
         </div>
-        <div ref={stripRef} className="h-[250px] overflow-hidden pt-8 sm:h-[284px]">
+        <div ref={stripRef} className="min-h-[140px] flex-1 overflow-hidden pt-7 sm:pt-8">
           <div
             ref={trackRef}
             role="list"
             aria-label="Notes in the pocket"
-            className="pk-track flex touch-pan-y select-none items-end px-5 sm:px-8"
+            className="pk-track flex h-full touch-pan-x select-none items-end px-5 sm:px-8"
             style={{
               transform: `translateX(${offset}px)`,
               transition: dragging ? "none" : "transform .45s cubic-bezier(.2,.9,.25,1)",
@@ -362,7 +362,7 @@ function Landing() {
                 role="listitem"
                 onClick={() => openNote(i)}
                 aria-label={`Open the ${note.tag.toLowerCase()}`}
-                className="pk-note relative -mr-[18px] h-[218px] w-[172px] flex-none rounded-t-lg border border-b-0 border-black/10 px-4 pb-4 pt-[17px] text-left text-[#2b2135] shadow-[0_-12px_30px_rgba(0,0,0,0.18)] last:mr-5 sm:h-[252px] sm:w-[212px] sm:px-[18px] sm:pt-5"
+                className="pk-note relative -mr-[18px] h-[min(330px,100%)] w-[172px] flex-none rounded-t-lg border border-b-0 border-black/10 px-4 pb-4 pt-[17px] text-left text-[#2b2135] shadow-[0_-12px_30px_rgba(0,0,0,0.18)] last:mr-5 sm:h-[min(360px,100%)] sm:w-[212px] sm:px-[18px] sm:pt-5"
                 style={{
                   background: theme.notes[i % theme.notes.length],
                   transform: `rotate(${[-4, 2.5, -2, 3.5, -3, 2][i]}deg) translateY(${[14, 4, 18, 8, 16, 6][i]}px)`,
@@ -376,7 +376,7 @@ function Landing() {
         </div>
 
         <div
-          className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8"
+          className="relative z-10 flex shrink-0 items-center justify-between gap-3 px-5 py-3.5 sm:flex-wrap sm:gap-4 sm:px-8 sm:py-6"
           style={{
             background: `linear-gradient(${theme.pocket}, ${theme.pocket2})`,
             color: theme.pocketInk,
@@ -384,7 +384,7 @@ function Landing() {
           }}
         >
           <div>
-            <p style={serif} className="text-[26px] leading-tight sm:text-[34px]">
+            <p style={serif} className="text-[24px] leading-tight sm:text-[34px]">
               Your wall.{" "}
               <em style={{ textDecoration: `underline ${theme.accent} 3px`, textUnderlineOffset: "6px" }}>
                 Your rules.
@@ -396,7 +396,7 @@ function Landing() {
           </div>
           <Link
             to="/signup"
-            className="rounded-full px-6 py-3.5 text-[15px] font-extrabold transition active:scale-95"
+            className="shrink-0 rounded-full px-4 py-2.5 text-[14px] font-extrabold transition active:scale-95 sm:px-6 sm:py-3.5 sm:text-[15px]"
             style={{ background: theme.accent, color: theme.onAccent }}
           >
             Claim my link
@@ -404,7 +404,7 @@ function Landing() {
         </div>
 
         <footer
-          className="flex h-[49px] items-center justify-between gap-x-5 px-5 text-[13px] font-bold sm:px-8"
+          className="flex h-[42px] shrink-0 items-center justify-between gap-x-5 px-5 text-[13px] font-bold sm:h-[49px] sm:px-8"
           style={{ background: theme.pocket2, color: theme.pocketMuted }}
         >
           <span>myfragment.link/you</span>
