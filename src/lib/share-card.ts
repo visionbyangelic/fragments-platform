@@ -69,6 +69,38 @@ export interface FragmentCardInput {
   theme: string;
   /** The wall's own colours when its theme is Custom. */
   customTheme?: CustomTheme | null;
+  /** The colour the sender picked for this fragment, as stored
+      ("blush", "sky", ...). The card wears it as its glow and
+      shard, so the picture keeps the fragment's own colour. */
+  color?: string | null;
+}
+
+// The stored fragment colours, kept in step with FRAGMENT_COLORS
+// in entries.ts by hand so this file does not pull the database
+// client in just for a colour list. On the wall each one is a
+// pale tint behind the words; painted at that strength on a pale
+// card it vanishes, so the card wears a deeper shade of the same
+// colour for its glow, shard and eyebrow. The theme-derived
+// picks (accent, muted, plain) take the card palette's own.
+const FRAGMENT_CARD_COLORS: Record<string, string> = {
+  blush: "#e75480",
+  lavender: "#8b6fd8",
+  lilac: "#c05fd0",
+  sky: "#3d8fd1",
+  mint: "#2fae7d",
+  peach: "#e8833a",
+};
+
+/** The fragment's own colour for the card, or null when the
+    fragment has none stored. */
+function fragmentCardColor(
+  color: string | null | undefined,
+  pal: ReturnType<typeof paletteFor>,
+): string | null {
+  if (!color) return null;
+  if (color === "accent") return pal.accent;
+  if (color === "muted" || color === "plain") return pal.muted;
+  return FRAGMENT_CARD_COLORS[color] ?? null;
 }
 
 /** A custom wall's cards wear its own colours; presets wear theirs. */
@@ -216,7 +248,7 @@ async function renderAnswerCanvas(
   ctx.globalAlpha = 1;
 
   // Footer: the wall link, the whole point of the card
-  const link = `myfragments.vercel.app/${input.username}`;
+  const link = `myfragment.link/${input.username}`;
   ctx.font = `600 40px ${SANS}`;
   const linkW = ctx.measureText(link).width;
   const pillW = linkW + 72;
@@ -265,10 +297,20 @@ async function renderFragmentCanvas(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Soft aura glow
+  // The fragment's own colour, when it has one stored: the glow
+  // and the little shard by the eyebrow wear it, so the card
+  // keeps the colour the sender picked. Everything else about
+  // the card stays the theme's.
+  const ownColor = fragmentCardColor(input.color, pal);
+
+  // Soft aura glow. The alpha suffix only works on a hex colour,
+  // so a palette colour in any other form keeps the theme's glow
+  // and shows itself in the shard instead.
+  const glow =
+    ownColor && /^#[0-9a-f]{6}$/i.test(ownColor) ? ownColor : pal.accent;
   const aura = ctx.createRadialGradient(W * 0.25, H * 0.15, 0, W * 0.25, H * 0.15, 620);
-  aura.addColorStop(0, pal.accent + "55");
-  aura.addColorStop(1, pal.accent + "00");
+  aura.addColorStop(0, glow + "55");
+  aura.addColorStop(1, glow + "00");
   ctx.fillStyle = aura;
   ctx.fillRect(0, 0, W, H);
 
@@ -292,7 +334,24 @@ async function renderFragmentCanvas(
   // did, down to the same floor, and fill the card as before.
   ctx.fillStyle = pal.accent;
   ctx.font = `600 26px ${SANS}`;
-  ctx.fillText("A FRAGMENT", PAD, y);
+  if (ownColor) {
+    // A little shard in the fragment's own colour, leaning the
+    // way the shards in the app icon lean.
+    ctx.save();
+    ctx.fillStyle = ownColor;
+    ctx.beginPath();
+    ctx.moveTo(PAD + 2, y - 24);
+    ctx.lineTo(PAD + 22, y - 28);
+    ctx.lineTo(PAD + 19, y + 2);
+    ctx.lineTo(PAD, y - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = ownColor;
+    ctx.fillText("A FRAGMENT", PAD + 40, y);
+  } else {
+    ctx.fillText("A FRAGMENT", PAD, y);
+  }
   y += 26;
 
   const footerTop = H - 210;
@@ -331,7 +390,7 @@ async function renderFragmentCanvas(
   ctx.globalAlpha = 1;
 
   // Footer: the wall link, the whole point of the card
-  const link = `myfragments.vercel.app/${input.username}`;
+  const link = `myfragment.link/${input.username}`;
   ctx.font = `600 40px ${SANS}`;
   const linkW = ctx.measureText(link).width;
   const pillW = linkW + 72;
@@ -601,7 +660,7 @@ async function renderScoreCanvas(
   ctx.globalAlpha = 1;
 
   // Footer: the wall link, the whole point of the card
-  const link = `myfragments.vercel.app/${input.username}`;
+  const link = `myfragment.link/${input.username}`;
   ctx.font = `600 40px ${SANS}`;
   const linkW = ctx.measureText(link).width;
   const pillW = linkW + 72;

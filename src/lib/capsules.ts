@@ -79,12 +79,19 @@ export async function contributeToCapsule(input: {
   message: string;
   sender_username?: string | null;
   sender_visitor_id?: string | null;
-}): Promise<void> {
+}): Promise<string> {
   const clean = input.message.trim();
   if (clean.length < 1 || clean.length > 3000) {
     throw new Error("Write something to seal away (1 to 3000 characters)");
   }
+  // The id is minted here, not read back: a sealed contribution is
+  // not readable by its sender, so asking the database to return
+  // the row would fail. The caller hands the id to the notify
+  // route, which tells the owner something was sealed away
+  // without ever quoting it.
+  const id = crypto.randomUUID();
   const { error } = await sb.from("capsule_contributions").insert({
+    id,
     capsule_id: input.capsule_id,
     name: input.name?.trim() || null,
     message: clean,
@@ -92,4 +99,5 @@ export async function contributeToCapsule(input: {
     sender_visitor_id: input.sender_visitor_id ?? null,
   });
   if (error) throw error;
+  return id;
 }

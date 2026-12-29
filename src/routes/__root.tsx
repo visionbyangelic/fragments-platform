@@ -94,13 +94,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://myfragments.vercel.app" },
-      { property: "og:image", content: "https://myfragments.vercel.app/og-image.png" },
+      { property: "og:site_name", content: "Fragments" },
+      { property: "og:url", content: "https://myfragment.link" },
+      { property: "og:image", content: "https://myfragment.link/og-image.png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "Leave a message on Fragments" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://myfragments.vercel.app/og-image.png" },
+      { name: "twitter:title", content: "Fragments — your corner of the internet" },
+      {
+        name: "twitter:description",
+        content: "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
+      },
+      { name: "twitter:image", content: "https://myfragment.link/og-image.png" },
+      { name: "theme-color", content: "#e75480" },
     ],
     scripts: [
       {
@@ -109,6 +116,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       {
         rel: "stylesheet",
         href: appCss,

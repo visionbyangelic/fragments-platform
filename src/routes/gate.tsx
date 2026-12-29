@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/hooks/use-session";
 import {
@@ -389,6 +389,14 @@ function GatePage() {
   const [memoryFilter, setMemoryFilter] = useState<"all" | "favourites" | string>("all");
   const [newCollectionName, setNewCollectionName] = useState("");
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+  // When this owner last looked at their inbox, for the unread
+  // badge. Kept in localStorage per owner, so it needs no database
+  // column; another browser simply starts its own count.
+  const [lastSeenAt, setLastSeenAt] = useState<number | null>(null);
+  // The new counts as they stood when the inbox was opened, so the
+  // inbox tabs can still say what is new after the badge clears.
+  const [inboxNew, setInboxNew] = useState({ fragments: 0, questions: 0 });
+  const prevTabRef = useRef(tab);
 
   // The gate wears the owner's saved look. The theme itself is
   // changed from the wall's palette button or the Themes tab here.
@@ -574,6 +582,65 @@ function GatePage() {
       unsubQuestions();
     };
   }, [profileId, refetch, refetchQuestions]);
+
+  // The unread badge: fragments (sealed ones included) and
+  // questions that arrived after the owner last opened the inbox.
+  // A first visit on this browser sets the baseline to now instead
+  // of badging the whole history as new.
+  useEffect(() => {
+    if (!profileId) return;
+    const key = `fragments-gate-last-seen:${profileId}`;
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? Number(raw) : NaN;
+      if (Number.isFinite(parsed) && parsed > 0) {
+        setLastSeenAt(parsed);
+      } else {
+        const now = Date.now();
+        localStorage.setItem(key, String(now));
+        setLastSeenAt(now);
+      }
+    } catch {
+      setLastSeenAt(Date.now());
+    }
+  }, [profileId]);
+
+  const newFragments =
+    lastSeenAt === null
+      ? 0
+      : [...entries, ...sealed].filter(
+          (e) => new Date(e.created_at).getTime() > lastSeenAt,
+        ).length;
+  const newQuestions =
+    lastSeenAt === null
+      ? 0
+      : questions.filter(
+          (q) => new Date(q.created_at).getTime() > lastSeenAt,
+        ).length;
+  const unreadCount = newFragments + newQuestions;
+
+  // Opening the inbox clears the badge: the counts as they stood
+  // are kept for the inbox tab labels, then last-seen moves to
+  // now. While the inbox stays open, the 30 second refetch keeps
+  // last-seen moving with it, so the badge never reappears under
+  // the owner's eyes.
+  useEffect(() => {
+    if (tab === "inbox" && prevTabRef.current !== "inbox") {
+      setInboxNew({ fragments: newFragments, questions: newQuestions });
+    }
+    prevTabRef.current = tab;
+    if (tab !== "inbox" || !profileId) return;
+    const now = Date.now();
+    try {
+      localStorage.setItem(`fragments-gate-last-seen:${profileId}`, String(now));
+    } catch {
+      /* storage is a convenience, never a blocker */
+    }
+    if (lastSeenAt === null || now - lastSeenAt > 5000) setLastSeenAt(now);
+    // newFragments/newQuestions/lastSeenAt are read, not watched:
+    // watching them would rerun this on every badge change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, profileId, entries, sealed, questions]);
 
   if (loading) {
     return <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden">Loading...</div>;
@@ -857,6 +924,15 @@ function GatePage() {
                 {greeting}. <span className="text-gradient">{ownerName}</span>
               </h1>
               <p className="mt-2 text-muted-foreground">Your little corner is waiting.</p>
+              {unreadCount > 0 && (
+                <button
+                  onClick={() => setTab("inbox")}
+                  className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#e75480] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
+                >
+                  {unreadCount} new since your last visit
+                  <span aria-hidden>→</span>
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1066,11 +1142,16 @@ function GatePage() {
                   [
                     [
                       "fragments",
-                      waitingCount > 0
-                        ? `Fragments (${entries.length + sealed.length} · ${waitingCount} waiting)`
-                        : `Fragments (${entries.length + sealed.length})`,
+                      `Fragments (${entries.length + sealed.length}${
+                        waitingCount > 0 ? ` · ${waitingCount} waiting` : ""
+                      }${inboxNew.fragments > 0 ? ` · ${inboxNew.fragments} new` : ""})`,
                     ],
-                    ["questions", `Questions (${unanswered} waiting)`],
+                    [
+                      "questions",
+                      `Questions (${unanswered} waiting${
+                        inboxNew.questions > 0 ? ` · ${inboxNew.questions} new` : ""
+                      })`,
+                    ],
                     ["memory", "Memory Box"],
                   ] as const
                 ).map(([key, label]) => (
@@ -1408,13 +1489,10 @@ function GatePage() {
               <div>
                 <Label htmlFor="email-notifications">Email notifications</Label>
                 <p className="text-xs text-muted-foreground">
-                  Get an email when someone leaves a fragment or asks a
-                  question
+                  Get an email from hello@myfragment.link when someone
+                  leaves a fragment, asks a question, adds to a time
+                  capsule, votes in your poll or plays your quiz
                   {user?.email ? ` — sent to ${user.email}` : ""}.
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Heads up: these emails aren't sending yet — email is still
-                  being set up. Your fragments still arrive here instantly.
                 </p>
               </div>
               <Switch
@@ -1463,11 +1541,26 @@ function GatePage() {
               <button
                 key={key}
                 onClick={() => setTab(key as "home" | "inbox" | "themes" | "profile")}
+                aria-label={
+                  key === "inbox" && unreadCount > 0
+                    ? `Inbox, ${unreadCount} new`
+                    : label
+                }
                 className={`flex flex-col items-center gap-1 py-3 text-[11px] font-medium transition ${
                   active ? "text-primary" : "text-muted-foreground"
                 }`}
               >
-                <Icon className="h-5 w-5" aria-hidden />
+                <span className="relative">
+                  <Icon className="h-5 w-5" aria-hidden />
+                  {key === "inbox" && unreadCount > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute -right-3 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#e75480] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-background"
+                    >
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </span>
                 {label}
               </button>
             );

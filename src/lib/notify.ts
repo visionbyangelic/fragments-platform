@@ -2,10 +2,9 @@
 // Fire-and-forget on purpose: the visitor already got their "sent"
 // confirmation, and a failed notification must never break the wall.
 // keepalive lets the request finish even if they close the tab.
-export function notifyWallOwner(
-  kind: "fragment" | "question",
-  id: string,
-): void {
+export type NotifyKind = "fragment" | "question" | "capsule" | "poll" | "quiz";
+
+export function notifyWallOwner(kind: NotifyKind, id: string): void {
   try {
     void fetch("/api/notify", {
       method: "POST",

@@ -135,11 +135,14 @@ export async function fetchMyVote(pollId: string, visitorId: string | null): Pro
   return (data as { option_index: number } | null)?.option_index ?? null;
 }
 
-export async function vote(pollId: string, optionIndex: number, visitorId: string | null): Promise<void> {
+export async function vote(pollId: string, optionIndex: number, visitorId: string | null): Promise<string> {
   if (!visitorId) throw new Error("Could not tell this browser apart — try again");
+  // The id is minted here so the caller can hand it to the notify
+  // route, the same way fragments and questions do.
+  const id = crypto.randomUUID();
   const { error } = await sb
     .from("poll_votes")
-    .insert({ poll_id: pollId, visitor_id: visitorId, option_index: optionIndex });
+    .insert({ id, poll_id: pollId, visitor_id: visitorId, option_index: optionIndex });
   if (error) {
     // The unique (poll_id, visitor_id) row: this browser already voted.
     if (String((error as { code?: string }).code) === "23505") {
@@ -147,4 +150,5 @@ export async function vote(pollId: string, optionIndex: number, visitorId: strin
     }
     throw error;
   }
+  return id;
 }

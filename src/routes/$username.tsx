@@ -54,21 +54,62 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/$username")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `@${params.username} · Fragments` },
-      {
-        name: "description",
-        content: `Leave a little something for @${params.username} on Fragments.`,
-      },
-      { property: "og:title", content: `Leave a message for @${params.username}` },
-      {
-        property: "og:description",
-        content: "A fragment, a memory, a question. Signed or anonymous.",
-      },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  // The loader exists for the share preview: a shared wall link
+  // should say whose wall it is. It reads only the public profile
+  // fields (name, handle, bio), never anything private, and any
+  // failure falls back to the handle alone so the wall itself
+  // still loads exactly as before. The wall component keeps its
+  // own query for everything else.
+  loader: async ({ params }) => {
+    try {
+      const profile = await fetchProfileByUsername(params.username);
+      if (!profile || profile.suspended) return null;
+      return {
+        username: profile.username,
+        displayName: profile.display_name?.trim() || profile.username,
+        bio: profile.bio?.replace(/\s+/g, " ").trim() || null,
+      };
+    } catch {
+      return null;
+    }
+  },
+  staleTime: 60_000,
+  head: ({ params, loaderData }) => {
+    const handle = loaderData?.username ?? params.username;
+    const name = loaderData?.displayName ?? `@${params.username}`;
+    const title = loaderData
+      ? `${name} (@${handle}) · Fragments`
+      : `@${params.username} · Fragments`;
+    const description =
+      loaderData?.bio?.slice(0, 160) ||
+      `Leave a little something for ${name} on Fragments. A fragment, a memory, a question. Signed or anonymous.`;
+    const url = `https://myfragment.link/${handle}`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: `Leave a message for ${name}` },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "Fragments" },
+        { property: "og:url", content: url },
+        {
+          property: "og:image",
+          content: "https://myfragment.link/og-image.png",
+        },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: "Leave a message on Fragments" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: `Leave a message for ${name}` },
+        { name: "twitter:description", content: description },
+        {
+          name: "twitter:image",
+          content: "https://myfragment.link/og-image.png",
+        },
+      ],
+    };
+  },
   component: Wall,
 });
 

@@ -125,6 +125,7 @@ function ReactionRow({
 function FragmentShareButton({
   message,
   author,
+  color,
   wallUsername,
   ownerName,
   wallTheme,
@@ -132,6 +133,8 @@ function FragmentShareButton({
 }: {
   message: string;
   author: string;
+  /** The colour the sender picked for this fragment, as stored. */
+  color?: string | null;
   wallUsername: string;
   ownerName: string;
   wallTheme: string;
@@ -155,6 +158,7 @@ function FragmentShareButton({
       {
         message,
         author,
+        color,
         username: wallUsername,
         displayName: ownerName,
         theme: wallTheme,
@@ -174,7 +178,7 @@ function FragmentShareButton({
     return () => {
       cancelled = true;
     };
-  }, [open, theme, message, author, wallUsername, ownerName, wallTheme, customTheme]);
+  }, [open, theme, message, author, color, wallUsername, ownerName, wallTheme, customTheme]);
 
   async function handleShare() {
     setSharing(true);
@@ -183,6 +187,7 @@ function FragmentShareButton({
         {
           message,
           author,
+          color,
           username: wallUsername,
           displayName: ownerName,
           theme: wallTheme,
@@ -459,6 +464,7 @@ export function FragmentCard({
             <FragmentShareButton
               message={entry.message}
               author={displayName}
+              color={entry.color}
               wallUsername={wallUsername}
               ownerName={ownerName ?? wallUsername}
               wallTheme={wallTheme ?? "moonlight"}
@@ -621,6 +627,7 @@ export function FragmentCard({
                   <FragmentShareButton
                     message={entry.message}
                     author={displayName}
+                    color={entry.color}
                     wallUsername={wallUsername}
                     ownerName={ownerName ?? wallUsername}
                     wallTheme={wallTheme ?? "moonlight"}

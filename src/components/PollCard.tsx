@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BarChart3 } from "lucide-react";
 import { fetchMyVote, fetchVoteCounts, isPollOpen, vote, type Poll } from "@/lib/polls";
+import { notifyWallOwner } from "@/lib/notify";
 
 // The poll card on a wall: "A little question" with a POLL badge,
 // just like the mockup. Visitors tap to vote; results show after
@@ -31,7 +32,8 @@ export function PollCard({ poll, visitorId }: { poll: Poll; visitorId: string | 
     if (!open || myVote !== null) return;
     setVoting(true);
     try {
-      await vote(poll.id, index, visitorId);
+      const voteId = await vote(poll.id, index, visitorId);
+      notifyWallOwner("poll", voteId);
       setMyVote(index);
       setCounts((prev) => {
         const next = [...prev];

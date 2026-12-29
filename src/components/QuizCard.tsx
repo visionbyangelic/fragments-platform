@@ -29,6 +29,7 @@ import {
   renderScoreCardPreview,
   shareScoreCard,
 } from "@/lib/share-card";
+import { notifyWallOwner } from "@/lib/notify";
 
 // The quiz card on a wall: "How well do you know me?" with a QUIZ
 // badge, just like the poll card. Visitors play it right on the
@@ -420,6 +421,7 @@ export function QuizCard({
         player_name: playerName,
         picks: answers,
       });
+      notifyWallOwner("quiz", attempt.id);
       setLastScore(attempt.score);
       setCorrectIndexes(attempt.correct_indexes ?? null);
       setStage("result");
