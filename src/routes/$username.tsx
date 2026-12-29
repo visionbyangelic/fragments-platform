@@ -342,7 +342,11 @@ function Wall() {
   return (
     <div className="wall-page flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]">
       <WallDecorations decorations={wallDecorations} />
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* One scroll area for the whole wall: hero, fragments and
+          footer move together. With the hero and footer pinned
+          outside the scroller, a tall hero left only a narrow
+          strip that scrolled and the wall felt stuck (29 Dec 2026). */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
       <Hero
         displayName={profile.display_name}
         username={profile.username}
@@ -397,7 +401,7 @@ function Wall() {
         ownerName={ownerName}
       />
 
-      <main className="mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-5 py-6 [overscroll-behavior:contain] sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-6 sm:py-8">
         <div className="mb-6 flex justify-center">
           <div
             className={`glass grid w-full ${
