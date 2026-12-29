@@ -151,6 +151,9 @@ function Landing() {
   const [flipped, setFlipped] = useState(false);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  // The pocket nudges itself sideways until the first drag, so
+  // people see it moves without a label telling them.
+  const [hinting, setHinting] = useState(true);
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startX: number; startOffset: number; moved: boolean } | null>(null);
@@ -205,6 +208,7 @@ function Landing() {
     const dx = e.clientX - drag.startX;
     if (Math.abs(dx) > 6 && !drag.moved) {
       drag.moved = true;
+      setHinting(false);
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
     if (drag.moved) setOffset(clampOffset(drag.startOffset + dx));
@@ -224,6 +228,7 @@ function Landing() {
       suppressClick.current = false;
       return;
     }
+    setHinting(false);
     setFlipped(false);
     setPopped(i);
   };
@@ -246,10 +251,16 @@ function Landing() {
         @keyframes pk-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
         .pk-rise { animation: pk-fade .4s ease-out both; }
         .pk-note { transition: transform .35s cubic-bezier(.2,.9,.3,1.2); }
+        @keyframes pk-nudge {
+          0%, 52%, 100% { transform: translateX(0); }
+          68% { transform: translateX(-34px); }
+          84% { transform: translateX(-6px); }
+        }
+        .pk-hint { animation: pk-nudge 3s ease-in-out .9s infinite; }
         .pk-note:active { transform: rotate(0deg) translateY(-16px) !important; }
         @media (hover: hover) { .pk-note:hover { transform: rotate(0deg) translateY(-18px) !important; } }
         @media (prefers-reduced-motion: reduce) {
-          .pk-rise, .pk-pop, .pk-fade { animation: none !important; }
+          .pk-rise, .pk-pop, .pk-fade, .pk-hint { animation: none !important; }
           .pk-note, .pk-track, .pk-flip-inner { transition: none !important; }
         }
       `}</style>
@@ -331,20 +342,13 @@ function Landing() {
       </div>
 
       {/* The pocket: notes tucked in, drag through them, tap to pop. */}
-      <section className="relative mt-auto flex min-h-0 flex-1 flex-col pt-8 sm:pt-10">
-        <div
-          aria-hidden
-          className="absolute left-1/2 top-1.5 z-30 sm:top-3 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] font-bold shadow-lg"
-          style={{ background: theme.card, color: "#2b2135", border: `1.5px solid ${theme.line}` }}
-        >
-          &harr; Drag the pocket &middot; tap a note
-        </div>
-        <div ref={stripRef} className="min-h-[140px] flex-1 overflow-hidden pt-7 sm:pt-8">
+      <section className="relative mt-auto flex min-h-0 flex-1 flex-col pt-4 sm:pt-6">
+        <div ref={stripRef} className="min-h-[140px] flex-1 overflow-hidden pt-3 sm:pt-4">
           <div
             ref={trackRef}
             role="list"
             aria-label="Notes in the pocket"
-            className="pk-track flex h-full touch-pan-x select-none items-end px-5 sm:px-8"
+            className={`pk-track flex h-full touch-pan-x select-none items-end px-5 sm:px-8 ${hinting && !dragging ? "pk-hint" : ""}`}
             style={{
               transform: `translateX(${offset}px)`,
               transition: dragging ? "none" : "transform .45s cubic-bezier(.2,.9,.25,1)",
@@ -362,7 +366,7 @@ function Landing() {
                 role="listitem"
                 onClick={() => openNote(i)}
                 aria-label={`Open the ${note.tag.toLowerCase()}`}
-                className="pk-note relative -mr-[18px] h-[min(330px,100%)] w-[172px] flex-none rounded-t-lg border border-b-0 border-black/10 px-4 pb-4 pt-[17px] text-left text-[#2b2135] shadow-[0_-12px_30px_rgba(0,0,0,0.18)] last:mr-5 sm:h-[min(360px,100%)] sm:w-[212px] sm:px-[18px] sm:pt-5"
+                className="pk-note relative -mr-[18px] h-[min(288px,100%)] w-[172px] flex-none rounded-t-lg border border-b-0 border-black/10 px-4 pb-4 pt-[17px] text-left text-[#2b2135] shadow-[0_-12px_30px_rgba(0,0,0,0.18)] last:mr-5 sm:h-[min(300px,100%)] sm:w-[212px] sm:px-[18px] sm:pt-5"
                 style={{
                   background: theme.notes[i % theme.notes.length],
                   transform: `rotate(${[-4, 2.5, -2, 3.5, -3, 2][i]}deg) translateY(${[14, 4, 18, 8, 16, 6][i]}px)`,
