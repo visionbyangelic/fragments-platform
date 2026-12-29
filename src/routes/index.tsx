@@ -15,202 +15,275 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-// The pitch, in one breath: people already want to tell you things.
-// DMs need an account and a name, story replies vanish in a day, and
-// story replies vanish in a day. Fragments is one link that holds
-// signed and anonymous notes alike, and the owner decides what
-// the world sees. The sender chooses whether their name shows.
-const USES = [
-  ["Messages, signed or anonymous", "A compliment with a name on it, or the confession nobody says out loud. The sender chooses."],
-  ["Questions you answer", "Ask-me-anything without the story timer. You pick which answers go public."],
-  ["Polls", "Settle it properly. Your people vote, you watch it land."],
-  ["Sealed notes", "Birthday letters and time capsules that stay shut until the day."],
-  ["Quizzes", "How well do they actually know you? Scored for you."],
-  ["Your look", "Themes and your own picture, so the wall looks like you, not like an app."],
-] as const;
+// The hybrid Angelic picked: pink diary base, sunshine bubble hero,
+// mint envelope accents. Same little world as signup, login and the
+// paper-note fragment, so the whole site feels like one app. The pitch
+// stays honest: signed or anonymous, the sender chooses, never just
+// another anonymous app.
 
-function WallPreview() {
-  // A wall the way a visitor meets it. Illustrative copy, clearly a
-  // preview, built from the same shapes the real wall uses.
+const roundFont = { fontFamily: "'Baloo 2', 'Nunito', system-ui, sans-serif" } as const;
+
+function Cloud({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
-    <div className="relative mx-auto w-full max-w-sm rotate-[1deg] rounded-2xl border-2 border-foreground bg-card p-5 shadow-[8px_8px_0_0_var(--foreground)]">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-serif text-2xl leading-none">angelic</p>
-          <p className="mt-1 text-xs text-muted-foreground">myfragment.link/angelic</p>
-        </div>
-        <span className="rounded-full border border-foreground bg-[#ffd9a0] px-3 py-1 text-xs font-semibold text-foreground">
-          Leave a fragment
+    <span aria-hidden className={`absolute rounded-full bg-white ${className ?? ""}`} style={style}>
+      <span className="absolute -top-[95%] left-[16%] h-[180%] w-[55%] rounded-full bg-white" />
+      <span className="absolute -top-[55%] right-[14%] h-[130%] w-[38%] rounded-full bg-white" />
+    </span>
+  );
+}
+
+function Mascot() {
+  return (
+    <div aria-hidden className="relative mx-auto h-[205px] w-full max-w-[360px] lg:h-[330px]">
+      <span className="absolute left-2 top-1 text-2xl font-extrabold text-[#e75484]">✦</span>
+      <span className="absolute bottom-8 right-0 text-lg font-extrabold text-[#159c8d]">✦</span>
+      {/* Speech bubble mascot, original to Fragments */}
+      <div className="absolute right-6 top-2 h-[138px] w-[158px] rotate-[6deg] rounded-[52px] rounded-bl-[14px] bg-white shadow-[0_9px_0_rgba(180,130,0,0.16)] lg:right-16 lg:top-6 lg:h-[208px] lg:w-[238px] lg:rounded-[76px] lg:rounded-bl-[18px]">
+        <span className="absolute left-[22px] top-[58%] h-[13px] w-[23px] rounded-full bg-[#ffb3c2] lg:h-[19px] lg:w-[34px]" />
+        <span className="absolute right-[22px] top-[58%] h-[13px] w-[23px] rounded-full bg-[#ffb3c2] lg:h-[19px] lg:w-[34px]" />
+        <span className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 text-center leading-none">
+          <span className="flex justify-center gap-[34px] lg:gap-[52px]">
+            <span className="block h-[10px] w-[10px] rounded-full bg-[#33261d] lg:h-[14px] lg:w-[14px]" />
+            <span className="block h-[10px] w-[10px] rounded-full bg-[#33261d] lg:h-[14px] lg:w-[14px]" />
+          </span>
+          <span className="mt-[3px] block text-[21px] lg:text-[30px]">◡</span>
         </span>
       </div>
-      <div className="mt-5 space-y-3 text-left">
-        <div className="rounded-xl bg-[#f6e9e4] p-4">
-          <p className="font-serif text-lg leading-snug">Happy birthday. I am proud of the woman you are becoming.</p>
-          <p className="mt-2 text-xs font-semibold text-muted-foreground">from Faith</p>
-        </div>
-        <div className="rounded-xl bg-[#efe9f6] p-4">
-          <p className="font-serif text-lg leading-snug">You made my whole week and you do not even know it.</p>
-          <p className="mt-2 text-xs italic text-muted-foreground">anonymous, their choice</p>
-        </div>
-        <div className="rounded-xl bg-[#e8efe9] p-4">
-          <p className="text-sm font-semibold">Best era so far?</p>
-          <div className="mt-3 space-y-2 text-xs">
-            <div>
-              <div className="flex justify-between"><span>This one</span><span>68%</span></div>
-              <div className="mt-1 h-2 rounded-full bg-white"><div className="h-2 w-[68%] rounded-full bg-[#2f6b4f]" /></div>
-            </div>
-            <div>
-              <div className="flex justify-between"><span>Last year</span><span>32%</span></div>
-              <div className="mt-1 h-2 rounded-full bg-white"><div className="h-2 w-[32%] rounded-full bg-[#2f6b4f]/50" /></div>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-xl border border-dashed border-muted-foreground/50 p-4">
-          <p className="text-sm">Sealed until your birthday</p>
-          <p className="mt-1 text-xs text-muted-foreground">3 notes waiting inside</p>
-        </div>
+      {/* Envelope with heart seal, tucked at the bubble's corner */}
+      <div className="absolute bottom-4 left-2 h-[60px] w-[84px] -rotate-[9deg] rounded-[16px] border-[3px] border-[#a8e6d5] bg-white shadow-[0_8px_18px_rgba(35,150,130,0.16)] lg:bottom-10 lg:left-6 lg:h-[84px] lg:w-[118px]">
+        <span
+          className="absolute inset-0 rounded-[13px]"
+          style={{
+            background:
+              "linear-gradient(to bottom right, transparent 49%, #cdeef2 50%, transparent 51%), linear-gradient(to bottom left, transparent 49%, #cdeef2 50%, transparent 51%)",
+          }}
+        />
+        <span className="absolute -right-[13px] -top-[15px] grid h-9 w-9 place-items-center rounded-full border-4 border-white bg-[#ff8fab] text-[15px] text-white">
+          ♥
+        </span>
       </div>
-      <p className="mt-4 text-center text-xs text-muted-foreground">
-        Signed or anonymous. The sender chooses. No account needed.
-      </p>
     </div>
   );
 }
+
+function WallPreview() {
+  // A wall the way a visitor meets it. Illustrative copy, clearly a
+  // preview: signed note first, anonymous second, because the sender
+  // choosing is the point.
+  return (
+    <div className="relative rotate-[1.1deg] rounded-[34px] bg-white p-5 shadow-[0_14px_34px_rgba(220,120,150,0.20)]">
+      <span className="absolute -top-[15px] right-[30px] rotate-3 rounded bg-[#b8ead9] px-4 py-1.5 text-xs font-extrabold text-[#23765d]">
+        my people ♡
+      </span>
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-[#ffe45c] text-[21px]">🌸</span>
+        <div>
+          <p className="text-[17px] font-extrabold leading-tight">angelic&rsquo;s wall</p>
+          <p className="text-[13px] font-bold text-[#9a8578]">myfragment.link/angelic</p>
+        </div>
+        <span className="ml-auto text-[#e75484]">♡</span>
+      </div>
+      <div className="mt-3 space-y-[11px] text-[14.5px] font-bold leading-snug">
+        <div className="rounded-[20px] bg-[#fff5f8] px-3.5 py-3">
+          you made my whole week, thank youuu
+          <small className="mt-1 block font-bold text-[#9a8578]">- signed, Faith</small>
+        </div>
+        <div className="rounded-[20px] bg-[#fff8d6] px-3.5 py-3">
+          I admire you more than you know
+          <small className="mt-1 block font-bold text-[#9a8578]">anonymous, their choice</small>
+        </div>
+        <div className="rounded-[20px] bg-[#eaf7f0] px-3.5 py-3">
+          best birthday plan? 🎂
+          <span className="mt-2 block h-[9px] overflow-hidden rounded-full bg-[#ffe0e9]">
+            <span className="block h-full w-[72%] rounded-full bg-[#ff7aa2]" />
+          </span>
+          <small className="mt-1 block font-bold text-[#9a8578]">picnic 72% · dinner 28%</small>
+        </div>
+        <div className="rounded-[20px] bg-[#eeeaff] px-3.5 py-3">
+          🔒 sealed notes open on her birthday
+          <small className="mt-1 block font-bold text-[#9a8578]">12 waiting</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const FEATURES = [
+  ["💌", "Signed or anonymous", "sender chooses"],
+  ["📊", "Polls & quizzes", "let them vote"],
+  ["🎁", "Sealed notes", "open on the day"],
+  ["🫶", "You read first", "choose what's public"],
+] as const;
 
 function Landing() {
   const { profile, user, loading } = useSession();
 
   return (
-    <div className="min-h-screen">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-serif text-2xl">Fragments</span>
-        <nav className="flex items-center gap-2 text-sm">
-          {!loading && profile ? (
-            <>
-              <Link to="/$username" params={{ username: profile.username }} className="rounded-full border-2 border-foreground bg-card px-4 py-2 font-semibold">
-                Your wall
+    <div
+      className="min-h-screen px-5 pb-10 pt-6 text-[#33261d] sm:px-8"
+      style={{
+        ...roundFont,
+        backgroundColor: "#ffeef3",
+        backgroundImage: "radial-gradient(#ffd3df 2.2px, transparent 2.3px)",
+        backgroundSize: "24px 24px",
+      }}
+    >
+      <div className="mx-auto max-w-[1180px]">
+        <header className="flex items-center justify-between px-1 pb-5">
+          <span className="text-[23px] font-extrabold">
+            fragments<span className="text-[#ff6f97]">.</span>
+          </span>
+          <nav className="flex items-center gap-2 text-sm font-extrabold">
+            {!loading && profile ? (
+              <>
+                <Link
+                  to="/$username"
+                  params={{ username: profile.username }}
+                  className="rounded-full bg-white px-4 py-2 text-[#e75484] shadow-[0_4px_14px_rgba(220,120,150,0.16)]"
+                >
+                  Your wall
+                </Link>
+                <Link
+                  to="/gate"
+                  className="rounded-full bg-[#ff7aa2] px-4 py-2 text-white shadow-[0_4px_0_#e75484]"
+                >
+                  Your gate
+                </Link>
+              </>
+            ) : !loading && user ? (
+              <Link
+                to="/gate"
+                className="rounded-full bg-[#ff7aa2] px-4 py-2 text-white shadow-[0_4px_0_#e75484]"
+              >
+                Finish setting up
               </Link>
-              <Link to="/gate" className="rounded-full border-2 border-foreground bg-foreground px-4 py-2 font-semibold text-background">
-                Your gate
-              </Link>
-            </>
-          ) : !loading && user ? (
-            <Link to="/gate" className="rounded-full border-2 border-foreground bg-foreground px-4 py-2 font-semibold text-background">
-              Finish setting up
-            </Link>
-          ) : (
-            <>
-              <Link to="/login" className="px-3 py-2 font-semibold text-muted-foreground hover:text-foreground">
+            ) : (
+              <Link
+                to="/login"
+                className="rounded-full bg-white px-[17px] py-[9px] text-[#e75484] shadow-[0_4px_14px_rgba(220,120,150,0.16)]"
+              >
                 Sign in
               </Link>
-              <Link to="/signup" className="rounded-full border-2 border-foreground bg-[#ffd9a0] px-4 py-2 font-semibold text-foreground shadow-[3px_3px_0_0_var(--foreground)]">
-                Claim your link
-              </Link>
-            </>
-          )}
-        </nav>
-      </header>
+            )}
+          </nav>
+        </header>
 
-      <main className="mx-auto max-w-6xl px-6">
-        <section className="grid items-center gap-12 pb-20 pt-8 sm:pt-14 lg:grid-cols-2">
-          <div>
-            <p className="inline-block rounded-full border border-foreground bg-card px-3 py-1 text-xs font-semibold uppercase tracking-wide">
-              One link. Everything they want to tell you.
-            </p>
-            <h1 className="mt-6 font-serif text-5xl leading-[1.02] sm:text-7xl">
-              People have things to tell you.{" "}
-              <span className="text-accent">Give them one link.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              Share your Fragments link anywhere. People leave messages
-              with their name on them or anonymous, their choice, plus
-              questions, poll votes, quizzes and sealed notes. They need
-              no account. You read everything first and choose what
-              goes public.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/signup" className="rounded-full border-2 border-foreground bg-foreground px-7 py-3.5 font-semibold text-background shadow-[4px_4px_0_0_#a63d2a]">
-                Claim your link, free
-              </Link>
-              <Link to="/$username" params={{ username: "angelic" }} className="rounded-full border-2 border-foreground bg-card px-7 py-3.5 font-semibold">
-                See a real wall
-              </Link>
+        {/* Sunshine hero */}
+        <section className="relative overflow-hidden rounded-[40px] bg-[#ffe45c] px-[30px] pb-8 pt-[38px] shadow-[0_14px_34px_rgba(210,160,30,0.22)] lg:px-14 lg:pb-12 lg:pt-[52px]">
+          <Cloud className="right-[-34px] top-[38px] h-[34px] w-[118px] opacity-90" />
+          <Cloud className="bottom-[52px] left-[-28px] h-[27px] w-[92px] opacity-75" />
+          <span className="absolute left-[30px] top-[18px] z-[3] -rotate-3 rounded bg-[#b8ead9] px-4 py-[7px] text-xs font-extrabold text-[#23765d]">
+            my little link ♡
+          </span>
+          <div className="relative z-[2] grid items-center gap-2 lg:grid-cols-[1.05fr_0.95fr] lg:gap-[30px]">
+            <div>
+              <h1 style={roundFont} className="mt-[26px] text-[46px] font-extrabold leading-[1.02] tracking-tight lg:text-[64px]">
+                People have things to <span className="text-[#e75484]">tell you.</span>
+              </h1>
+              <p className="mb-5 mt-[15px] max-w-[430px] text-[16.5px] font-bold leading-[1.45] text-[#6b5426] lg:text-lg">
+                Give them one link. Signed with their name, or anonymous, their
+                choice. Plus questions, polls, quizzes and sealed notes on one
+                diary wall.
+              </p>
+              <div className="grid gap-[11px] sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                <Link
+                  to="/signup"
+                  className="rounded-full bg-[#ff7aa2] px-[22px] py-4 text-center text-[17px] font-extrabold text-white shadow-[0_5px_0_#e75484] transition hover:bg-[#ff6f97] sm:min-w-[250px]"
+                >
+                  Create my wall ♡
+                </Link>
+                <Link
+                  to="/$username"
+                  params={{ username: "angelic" }}
+                  className="rounded-full border-[3px] border-[#33261d] bg-white px-[22px] py-[13px] text-center text-base font-extrabold text-[#33261d] shadow-[0_5px_0_rgba(51,38,29,0.28)] sm:min-w-[225px]"
+                >
+                  See a preview wall 👀
+                </Link>
+              </div>
+              <div className="mt-[15px] flex flex-wrap gap-2">
+                {["signed notes", "anonymous too", "polls", "quizzes", "sealed ♡"].map((chip) => (
+                  <span
+                    key={chip}
+                    className="rounded-full bg-white px-[11px] py-[7px] text-xs font-extrabold text-[#c94f78]"
+                  >
+                    {chip}
+                  </span>
+                ))}
+              </div>
             </div>
-            <p className="mt-5 text-sm text-muted-foreground">
-              Live in under a minute with Google. No app to install.
+            <Mascot />
+          </div>
+        </section>
+
+        {/* Pink diary wall + features */}
+        <section className="mt-2 grid items-start gap-10 lg:grid-cols-2 lg:gap-[38px]">
+          <div className="mt-9 lg:mt-11">
+            <WallPreview />
+          </div>
+          <div>
+            <h2 style={roundFont} className="mb-4 mt-[38px] text-center text-[30px] font-extrabold leading-[1.12] lg:text-left lg:text-4xl">
+              Not just anonymous.
+              <br />
+              It&rsquo;s your <span className="text-[#159c8d]">whole wall.</span>
+            </h2>
+            <div className="grid grid-cols-2 gap-[11px] lg:gap-3.5">
+              {FEATURES.map(([icon, name, sub]) => (
+                <div
+                  key={name}
+                  className="rounded-[24px] bg-white p-4 text-[15px] font-extrabold leading-snug shadow-[0_7px_18px_rgba(220,120,150,0.13)]"
+                >
+                  <span className="mb-1.5 block text-[25px]">{icon}</span>
+                  {name}
+                  <small className="block font-bold text-[#9a8578]">{sub}</small>
+                </div>
+              ))}
+            </div>
+            <p className="mt-5 text-center text-[15px] font-bold leading-relaxed text-[#9a8578] lg:text-left">
+              Stories vanish in a day. Birthday letters, kind words, questions
+              and inside jokes deserve one home that keeps them, and you read
+              everything first.
             </p>
           </div>
-          <WallPreview />
         </section>
 
-        <section className="border-t-2 border-foreground py-14">
-          <h2 className="max-w-2xl font-serif text-3xl sm:text-5xl">
-            Stories vanish in a day. A wall keeps it.
+        {/* Mint closing */}
+        <section
+          className="relative mt-[34px] overflow-hidden rounded-[36px] px-[26px] pb-7 pt-8 text-center"
+          style={{ background: "linear-gradient(#dff4ff, #effff6 60%, #fff5f8)" }}
+        >
+          <Cloud className="left-[-30px] top-[26px] h-[31px] w-[110px] opacity-90" />
+          <Cloud className="bottom-[30px] right-[-38px] h-[35px] w-[128px] opacity-90" />
+          <h2 style={roundFont} className="relative z-[2] mb-2 text-[30px] font-extrabold leading-[1.12] lg:text-4xl">
+            Stories vanish.
+            <br />
+            Your wall keeps it ♡
           </h2>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Birthday letters, kind words, questions, votes, inside jokes.
-            A Fragments wall gives all of it one home instead of scattering
-            it across chats and expiring stories, and every sender decides
-            whether their name shows.
+          <p className="relative z-[2] mb-[18px] font-bold text-[#5d7d84]">
+            No account needed for your people to write to you.
           </p>
-          <dl className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {USES.map(([name, text]) => (
-              <div key={name} className="rounded-2xl border border-border bg-card p-5">
-                <dt className="font-serif text-xl">{name}</dt>
-                <dd className="mt-1 leading-relaxed text-muted-foreground">{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section className="border-t border-border py-14">
-          <h2 className="font-serif text-3xl sm:text-4xl">Three steps, then it is yours</h2>
-          <ol className="mt-10 grid gap-8 sm:grid-cols-3">
-            {[
-              ["Claim your link", "Pick a name, sign in with Google, your wall is live."],
-              ["Put it where people see you", "Bio, story, status. Anyone with the link can write, signed or anonymous, account or not."],
-              ["Read, answer, keep", "Everything lands with you first. Publish the good stuff, close the rest."],
-            ].map(([name, text], i) => (
-              <li key={name} className="flex gap-4">
-                <span className="font-serif text-3xl text-accent">{i + 1}</span>
-                <div>
-                  <h3 className="font-serif text-xl">{name}</h3>
-                  <p className="mt-1 leading-relaxed text-muted-foreground">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="mb-16 rounded-3xl border-2 border-foreground bg-[#1c1917] px-6 py-14 text-center text-[#faf8f4] shadow-[8px_8px_0_0_#a63d2a] sm:px-12">
-          <h2 className="mx-auto max-w-2xl font-serif text-4xl sm:text-5xl">
-            People have things to tell you. Some will sign it.
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-[#faf8f4]/70">
-            Give them a place to leave it. Your name might still be free.
-          </p>
-          <Link to="/signup" className="mt-8 inline-block rounded-full border-2 border-[#faf8f4] bg-[#ffd9a0] px-8 py-4 font-semibold text-[#1c1917]">
-            Claim your link
+          <Link
+            to="/signup"
+            className="relative z-[2] mx-auto block max-w-[340px] rounded-full bg-[#2fbfae] px-[22px] py-4 text-[17px] font-extrabold text-white shadow-[0_5px_0_#1e9688] transition hover:bg-[#28ab9c]"
+          >
+            Claim my link
           </Link>
         </section>
-      </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-sm text-muted-foreground">
-          <p>
-            <span className="font-serif text-base text-foreground">Fragments</span>
-            {"  ·  "}Made with care by Angelic Charles
-          </p>
-          <p className="flex gap-5">
-            <Link to="/$username" params={{ username: "angelic" }} className="hover:text-foreground">
-              Angelic&rsquo;s wall
-            </Link>
-            <a href="https://x.com/Visionbyangelic" target="_blank" rel="noreferrer" className="hover:text-foreground">
-              @Visionbyangelic
-            </a>
-          </p>
-        </div>
-      </footer>
+        <footer className="mt-[22px] flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center text-sm font-extrabold text-[#c94f78]">
+          <span>myfragment.link/you ♡</span>
+          <Link to="/$username" params={{ username: "angelic" }} className="hover:text-[#e75484]">
+            Angelic&rsquo;s wall
+          </Link>
+          <a
+            href="https://x.com/Visionbyangelic"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-[#e75484]"
+          >
+            @Visionbyangelic
+          </a>
+        </footer>
+      </div>
     </div>
   );
 }
