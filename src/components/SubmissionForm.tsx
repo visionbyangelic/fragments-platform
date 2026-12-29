@@ -9,7 +9,21 @@ import { submitQuestion } from "@/lib/questions";
 import { getVisitorId } from "@/lib/visitor";
 import { notifyWallOwner } from "@/lib/notify";
 import { useSession } from "@/hooks/use-session";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+
+/** What just landed, so the wall can answer the send properly:
+    refresh, and scroll to the new fragment only when it is
+    actually on the public wall to be scrolled to. */
+export type SentInfo = {
+  kind: "fragment" | "question";
+  entryId?: string;
+  /** True only for a fragment a visitor can see on the wall
+      right now: not sealed, not private, not waiting for
+      approval. Everything else gets honest words, no scroll
+      towards something that is not there. */
+  visibleOnWall: boolean;
+};
 
 interface Props {
   profileId: string;
@@ -19,15 +33,18 @@ interface Props {
   /** The owner reads fragments before they appear: a new one
       waits hidden in their queue instead of landing on the wall. */
   approveMode?: boolean;
+  onSent?: (info: SentInfo) => void;
 }
 
-export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approveMode = false }: Props) {
-  const { profile: myProfile } = useSession();
+export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approveMode = false, onSent }: Props) {
+  const { profile: myProfile, loading: sessionLoading } = useSession();
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [asQuestion, setAsQuestion] = useState(false);
   const [sealed, setSealed] = useState(false);
+  const [onlyForOwner, setOnlyForOwner] = useState(false);
   const [sealDate, setSealDate] = useState("");
   const [color, setColor] = useState<string>(FRAGMENT_COLORS[0].value);
   const [submitting, setSubmitting] = useState(false);
@@ -42,6 +59,38 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
   // database: visitors' browsers never receive it, and the wall's
   // owner sees the name only when the sender did not hide. The
   const recordedSender = myProfile ? myProfile.username : null;
+
+  // The send moment deserves more than a cleared form. Someone
+  // who just left something heartfelt and has no wall of their
+  // own gets one gentle invitation, once ever: dismissing it, or
+  // simply letting it pass, means it never asks again. The
+  // footer keeps its quiet "Get your own wall" either way.
+  function successToast(message: string) {
+    let invite = false;
+    try {
+      invite =
+        !sessionLoading &&
+        !myProfile &&
+        !window.localStorage.getItem("fragments-claim-invite-seen");
+      if (invite) {
+        window.localStorage.setItem("fragments-claim-invite-seen", "1");
+      }
+    } catch {
+      invite = false;
+    }
+    if (!invite) {
+      toast.success(message);
+      return;
+    }
+    toast.success(message, {
+      description: "Want a wall of your own, for fragments like this one?",
+      duration: 9000,
+      action: {
+        label: "Claim my wall",
+        onClick: () => void navigate({ to: "/signup" }),
+      },
+    });
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,7 +119,8 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           sender_visitor_id: getVisitorId(),
         });
         notifyWallOwner("question", questionId);
-        toast.success(`Question sent for ${ownerName} to answer ✨`);
+        successToast(`Question sent for ${ownerName} to answer ✨`);
+        onSent?.({ kind: "question", visibleOnWall: false });
       } else {
         const entryId = await submitEntry({
           profile_id: profileId,
@@ -78,27 +128,42 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           message: clean,
           color,
           reveal_date: sealed ? new Date(`${sealDate}T00:00:00`).toISOString() : null,
+          is_private: onlyForOwner,
           approve_mode: approveMode,
           sender_username: recordedSender,
           sender_hidden: anonymous,
           sender_visitor_id: getVisitorId(),
         });
         notifyWallOwner("fragment", entryId);
-        toast.success(
-          sealed && approveMode
-            ? `Sealed, and waiting for ${ownerName} to approve it before its day comes 🔒`
-            : sealed
-              ? "Your fragment is sealed until its day comes 🔒"
-              : approveMode
-                ? `Sent 🤍 It will appear once ${ownerName} approves it`
-                : "Your fragment has been added 🤍",
+        successToast(
+          onlyForOwner && sealed && approveMode
+            ? `Sealed and only for ${ownerName}, waiting for their okay before its day comes 🔒`
+            : onlyForOwner && sealed
+              ? `Sealed until its day, and only for ${ownerName} after that 🔒`
+              : onlyForOwner && approveMode
+                ? `Sent only for ${ownerName} 🤍 It waits for their okay, and never shows on the public wall`
+                : onlyForOwner
+                  ? `Sent only for ${ownerName} 🤍 It will never show on the public wall`
+                  : sealed && approveMode
+                    ? `Sealed, and waiting for ${ownerName} to approve it before its day comes 🔒`
+                    : sealed
+                      ? "Your fragment is sealed until its day comes 🔒"
+                      : approveMode
+                        ? `Sent 🤍 It will appear once ${ownerName} approves it`
+                        : "Your fragment has been added 🤍",
         );
+        onSent?.({
+          kind: "fragment",
+          entryId,
+          visibleOnWall: !sealed && !onlyForOwner && !approveMode,
+        });
       }
       setName("");
       setMessage("");
       setAnonymous(false);
       setAsQuestion(false);
       setSealed(false);
+      setOnlyForOwner(false);
       setSealDate("");
     } catch (err) {
       toast.error(
@@ -151,6 +216,21 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
                 Seal it until a future day
               </Label>
             </div>
+          )}
+          {!asQuestion && (
+            <div className="flex items-center gap-3 pt-1">
+              <Switch id="only-for-owner" checked={onlyForOwner} onCheckedChange={setOnlyForOwner} />
+              <Label htmlFor="only-for-owner" className="text-sm text-muted-foreground">
+                Only for {ownerName}
+              </Label>
+            </div>
+          )}
+          {!asQuestion && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              A private fragment, for {ownerName}&rsquo;s eyes only.
+              They read it in their private inbox; it never appears
+              on the public wall, and other visitors never receive it.
+            </p>
           )}
           {!asQuestion && sealed && (
             <div className="space-y-2 pt-1">
@@ -224,15 +304,25 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
 
       {approveMode && !asQuestion && (
         <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
-          {ownerName} reads fragments before they appear here, so
-          yours will wait for their okay first. Nothing shows on
-          the wall until they approve it.
+          {onlyForOwner
+            ? `${ownerName} reads fragments before anything appears here, so yours will wait for their okay first. Private stays private either way: approving it never puts it on the public wall.`
+            : `${ownerName} reads fragments before they appear here, so yours will wait for their okay first. Nothing shows on the wall until they approve it.`}
         </p>
       )}
 
       <div className="mt-6 flex justify-end">
         <Button type="submit" size="lg" disabled={submitting} className="w-full rounded-full px-8 sm:w-auto">
-          {submitting ? "Sending…" : asQuestion ? "Send question" : sealed ? "Seal this fragment" : "Leave a fragment"}
+          {submitting
+            ? "Sending…"
+            : asQuestion
+              ? "Send question"
+              : onlyForOwner && sealed
+                ? "Seal it privately"
+                : onlyForOwner
+                  ? "Send privately"
+                  : sealed
+                    ? "Seal this fragment"
+                    : "Leave a fragment"}
         </Button>
       </div>
     </form>

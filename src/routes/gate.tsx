@@ -234,10 +234,10 @@ function SealedRow({
         </p>
         {waiting && (
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" className="rounded-full" onClick={onApprove}>
+            <Button size="sm" className="min-h-11 rounded-full px-5" onClick={onApprove}>
               Approve
             </Button>
-            <Button size="sm" variant="secondary" className="rounded-full" onClick={onKeepHidden}>
+            <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onKeepHidden}>
               Keep hidden
             </Button>
           </div>
@@ -261,18 +261,26 @@ function PendingRow({
 }) {
   return (
     <div className="glass rounded-3xl p-5">
+      {entry.is_private && (
+        <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
+          <Lock className="h-3 w-3" aria-hidden /> Only for you · private
+        </p>
+      )}
       <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{entry.message}</p>
       <p className="mt-2 text-xs text-muted-foreground">
         from {entry.name?.trim() ? entry.name : "Anonymous"}
         {entry.sender_username && !entry.sender_hidden
           ? ` · signed in as @${entry.sender_username}`
           : ""}
+        {entry.is_private
+          ? " · approving keeps it private, it never goes on your public wall"
+          : ""}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" className="rounded-full" onClick={onApprove}>
+        <Button size="sm" className="min-h-11 rounded-full px-5" onClick={onApprove}>
           Approve
         </Button>
-        <Button size="sm" variant="secondary" className="rounded-full" onClick={onKeepHidden}>
+        <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onKeepHidden}>
           Keep hidden
         </Button>
       </div>

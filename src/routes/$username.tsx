@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Hero } from "@/components/Hero";
-import { SubmissionForm } from "@/components/SubmissionForm";
+import { SubmissionForm, type SentInfo } from "@/components/SubmissionForm";
 import { FragmentCard } from "@/components/FragmentCard";
 import { QASection } from "@/components/QASection";
 import { SerendipityModal } from "@/components/SerendipityModal";
@@ -47,6 +47,7 @@ import {
   Dices,
   Flag,
   Lock,
+  PenLine,
   MessageCircleQuestionMark as MessageCircleQuestion,
   ShieldCheck,
   Trophy,
@@ -142,6 +143,12 @@ function Wall() {
   const { setTheme } = useTheme();
   const formRef = useRef<HTMLDivElement>(null);
   const fragmentsRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  const [showPill, setShowPill] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const scrolledForRef = useRef<string | null>(null);
   const themedFor = useRef<string | null>(null);
   const [serendipityOpen, setSerendipityOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -163,7 +170,7 @@ function Wall() {
     queryFn: () => fetchEntries(profileId!),
     enabled: !!profileId,
   });
-  const { data: sealed = [], isLoading: sealedLoading } = useQuery({
+  const { data: sealed = [], isLoading: sealedLoading, refetch: refetchSealed } = useQuery({
     queryKey: ["sealed", profileId],
     queryFn: () => fetchSealedEntries(profileId!),
     enabled: !!profileId,
@@ -192,7 +199,7 @@ function Wall() {
     quizAttempts,
     activeQuiz?.killer_question_id ?? null,
   );
-  const { data: capsules = [] } = useQuery({
+  const { data: capsules = [], refetch: refetchCapsules } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
     enabled: !!profileId,
@@ -258,6 +265,56 @@ function Wall() {
     if (window.location.hash !== "#quiz") return;
     document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [activeQuiz]);
+
+  // The sticky leave-a-fragment pill, for long walls on a phone:
+  // it appears once the hero has scrolled away, and steps aside
+  // near the send form and the footer so it never covers either.
+  // The form counts as near a little before it arrives, so the
+  // pill is gone by the time the form is usable.
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root || !profileId) return;
+    let pastHero = false;
+    let formNear = false;
+    let footerNear = false;
+    const observer = new IntersectionObserver(
+      (observed) => {
+        for (const entry of observed) {
+          if (entry.target === sentinelRef.current) {
+            pastHero =
+              !entry.isIntersecting &&
+              entry.boundingClientRect.top < root.getBoundingClientRect().top;
+          } else if (entry.target === formRef.current) {
+            formNear = entry.isIntersecting;
+          } else if (entry.target === footerRef.current) {
+            footerNear = entry.isIntersecting;
+          }
+        }
+        setShowPill(pastHero && !formNear && !footerNear);
+      },
+      { root, rootMargin: "0px 0px 120px 0px" },
+    );
+    for (const el of [sentinelRef.current, formRef.current, footerRef.current]) {
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [profileId, tab]);
+
+  // The send moment: once the refreshed wall holds the fragment
+  // that was just sent, scroll to it and ring it briefly. The
+  // ring itself is one theme-neutral outline in styles.css, and
+  // reduced motion gets an instant scroll and a still ring.
+  useEffect(() => {
+    if (!highlightId) return;
+    const el = document.querySelector(`[data-fragment-id="${highlightId}"]`);
+    if (el && scrolledForRef.current !== highlightId) {
+      scrolledForRef.current = highlightId;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    }
+    const timer = setTimeout(() => setHighlightId(null), 3600);
+    return () => clearTimeout(timer);
+  }, [highlightId, entries]);
 
   if (profileLoading) {
     return <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-[#fffaf3] text-[#1f1a1c]">Loading...</div>;
@@ -403,6 +460,24 @@ function Wall() {
     }
   }
 
+  // A fragment just landed: refresh the wall now instead of
+  // leaving the sender waiting for the 30 second poll, and if
+  // theirs is on the public wall, take them to it. Sealed,
+  // private and waiting-for-approval fragments are not on the
+  // wall to scroll to; their toast already said so honestly.
+  async function handleSent(info: SentInfo) {
+    if (info.kind !== "fragment") return;
+    const [result] = await Promise.all([refetch(), refetchSealed()]);
+    if (!info.visibleOnWall || !info.entryId) return;
+    scrolledForRef.current = null;
+    setHighlightId(info.entryId);
+    if (!result.data?.some((e: Entry) => e.id === info.entryId)) {
+      // Not in the refreshed list yet: ask once more shortly,
+      // the highlight effect scrolls when it appears.
+      setTimeout(() => void refetch(), 700);
+    }
+  }
+
   return (
     <div className="wall-page flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]">
       <WallDecorations decorations={wallDecorations} />
@@ -442,7 +517,7 @@ function Wall() {
         </nav>
       )}
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
+      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
       <Hero
         displayName={profile.display_name}
         username={profile.username}
@@ -464,6 +539,9 @@ function Wall() {
           ) : undefined
         }
       />
+      {/* Past this line the hero has scrolled away, which is when
+          the sticky leave-a-fragment pill earns its place. */}
+      <div ref={sentinelRef} aria-hidden className="h-px" />
 
       {isOwner && (
         <div className="sticky top-0 z-30 flex items-center justify-between gap-4 bg-primary/90 px-6 py-2 text-sm text-primary-foreground backdrop-blur">
@@ -613,6 +691,7 @@ function Wall() {
                       refetchReactions();
                       refetchReplies();
                     }}
+                    highlighted={highlightId === entry.id}
                     featured={profile.featured_entry_id === entry.id}
                     onFeature={isOwner && editMode ? () => toggleFeatured(entry.id) : undefined}
                     wallUsername={profile.username}
@@ -629,6 +708,8 @@ function Wall() {
                 profileId={profile.id}
                 wallOpen={profile.wall_open}
                 myUsername={myProfile?.username ?? null}
+                isOwner={isOwner}
+                onDeleted={() => void refetchCapsules()}
               />
             )}
 
@@ -641,7 +722,7 @@ function Wall() {
                 </p>
               </div>
               {profile.wall_open ? (
-                <SubmissionForm profileId={profile.id} ownerName={ownerName} qaEnabled={qaOn} approveMode={profile.approve_mode ?? false} />
+                <SubmissionForm profileId={profile.id} ownerName={ownerName} qaEnabled={qaOn} approveMode={profile.approve_mode ?? false} onSent={(info) => void handleSent(info)} />
               ) : (
                 <div className="glass rounded-2xl p-8 text-center text-muted-foreground">
                   This wall is closed to new fragments for now.
@@ -682,7 +763,7 @@ function Wall() {
         )}
       </main>
 
-      <footer className="shrink-0 border-t border-border px-4 py-3 text-center text-sm text-muted-foreground sm:py-4">
+      <footer ref={footerRef} className="shrink-0 border-t border-border px-4 py-3 text-center text-sm text-muted-foreground sm:py-4">
         <p className="font-serif text-base text-foreground/80">Fragments</p>
         <p className="mt-1">This wall belongs to @{profile.username}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -737,6 +818,36 @@ function Wall() {
         </DialogContent>
       </Dialog>
       </div>
+
+      {/* Sticky leave-a-fragment pill: phones only, visitors
+          only, theme primary colours so it belongs on every
+          wall. It sits clear of the Study Panel side rail by
+          shifting its centre right on that theme, respects the
+          safe area, and hides near the form and footer (the
+          observer above), so it never covers their actions. */}
+      {profile.wall_open && !isOwner && (
+        <button
+          type="button"
+          onClick={scrollToForm}
+          aria-hidden={!showPill}
+          tabIndex={showPill ? 0 : -1}
+          className={`fixed z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-lg transition-all duration-300 motion-reduce:transition-none sm:hidden ${
+            showPill
+              ? "translate-y-0 opacity-100"
+              : "pointer-events-none translate-y-3 opacity-0"
+          }`}
+          style={{
+            bottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
+            left:
+              wallThemeName === "study-panel"
+                ? "calc(50% + 29px)"
+                : "50%",
+          }}
+        >
+          <PenLine className="h-4 w-4" aria-hidden />
+          Leave a fragment
+        </button>
+      )}
     </div>
   );
 }

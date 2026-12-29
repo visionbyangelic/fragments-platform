@@ -2899,3 +2899,37 @@
   color: var(--muted-foreground);
 }
 
+
+/* The send moment ring: a fragment that was just sent wears a
+   brief outline in the wall's own primary colour, so the sender
+   sees theirs land without any theme needing to know about it.
+   Outline, not shadow or background: the card's own finish,
+   corners and compact shape stay exactly as the theme made
+   them. The wall removes the class after a few seconds. */
+.fragment-just-sent {
+  outline: 3px solid color-mix(in oklch, var(--primary) 80%, transparent);
+  outline-offset: 3px;
+  animation: fragment-just-sent 2.4s ease-out both;
+}
+@keyframes fragment-just-sent {
+  0% {
+    outline-color: color-mix(in oklch, var(--primary) 95%, transparent);
+    outline-offset: 2px;
+  }
+  60% {
+    outline-color: color-mix(in oklch, var(--primary) 65%, transparent);
+    outline-offset: 5px;
+  }
+  100% {
+    outline-color: transparent;
+    outline-offset: 9px;
+  }
+}
+/* Reduced motion: no pulse, a still ring for the same few
+   seconds, and the scroll to it is instant (the wall checks
+   the same preference before scrolling). */
+@media (prefers-reduced-motion: reduce) {
+  .fragment-just-sent {
+    animation: none;
+  }
+}

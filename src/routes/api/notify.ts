@@ -173,7 +173,7 @@ export const Route = createFileRoute("/api/notify")({
         if (notifyKind === "fragment") {
           const { data: row, error } = await admin
             .from("entries")
-            .select("id, profile_id, name, message, reveal_date, created_at")
+            .select("id, profile_id, name, message, is_private, reveal_date, created_at")
             .eq("id", id)
             .maybeSingle();
           if (error || !row) return json({ error: "Not found" }, 404);
@@ -185,9 +185,17 @@ export const Route = createFileRoute("/api/notify")({
           const sealed =
             typeof row.reveal_date === "string" &&
             new Date(row.reveal_date).getTime() > Date.now();
+          const onlyForOwner = row.is_private === true;
           if (sealed) {
             subject = "Someone left you a sealed fragment on Fragments";
-            line = `<strong>${escapeHtml(senderName)}</strong> left a sealed fragment on your wall. It opens on ${escapeHtml(longDate(row.reveal_date as string))}, not even you can read it before then.`;
+            line = `<strong>${escapeHtml(senderName)}</strong> left a sealed fragment${onlyForOwner ? " only for you" : " on your wall"}. It opens on ${escapeHtml(longDate(row.reveal_date as string))}, not even you can read it before then.${onlyForOwner ? " Even after that day it stays private, never on your public wall." : ""}`;
+          } else if (onlyForOwner) {
+            // Private means the owner is the only reader, so the
+            // email may quote it to them, and says plainly that
+            // it is not on the public wall.
+            subject = "Someone left you a private fragment on Fragments";
+            line = `<strong>${escapeHtml(senderName)}</strong> left this only for you. It never shows on your public wall:`;
+            quote = row.message as string;
           } else {
             subject = "Someone left a fragment on your wall";
             line = `<strong>${escapeHtml(senderName)}</strong> left this on your wall:`;

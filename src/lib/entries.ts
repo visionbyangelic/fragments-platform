@@ -129,6 +129,12 @@ export async function submitEntry(input: {
   message: string;
   color: string;
   reveal_date?: string | null;
+  /** Only for the wall's owner: the row is marked private, so
+      every visitor read path (fetch_wall_entries, entries_public,
+      sealed_entries, the entry id policy, all since migration
+      009) leaves it out entirely. The owner reads it in their
+      gate. It never appears on the public wall. */
+  is_private?: boolean;
   /** The wall is approve-first: the fragment lands hidden in the
       owner's queue instead of going straight onto the wall. */
   approve_mode?: boolean;
@@ -154,7 +160,12 @@ export async function submitEntry(input: {
       name: input.name,
       message: input.message,
       color: input.color,
-      is_private: false,
+      is_private: input.is_private ?? false,
+      // A private fragment still arrives "visible" in the owner's
+      // sense (not hidden, not waiting), it is the private mark
+      // that keeps it off the public wall. On an approve-first
+      // wall it waits hidden like any other fragment, and
+      // approving it keeps it private.
       is_visible: !input.approve_mode,
       // Only named when approve-first is on, which can only be
       // true once migration 010 has added the column. Naming it
@@ -192,6 +203,18 @@ export async function dismissPendingEntry(id: string): Promise<void> {
   const { error } = await sb
     .from("entries")
     .update({ pending_approval: false })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+// Put a fragment back into the approve-first queue exactly as it
+// was. Undoing a delete uses this when the fragment was waiting:
+// the soft-hide that starts a delete clears the waiting mark, so
+// restoring visibility alone would lose its place in the queue.
+export async function restorePendingEntry(id: string): Promise<void> {
+  const { error } = await sb
+    .from("entries")
+    .update({ is_visible: false, pending_approval: true })
     .eq("id", id);
   if (error) throw error;
 }

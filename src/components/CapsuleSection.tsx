@@ -13,6 +13,7 @@ import {
 } from "@/lib/capsules";
 import { getVisitorId } from "@/lib/visitor";
 import { notifyWallOwner } from "@/lib/notify";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 // Time capsules on a wall. While one is sealed, visitors see a
 // locked card and a small form to add their own message to it —
@@ -23,17 +24,26 @@ export function CapsuleSection({
   profileId,
   wallOpen,
   myUsername,
+  isOwner = false,
+  onDeleted,
 }: {
   capsules: Capsule[];
   profileId: string;
   wallOpen: boolean;
   myUsername: string | null;
+  /** The wall's owner, who may delete a capsule they made by
+      mistake. Visitors never see the button, and the database
+      only lets the owner delete either way. */
+  isOwner?: boolean;
+  onDeleted?: () => void;
 }) {
   const [contributions, setContributions] = useState<Record<string, CapsuleContribution[]>>({});
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [openForm, setOpenForm] = useState<string | null>(null);
+  const [capsuleToDelete, setCapsuleToDelete] = useState<Capsule | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -79,6 +89,24 @@ export function CapsuleSection({
     }
   }
 
+  // A capsule has no hidden state to sit in, so there is no
+  // undo to offer: the confirm dialog says so plainly, and the
+  // delete takes the contributions sealed inside with it.
+  async function removeCapsule() {
+    if (!capsuleToDelete) return;
+    setDeleting(true);
+    try {
+      await deleteCapsule(capsuleToDelete.id);
+      toast.success("Capsule deleted");
+      setCapsuleToDelete(null);
+      onDeleted?.();
+    } catch {
+      toast.error("Could not delete that capsule. Nothing was changed.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="mb-20">
       <h2 className="mb-6 text-center font-serif text-3xl text-gradient">Time capsules</h2>
@@ -106,14 +134,26 @@ export function CapsuleSection({
                       : `Opened ${opens.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`}
                   </p>
                 </div>
-                {sealed && wallOpen && (
-                  <button
-                    onClick={() => setOpenForm(openForm === capsule.id ? null : capsule.id)}
-                    className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                  >
-                    Contribute
-                  </button>
-                )}
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  {sealed && wallOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setOpenForm(openForm === capsule.id ? null : capsule.id)}
+                      className="min-h-11 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      Contribute
+                    </button>
+                  )}
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => setCapsuleToDelete(capsule)}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium text-destructive backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete capsule
+                    </button>
+                  )}
+                </div>
               </div>
 
               {sealed && openForm === capsule.id && (
@@ -173,6 +213,22 @@ export function CapsuleSection({
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={!!capsuleToDelete}
+        onOpenChange={(open) => {
+          if (!open) setCapsuleToDelete(null);
+        }}
+        title="Delete this capsule?"
+        description={
+          capsuleToDelete
+            ? `"${capsuleToDelete.title}" and everything sealed inside it will be deleted for good. A capsule has no undo, so this cannot be brought back.`
+            : ""
+        }
+        confirmLabel="Delete capsule"
+        busy={deleting}
+        onConfirm={() => void removeCapsule()}
+      />
     </div>
   );
 }

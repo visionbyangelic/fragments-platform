@@ -22,6 +22,8 @@ import {
   shareAnswerCard,
 } from "@/lib/share-card";
 import { CUSTOM_THEME_NAME, THEMES, themeLabel } from "@/lib/themes";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { undoableDelete } from "@/lib/undoable-delete";
 import type { CustomTheme } from "@/lib/custom-theme";
 
 interface Props {
@@ -232,10 +234,20 @@ function getLetterColor(index: number): string {
   return LETTER_COLORS[index % LETTER_COLORS.length];
 }
 
-function QuestionAdminControls({ question }: { question: Question }) {
+function QuestionAdminControls({
+  question,
+  onGone,
+  onBack,
+}: {
+  question: Question;
+  /** Hide the whole card while the undo toast runs. */
+  onGone: () => void;
+  onBack: () => void;
+}) {
   const queryClient = useQueryClient();
   const [answer, setAnswer] = useState(question.answer ?? "");
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   function refreshQuestions() {
     queryClient.invalidateQueries({ queryKey: ["questions"] });
@@ -274,17 +286,27 @@ function QuestionAdminControls({ question }: { question: Question }) {
     }
   }
 
+  // Confirmed first, then undoable: the question unpublishes
+  // straight away and the card leaves the screen, and only when
+  // the undo toast closes is the row deleted for good. Undo
+  // restores its published state exactly.
   async function removeQuestion() {
     setBusy(true);
-    try {
-      await deleteQuestion(question.id);
-      toast.success("Question deleted");
-      refreshQuestions();
-    } catch {
-      toast.error("Could not delete question");
-    } finally {
-      setBusy(false);
-    }
+    const wasPublished = question.is_published;
+    onGone();
+    const started = await undoableDelete({
+      label: "Question deleted",
+      hide: () => setQuestionPublished(question.id, false),
+      restore: async () => {
+        await setQuestionPublished(question.id, wasPublished);
+        onBack();
+      },
+      remove: () => deleteQuestion(question.id),
+      onChanged: refreshQuestions,
+    });
+    setBusy(false);
+    setConfirmDelete(false);
+    if (!started) onBack();
   }
 
   return (
@@ -298,7 +320,7 @@ function QuestionAdminControls({ question }: { question: Question }) {
         className="resize-none bg-card/60"
       />
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={saveAnswer} className="rounded-full">
+        <Button type="button" size="sm" disabled={busy} onClick={saveAnswer} className="min-h-11 rounded-full px-5">
           <Send className="mr-2 h-3.5 w-3.5" aria-hidden /> Save answer
         </Button>
         <Button
@@ -307,7 +329,7 @@ function QuestionAdminControls({ question }: { question: Question }) {
           variant="secondary"
           disabled={busy}
           onClick={togglePublish}
-          className="rounded-full"
+          className="min-h-11 rounded-full px-5"
         >
           <CheckCircle2 className="mr-2 h-3.5 w-3.5" aria-hidden />
           {question.is_published ? "Unpublish" : "Publish"}
@@ -317,20 +339,38 @@ function QuestionAdminControls({ question }: { question: Question }) {
           size="sm"
           variant="destructive"
           disabled={busy}
-          onClick={removeQuestion}
-          className="rounded-full"
+          onClick={() => setConfirmDelete(true)}
+          className="min-h-11 rounded-full px-5"
         >
           <Trash2 className="mr-2 h-3.5 w-3.5" aria-hidden /> Delete
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Delete this question?"
+        description={
+          question.answer
+            ? "The question and your answer disappear straight away, and you get a few seconds to undo. After that both are deleted for good."
+            : "It disappears straight away, and you get a few seconds to undo. After that it is deleted for good and cannot be brought back."
+        }
+        confirmLabel="Delete question"
+        busy={busy}
+        onConfirm={() => void removeQuestion()}
+      />
     </div>
   );
 }
 
 export function QASection({ questions, isOwner, ownerName, editMode, wallUsername, wallTheme, customTheme }: Props) {
-  const visibleQuestions = isOwner
+  // Cards being deleted, hidden from the screen while their undo
+  // toast runs. The row itself is only unpublished until then.
+  const [goneIds, setGoneIds] = useState<ReadonlySet<string>>(new Set());
+  const visibleQuestions = (isOwner
     ? questions
-    : questions.filter((q) => q.is_published && q.answer);
+    : questions.filter((q) => q.is_published && q.answer)
+  ).filter((q) => !goneIds.has(q.id));
   const unansweredCount = questions.filter((q) => !q.answer).length;
 
   return (
@@ -402,7 +442,21 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
                     />
                   )}
 
-                  {isOwner && editMode && <QuestionAdminControls question={q} />}
+                  {isOwner && editMode && (
+                    <QuestionAdminControls
+                      question={q}
+                      onGone={() =>
+                        setGoneIds((prev) => new Set(prev).add(q.id))
+                      }
+                      onBack={() =>
+                        setGoneIds((prev) => {
+                          const next = new Set(prev);
+                          next.delete(q.id);
+                          return next;
+                        })
+                      }
+                    />
+                  )}
                 </div>
               </article>
             ))

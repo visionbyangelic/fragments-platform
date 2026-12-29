@@ -6,7 +6,10 @@ import {
   setEntryVisibility,
   setEntryFavorite,
   deleteEntry,
+  restorePendingEntry,
 } from "@/lib/entries";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { undoableDelete } from "@/lib/undoable-delete";
 import { Eye, EyeOff, Trash2, Lock, Star, Pin, Reply, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +66,10 @@ interface Props {
   wallTheme?: string;
   /** The wall's own colours when its theme is Custom. */
   customTheme?: CustomTheme | null;
+  /** Just sent by the person looking at the wall: ring it
+      briefly so their eye lands on it. Theme-neutral outline,
+      defined once in styles.css, gone again in seconds. */
+  highlighted?: boolean;
 }
 
 function ReactionRow({
@@ -331,9 +338,15 @@ export function FragmentCard({
   wallUsername,
   wallTheme,
   customTheme,
+  highlighted = false,
 }: Props) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  // Gone from the screen while the undo toast runs. The row is
+  // only hidden in the database until that toast closes.
+  const [gone, setGone] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState(reply ?? "");
   const [replySaving, setReplySaving] = useState(false);
@@ -345,8 +358,7 @@ export function FragmentCard({
   const hidden = !entry.is_visible;
   const displayName = entry.name?.trim() ? entry.name : "Anonymous";
 
-  async function toggleVisibility(e: React.MouseEvent) {
-    e.stopPropagation();
+  async function toggleVisibility() {
     try {
       await setEntryVisibility(entry.id, !entry.is_visible);
       toast.success(entry.is_visible ? "Fragment hidden" : "Fragment shown");
@@ -356,8 +368,7 @@ export function FragmentCard({
     }
   }
 
-  async function toggleFavorite(e: React.MouseEvent) {
-    e.stopPropagation();
+  async function toggleFavorite() {
     try {
       await setEntryFavorite(entry.id, !entry.is_favorite);
       toast.success(entry.is_favorite ? "Removed from favourites" : "Kept as a favourite");
@@ -367,15 +378,29 @@ export function FragmentCard({
     }
   }
 
-  async function remove(e: React.MouseEvent) {
-    e.stopPropagation();
-    try {
-      await deleteEntry(entry.id);
-      toast.success("Fragment removed");
-      refreshEntries();
-    } catch {
-      toast.error("Could not remove fragment");
-    }
+  // Delete is confirmed first, then undoable for a few seconds:
+  // the fragment hides straight away, and only when the undo
+  // toast closes is the row deleted for good. Undo restores the
+  // exact state, waiting-for-approval included.
+  async function remove() {
+    setDeleting(true);
+    const wasVisible = entry.is_visible;
+    const wasPending = !!entry.pending_approval && !entry.is_visible;
+    setGone(true);
+    const started = await undoableDelete({
+      label: "Fragment deleted",
+      hide: () => setEntryVisibility(entry.id, false),
+      restore: async () => {
+        if (wasPending) await restorePendingEntry(entry.id);
+        else await setEntryVisibility(entry.id, wasVisible);
+        setGone(false);
+      },
+      remove: () => deleteEntry(entry.id),
+      onChanged: refreshEntries,
+    });
+    setDeleting(false);
+    setConfirmDelete(false);
+    if (!started) setGone(false);
   }
 
   async function submitReply() {
@@ -406,19 +431,29 @@ export function FragmentCard({
     }
   }
 
+  if (gone) return null;
+
   return (
     <>
       <div
-        className="mb-5 break-inside-avoid animate-float-up"
+        data-fragment-id={entry.id}
+        className="mb-5 break-inside-avoid animate-float-up scroll-mt-24"
         style={{ animationDelay: `${Math.min(index * 60, 600)}ms` }}
       >
         <div
           style={colorStyle(entry.color)}
-          className={`frag-card group relative w-full rounded-[var(--card-radius)] p-6 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""}`}
+          className={`frag-card group relative w-full rounded-[var(--card-radius)] p-6 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
         >
           <button onClick={() => setOpen(true)} className="block w-full text-left">
-            {entry.is_private && (
-              <Lock className="mb-2 h-4 w-4 opacity-60" aria-hidden />
+            {entry.is_private && isOwner && (
+              <span className="mb-2 mr-2 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
+                <Lock className="h-3 w-3" aria-hidden /> Only for you · private
+              </span>
+            )}
+            {entry.pending_approval && !entry.is_visible && isOwner && (
+              <span className="mb-2 mr-2 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
+                Waiting for your approval
+              </span>
             )}
             {entry.is_favorite && (
               <Star className="mb-2 h-4 w-4 fill-current opacity-70" aria-hidden />
@@ -472,61 +507,52 @@ export function FragmentCard({
             />
           )}
 
+          {/* Owner moderation: real buttons, keyboard
+              activatable, 44px tap targets. A private fragment
+              gets no Hide/Show (it is never on the public wall
+              either way), no Feature and no public Reply. */}
           {isOwner && editMode && (
             <div className="mt-4 flex flex-wrap gap-2 border-t border-black/5 pt-3">
-              <span
-                onClick={toggleVisibility}
-                role="button"
-                tabIndex={0}
-                className="inline-flex items-center gap-1 rounded-full bg-background/55 px-3 py-1 text-xs font-medium backdrop-blur transition hover:bg-background/75"
-              >
-                {entry.is_visible ? (
-                  <>
-                    <EyeOff className="h-3 w-3" /> Hide
-                  </>
-                ) : (
-                  <>
-                    <Eye className="h-3 w-3" /> Show
-                  </>
-                )}
-              </span>
-              <span
-                onClick={toggleFavorite}
-                role="button"
-                tabIndex={0}
-                className="inline-flex items-center gap-1 rounded-full bg-background/55 px-3 py-1 text-xs font-medium backdrop-blur transition hover:bg-background/75"
-              >
-                <Star className="h-3 w-3" /> {entry.is_favorite ? "Unkeep" : "Keep"}
-              </span>
-              {onFeature && (
-                <span
-                  onClick={onFeature}
-                  role="button"
-                  tabIndex={0}
-                  className="inline-flex items-center gap-1 rounded-full bg-background/55 px-3 py-1 text-xs font-medium backdrop-blur transition hover:bg-background/75"
-                >
-                  <Pin className="h-3 w-3" /> {featured ? "Unfeature" : "Feature"}
-                </span>
+              {!entry.is_private && (
+                <button type="button" onClick={toggleVisibility} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  {entry.is_visible ? (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden /> Hide
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3.5 w-3.5" aria-hidden /> Show
+                    </>
+                  )}
+                </button>
               )}
-              <span
-                onClick={() => {
-                  setReplyText(reply ?? "");
-                  setReplyOpen(!replyOpen);
-                }}
-                role="button"
-                tabIndex={0}
-                className="inline-flex items-center gap-1 rounded-full bg-background/55 px-3 py-1 text-xs font-medium backdrop-blur transition hover:bg-background/75"
+              <button type="button" onClick={toggleFavorite} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <Star className="h-3.5 w-3.5" aria-hidden /> {entry.is_favorite ? "Unkeep" : "Keep"}
+              </button>
+              {onFeature && !entry.is_private && (
+                <button type="button" onClick={onFeature} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <Pin className="h-3.5 w-3.5" aria-hidden /> {featured ? "Unfeature" : "Feature"}
+                </button>
+              )}
+              {!entry.is_private && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReplyText(reply ?? "");
+                    setReplyOpen(!replyOpen);
+                  }}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <Reply className="h-3.5 w-3.5" aria-hidden /> {reply ? "Edit reply" : "Reply"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-destructive"
               >
-                <Reply className="h-3 w-3" /> {reply ? "Edit reply" : "Reply"}
-              </span>
-              <span
-                onClick={remove}
-                role="button"
-                tabIndex={0}
-                className="inline-flex items-center gap-1 rounded-full bg-background/55 px-3 py-1 text-xs font-medium text-destructive backdrop-blur transition hover:bg-background/75"
-              >
-                <Trash2 className="h-3 w-3" /> Delete
-              </span>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
+              </button>
               {collections && collections.length > 0 && onCollectionToggle && (
                 <select
                   aria-label="File into a collection"
@@ -535,7 +561,7 @@ export function FragmentCard({
                     if (e.target.value)
                       onCollectionToggle(e.target.value, (inCollections ?? []).includes(e.target.value));
                   }}
-                  className="rounded-full bg-background/55 px-3 py-1 text-xs font-medium backdrop-blur transition hover:bg-background/75"
+                  className="min-h-11 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <option value="">File into a collection…</option>
                   {collections.map((c) => (
@@ -562,7 +588,7 @@ export function FragmentCard({
                 <button
                   onClick={submitReply}
                   disabled={replySaving || !replyText.trim()}
-                  className="rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                  className="min-h-11 rounded-full bg-primary px-5 text-xs font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
                 >
                   {replySaving ? "Saving…" : "Post reply"}
                 </button>
@@ -570,7 +596,7 @@ export function FragmentCard({
                   <button
                     onClick={removeReply}
                     disabled={replySaving}
-                    className="rounded-full bg-background/55 px-4 py-1.5 text-xs font-medium text-destructive backdrop-blur transition hover:bg-background/75"
+                    className="min-h-11 rounded-full bg-background/55 px-5 text-xs font-medium text-destructive backdrop-blur transition hover:bg-background/75"
                   >
                     Remove reply
                   </button>
@@ -612,6 +638,11 @@ export function FragmentCard({
                 Signed in as @{entry.sender_username}
               </p>
             )}
+            {isOwner && entry.is_private && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/5 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
+                <Lock className="h-3 w-3" aria-hidden /> Only for you · private, never on your public wall
+              </p>
+            )}
             {reply && (
               <p className="mt-4 border-t border-black/10 pt-4 text-base leading-relaxed">
                 <span className="font-medium">{ownerName ?? "The wall's owner"} replied: </span>
@@ -639,6 +670,16 @@ export function FragmentCard({
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Delete this fragment?"
+        description={`From ${displayName}. It disappears straight away, and you get a few seconds to undo. After that it is deleted for good and cannot be brought back.`}
+        confirmLabel="Delete fragment"
+        busy={deleting}
+        onConfirm={() => void remove()}
+      />
     </>
   );
 }
