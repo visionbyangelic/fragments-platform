@@ -188,11 +188,13 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
   const visibleThemes = THEMES.filter((t) => !t.retired || t.name === savedTheme);
   const visibleLegacy = LEGACY_THEMES.filter((t) => !t.retired || t.name === savedTheme);
 
-  // Trying a preset: the wall wears it at once, pure — no old
-  // tweaks on top — including its own decorations, so what you see
-  // is the preset itself. Picking Custom goes back to the saved
-  // custom look, tweaks included. A wallpaper picture is lifted
-  // while trying, so the preset's own background shows.
+  // Trying a preset: the wall wears it at once, with the owner's
+  // saved tweaks on top, exactly as saving will keep it. The
+  // gate editor behaves the same way, so the two doors agree
+  // and neither one silently deletes a look. Picking Custom
+  // goes back to the saved custom look, tweaks included. A
+  // wallpaper picture is lifted while trying, so the preset's
+  // own background shows.
   function preview(theme: ThemeName) {
     setPicked(theme);
     clearWallpaperImage();
@@ -200,8 +202,10 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
       setTheme(CUSTOM_THEME_NAME, savedCustom, savedOverrides);
       onPreviewDecorations(savedOverrides?.decorations ?? []);
     } else {
-      setTheme(theme, undefined, null);
-      onPreviewDecorations(themeDef(theme)?.decorations ?? []);
+      setTheme(theme, undefined, savedOverrides);
+      onPreviewDecorations(
+        savedOverrides?.decorations ?? themeDef(theme)?.decorations ?? [],
+      );
     }
   }
 
@@ -237,8 +241,14 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
     try {
       await updateProfile(profile.id, {
         theme: picked,
-        custom_theme: picked === CUSTOM_THEME_NAME ? savedCustom : null,
-        theme_overrides: picked === CUSTOM_THEME_NAME ? savedOverrides : null,
+        // Saving a preset never deletes the saved Custom
+        // palette or the editor tweaks. Both wait, untouched,
+        // for whenever they are picked again.
+        custom_theme:
+          picked === CUSTOM_THEME_NAME
+            ? savedCustom
+            : parseCustomTheme(profile.custom_theme),
+        theme_overrides: savedOverrides,
       });
       // The wallpaper picture is a separate setting and stays saved.
       // It paints back over most themes, but a full-look theme
@@ -276,6 +286,9 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
             <DrawerDescription>
               Tap a theme and your whole wall changes right away. Save to
               keep it, or close to go back to your saved look.
+              {savedOverrides
+                ? " Your saved tweaks come with you, and your Custom colours stay saved either way."
+                : ""}
             </DrawerDescription>
           </DrawerHeader>
 

@@ -24,6 +24,10 @@ export type Profile = {
   wallpaper_url: string | null;
   wallpaper_text_color: string | null;
   wall_open: boolean;
+  /** Approve-first: new fragments wait hidden until the owner
+      approves them. False when the column is not there yet
+      (migration 010 not applied), so the wall behaves as before. */
+  approve_mode: boolean;
   email_notifications: boolean;
   custom_prompt: string | null;
   bio: string | null;
@@ -115,10 +119,17 @@ export function normalizeUsername(raw: string): string {
 const PUBLIC_PROFILE_COLUMNS =
   "id, username, display_name, theme, wall_open, suspended, created_at, custom_prompt, custom_theme, theme_overrides, bio, social_links, sections, qotd, featured_entry_id, wallpaper_url, wallpaper_text_color";
 
+// approve_mode arrives with migration 010. Until it is applied,
+// naming the column fails the whole select, so the public fetch
+// tries with it and quietly retries without it: approve-first
+// simply reads as off, exactly how walls behaved before.
+const PUBLIC_PROFILE_COLUMNS_WITH_APPROVE = `${PUBLIC_PROFILE_COLUMNS}, approve_mode`;
+
 function asProfile(row: Record<string, unknown> | null): Profile | null {
   if (!row) return null;
   return {
     email_notifications: true,
+    approve_mode: false,
     is_platform_admin: false,
     auth_user_id: null,
     ...row,
@@ -126,6 +137,17 @@ function asProfile(row: Record<string, unknown> | null): Profile | null {
 }
 
 export async function fetchProfileByUsername(username: string): Promise<Profile | null> {
+  const withApprove = await sb
+    .from("profiles")
+    .select(PUBLIC_PROFILE_COLUMNS_WITH_APPROVE)
+    .eq("username", normalizeUsername(username))
+    .maybeSingle();
+  if (!withApprove.error) {
+    return asProfile(withApprove.data as Record<string, unknown> | null);
+  }
+  // Migration 010 not applied yet (or a real failure the retry
+  // will surface honestly): read the columns that have always
+  // existed and let approve_mode default to off.
   const { data, error } = await sb
     .from("profiles")
     .select(PUBLIC_PROFILE_COLUMNS)
@@ -191,7 +213,7 @@ export async function updateProfile(
   patch: Partial<
     Pick<
       Profile,
-      "display_name" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "wall_open" | "email_notifications" | "custom_prompt" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id"
+      "display_name" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "wall_open" | "approve_mode" | "email_notifications" | "custom_prompt" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id"
     >
   >, // custom_prompt is the owner's ask line, shown to every visitor.
 ): Promise<void> {

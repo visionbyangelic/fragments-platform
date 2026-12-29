@@ -100,6 +100,15 @@ export function themeOwnsWallpaper(theme: string | null | undefined): boolean {
   return !!theme && FULL_LOOK_THEMES.has(theme);
 }
 
+/** The same ten themes, asked about differently: their finish
+    CSS paints colours, type and card shape itself, so the
+    customise editor's colour, font and card-style controls
+    would change nothing on the wall. The editor hides those
+    controls for these themes instead of pretending. */
+export function isFullLookTheme(theme: string | null | undefined): boolean {
+  return themeOwnsWallpaper(theme);
+}
+
 /** Paints the owner's picture unless the theme brings its own
     wallpaper, in which case the theme's background stands. */
 export function applyWallpaperForTheme(

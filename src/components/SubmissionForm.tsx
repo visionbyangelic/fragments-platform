@@ -16,9 +16,12 @@ interface Props {
   ownerName: string;
   /** When the wall's question box is switched off, visitors only leave fragments. */
   qaEnabled?: boolean;
+  /** The owner reads fragments before they appear: a new one
+      waits hidden in their queue instead of landing on the wall. */
+  approveMode?: boolean;
 }
 
-export function SubmissionForm({ profileId, ownerName, qaEnabled = true }: Props) {
+export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approveMode = false }: Props) {
   const { profile: myProfile } = useSession();
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -75,13 +78,20 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true }: Props
           message: clean,
           color,
           reveal_date: sealed ? new Date(`${sealDate}T00:00:00`).toISOString() : null,
+          approve_mode: approveMode,
           sender_username: recordedSender,
           sender_hidden: anonymous,
           sender_visitor_id: getVisitorId(),
         });
         notifyWallOwner("fragment", entryId);
         toast.success(
-          sealed ? "Your fragment is sealed until its day comes 🔒" : "Your fragment has been added 🤍",
+          sealed && approveMode
+            ? `Sealed, and waiting for ${ownerName} to approve it before its day comes 🔒`
+            : sealed
+              ? "Your fragment is sealed until its day comes 🔒"
+              : approveMode
+                ? `Sent 🤍 It will appear once ${ownerName} approves it`
+                : "Your fragment has been added 🤍",
         );
       }
       setName("");
@@ -118,6 +128,12 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true }: Props
               Leave anonymously
             </Label>
           </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Anonymous hides your name from {ownerName} and from
+            everyone who visits this wall. Fragments still records
+            your account or browser privately, for safety, so abuse
+            can be traced. Visitors never see that record.
+          </p>
           <div className="flex items-center gap-3 pt-1">
           {qaEnabled && (
             <Switch id="as-question" checked={asQuestion} onCheckedChange={setAsQuestion} />
@@ -205,6 +221,14 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true }: Props
           maxLength={maxLength}
         />
       </div>
+
+      {approveMode && !asQuestion && (
+        <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
+          {ownerName} reads fragments before they appear here, so
+          yours will wait for their okay first. Nothing shows on
+          the wall until they approve it.
+        </p>
+      )}
 
       <div className="mt-6 flex justify-end">
         <Button type="submit" size="lg" disabled={submitting} className="w-full rounded-full px-8 sm:w-auto">

@@ -6,7 +6,7 @@ import { CUSTOM_THEME_NAME, isThemeName, themeDef, type ThemeName } from "@/lib/
 import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
 import { updateProfile, type Profile } from "@/lib/platform";
-import { deleteWallpaperByUrl, uploadWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
+import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ThemeEditor } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
@@ -67,7 +67,11 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       const url = await uploadWallpaper(file, profile.auth_user_id);
       await updateProfile(profile.id, { wallpaper_url: url });
       if (previous) await deleteWallpaperByUrl(previous);
-      toast.success("Wallpaper set — open your wall to see it");
+      toast.success(
+        themeOwnsWallpaper(draftTheme)
+          ? "Wallpaper saved. It shows on themes without their own background"
+          : "Wallpaper set — open your wall to see it",
+      );
       refreshProfile(session);
       onSaved?.();
     } catch (e) {
@@ -159,7 +163,10 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     try {
       await updateProfile(profile.id, {
         theme: draftTheme,
-        custom_theme: draftTheme === CUSTOM_THEME_NAME ? draftCustom : null,
+        // The saved Custom palette is never deleted by picking
+        // a preset. It waits, exactly as saved (or as just
+        // edited), for the day Custom is picked again.
+        custom_theme: draftCustom,
         theme_overrides: draftOverrides,
       });
       toast.success("Your wall's new look is saved");
@@ -219,6 +226,15 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         showColors={draftTheme !== CUSTOM_THEME_NAME}
       />
 
+      {draftTheme !== savedTheme && draftOverrides && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Your saved tweaks come with you to this theme, the same
+          way they do from the wall's theme sheet. Nothing is
+          deleted. Use Reset to theme defaults below if you want
+          this theme exactly as it comes.
+        </p>
+      )}
+
       <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
         <p className="text-sm font-medium">Wallpaper</p>
         <p className="text-xs text-muted-foreground">
@@ -226,6 +242,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           the theme's background. Your theme's colours, fonts and
           decorations stay exactly as they are.
         </p>
+        {profile.wallpaper_url && themeOwnsWallpaper(draftTheme) && (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Your picture is saved. {themeDef(draftTheme)?.label ?? "This theme"}{" "}
+            brings its own background, so the picture steps aside
+            while this theme is on and comes back on other themes.
+          </p>
+        )}
         {profile.wallpaper_url ? (
           <img
             src={profile.wallpaper_url}

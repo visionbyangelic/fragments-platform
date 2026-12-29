@@ -395,7 +395,7 @@ function Landing() {
               </em>
             </p>
             <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: theme.pocketMuted }}>
-              You read everything first. Nothing goes public until you choose it.
+              Turn on approve-first and nothing goes public until you choose it.
             </p>
           </div>
           <Link

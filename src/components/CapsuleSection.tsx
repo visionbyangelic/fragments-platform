@@ -131,6 +131,12 @@ export function CapsuleSection({
                     maxLength={3000}
                     className="bg-background/70"
                   />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Leave the name blank to stay anonymous when it
+                    opens. Fragments still records your account or
+                    browser privately, for safety, so abuse can be
+                    traced.
+                  </p>
                   <Button
                     onClick={() => contribute(capsule.id)}
                     disabled={sending || !message.trim()}

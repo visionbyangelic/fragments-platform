@@ -451,6 +451,11 @@ export function QuizCard({
             {players > 0 && ` · ${players} ${players === 1 ? "person has" : "people have"} played`}
             {myBest >= 0 && ` · your best: ${myBest}/${total} · ${myTries} ${myTries === 1 ? "try" : "tries"}`}
           </p>
+          {nameLocked && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              You are signed in, so you will play as {playerName}.
+            </p>
+          )}
           <Button
             onClick={begin}
             disabled={!open}

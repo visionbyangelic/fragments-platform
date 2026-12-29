@@ -8,6 +8,10 @@ export type Entry = {
   color: string;
   shape: string;
   is_visible: boolean;
+  /** Waiting in the owner's approve-first queue: hidden from
+      visitors until approved or kept hidden. Absent before
+      migration 010, which reads as not pending. */
+  pending_approval?: boolean;
   is_private: boolean;
   is_favorite: boolean;
   reveal_date: string | null;
@@ -33,6 +37,10 @@ export type SealedEntry = {
   name: string | null;
   reveal_date: string;
   created_at: string;
+  /** Owner view only: false while a sealed fragment waits in the
+      approve-first queue, so no placeholder shows visitors yet. */
+  is_visible?: boolean;
+  pending_approval?: boolean;
 };
 
 // The generated Database type does not yet include our tables, so we use a
@@ -99,12 +107,31 @@ export async function fetchSealedEntries(profileId: string): Promise<SealedEntry
   return (data ?? []) as SealedEntry[];
 }
 
+// The owner's sealed list, pending ones included. The public
+// sealed_entries view only shows approved placeholders, so a
+// sealed fragment waiting for approval would be invisible to
+// everyone, owner included, without this. The function returns
+// nothing to anyone but the owner (or platform admin) and never
+// returns the message. Before migration 010 it does not exist,
+// so fall back to the public view: approve-first is off then,
+// and every sealed fragment is already a public placeholder.
+export async function fetchOwnerSealedEntries(profileId: string): Promise<SealedEntry[]> {
+  const { data, error } = await sb.rpc("fetch_owner_sealed", {
+    p_profile_id: profileId,
+  });
+  if (!error) return (data ?? []) as SealedEntry[];
+  return fetchSealedEntries(profileId);
+}
+
 export async function submitEntry(input: {
   profile_id: string;
   name: string | null;
   message: string;
   color: string;
   reveal_date?: string | null;
+  /** The wall is approve-first: the fragment lands hidden in the
+      owner's queue instead of going straight onto the wall. */
+  approve_mode?: boolean;
   /** The sender's own wall username. Only the caller ever passes
       their own — the database refuses anyone else's. Recorded even
       when the sender chose anonymous (see sender_hidden). */
@@ -128,7 +155,12 @@ export async function submitEntry(input: {
       message: input.message,
       color: input.color,
       is_private: false,
-      is_visible: true,
+      is_visible: !input.approve_mode,
+      // Only named when approve-first is on, which can only be
+      // true once migration 010 has added the column. Naming it
+      // on every insert would break sending on walls that have
+      // not applied the migration yet.
+      ...(input.approve_mode ? { pending_approval: true } : {}),
       reveal_date: input.reveal_date ?? null,
       sender_username: input.sender_username ?? null,
       sender_hidden: input.sender_hidden ?? false,
@@ -139,7 +171,28 @@ export async function submitEntry(input: {
 }
 
 export async function setEntryVisibility(id: string, is_visible: boolean): Promise<void> {
+  // Showing or hiding settles any approve-first wait either way,
+  // so the fragment leaves the queue. Before migration 010 the
+  // pending column does not exist and that update fails; retry
+  // with visibility alone, which is all older walls ever had.
+  const settled = await sb
+    .from("entries")
+    .update({ is_visible, pending_approval: false })
+    .eq("id", id);
+  if (!settled.error) return;
   const { error } = await sb.from("entries").update({ is_visible }).eq("id", id);
+  if (error) throw error;
+}
+
+// Keep a pending fragment hidden for good: it leaves the queue
+// and stays off the wall, in the owner's inbox like any other
+// hidden fragment. Only reachable once migration 010 is in,
+// because the queue itself only exists then.
+export async function dismissPendingEntry(id: string): Promise<void> {
+  const { error } = await sb
+    .from("entries")
+    .update({ pending_approval: false })
+    .eq("id", id);
   if (error) throw error;
 }
 

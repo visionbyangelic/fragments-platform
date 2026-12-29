@@ -14,9 +14,12 @@ import {
   type Profile,
 } from "@/lib/platform";
 import {
+  dismissPendingEntry,
   fetchEntries,
-  fetchSealedEntries,
+  fetchOwnerSealedEntries,
+  setEntryVisibility,
   subscribeToEntries,
+  type Entry,
   type SealedEntry,
 } from "@/lib/entries";
 import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
@@ -202,21 +205,76 @@ function ClaimWallForm({ userId, onClaimed }: { userId: string; onClaimed: () =>
   );
 }
 
-function SealedRow({ entry }: { entry: SealedEntry }) {
+function SealedRow({
+  entry,
+  onApprove,
+  onKeepHidden,
+}: {
+  entry: SealedEntry;
+  onApprove?: () => void;
+  onKeepHidden?: () => void;
+}) {
   const opens = new Date(entry.reveal_date).toLocaleDateString(undefined, {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
+  const waiting = !!entry.pending_approval && entry.is_visible === false;
   return (
     <div className="glass flex items-center gap-4 rounded-3xl p-5">
       <Lock className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-      <div>
+      <div className="min-w-0 flex-1">
         <p className="font-medium">Sealed until {opens}</p>
         <p className="text-sm text-muted-foreground">
           from {entry.name?.trim() ? entry.name : "Anonymous"}. Even you cannot
-          read it early. It opens itself on the day.
+          read it early.{" "}
+          {waiting
+            ? "It is waiting for your approval, so no sealed note shows on your wall yet."
+            : "It opens itself on the day."}
         </p>
+        {waiting && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" className="rounded-full" onClick={onApprove}>
+              Approve
+            </Button>
+            <Button size="sm" variant="secondary" className="rounded-full" onClick={onKeepHidden}>
+              Keep hidden
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// One fragment waiting in the approve-first queue. Plain and
+// compact on purpose: read it, approve it onto the wall, or
+// keep it hidden in the inbox.
+function PendingRow({
+  entry,
+  onApprove,
+  onKeepHidden,
+}: {
+  entry: Entry;
+  onApprove: () => void;
+  onKeepHidden: () => void;
+}) {
+  return (
+    <div className="glass rounded-3xl p-5">
+      <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{entry.message}</p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        from {entry.name?.trim() ? entry.name : "Anonymous"}
+        {entry.sender_username && !entry.sender_hidden
+          ? ` · signed in as @${entry.sender_username}`
+          : ""}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" className="rounded-full" onClick={onApprove}>
+          Approve
+        </Button>
+        <Button size="sm" variant="secondary" className="rounded-full" onClick={onKeepHidden}>
+          Keep hidden
+        </Button>
       </div>
     </div>
   );
@@ -323,6 +381,7 @@ function GatePage() {
   const [sections, setSections] = useState<WallSections>({});
   const [qotd, setQotd] = useState("");
   const [wallOpen, setWallOpen] = useState(true);
+  const [approveMode, setApproveMode] = useState(false);
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
   const [saving, setSaving] = useState(false);
@@ -354,6 +413,7 @@ function GatePage() {
       setSections(profile.sections ?? {});
       setQotd(profile.qotd ?? "");
       setWallOpen(profile.wall_open);
+      setApproveMode(profile.approve_mode ?? false);
       setEmailNotifications(profile.email_notifications ?? true);
       setCustomPrompt(profile.custom_prompt ?? "");
     }
@@ -402,9 +462,9 @@ function GatePage() {
     queryFn: () => fetchEntries(profileId!),
     enabled: !!profileId,
   });
-  const { data: sealed = [] } = useQuery({
+  const { data: sealed = [], refetch: refetchSealed } = useQuery({
     queryKey: ["sealed", profileId],
-    queryFn: () => fetchSealedEntries(profileId!),
+    queryFn: () => fetchOwnerSealedEntries(profileId!),
     enabled: !!profileId,
   });
   const { data: questions = [], refetch: refetchQuestions } = useQuery({
@@ -590,6 +650,47 @@ function GatePage() {
     }
   }
 
+  // Approve-first saves the moment it is flipped, on its own,
+  // so a wall that has not applied migration 010 yet only fails
+  // this one switch instead of the whole settings save.
+  async function toggleApproveMode(value: boolean) {
+    setApproveMode(value);
+    try {
+      await updateProfile(profile!.id, { approve_mode: value });
+      toast.success(
+        value
+          ? "Approve-first is on. New fragments wait here for your okay"
+          : "Approve-first is off. New fragments go straight onto your wall",
+      );
+      refreshProfile(session);
+    } catch {
+      setApproveMode(!value);
+      toast.error("That switch needs the database update first. Nothing changed");
+    }
+  }
+
+  async function approvePending(entryId: string) {
+    try {
+      await setEntryVisibility(entryId, true);
+      toast.success("Approved. It is on your wall now");
+      refetch();
+      refetchSealed();
+    } catch {
+      toast.error("Could not approve that fragment");
+    }
+  }
+
+  async function keepPendingHidden(entryId: string) {
+    try {
+      await dismissPendingEntry(entryId);
+      toast.success("Kept hidden. It stays in your inbox, off your wall");
+      refetch();
+      refetchSealed();
+    } catch {
+      toast.error("Could not update that fragment");
+    }
+  }
+
   async function closeActivePoll() {
     if (!activePoll) return;
     try {
@@ -699,6 +800,10 @@ function GatePage() {
     .filter((m) => m.date > new Date())
     .sort((a, b) => a.date.getTime() - b.date.getTime())
     .slice(0, 5);
+
+  const pendingEntries = entries.filter((e) => e.pending_approval && !e.is_visible);
+  const pendingSealed = sealed.filter((e) => e.pending_approval && e.is_visible === false);
+  const waitingCount = pendingEntries.length + pendingSealed.length;
 
   const memoryEntries = entries.filter((e) => {
     const q = search.trim().toLowerCase();
@@ -959,7 +1064,12 @@ function GatePage() {
               <div className="glass flex flex-wrap justify-center gap-1 rounded-4xl p-1">
                 {(
                   [
-                    ["fragments", `Fragments (${entries.length + sealed.length})`],
+                    [
+                      "fragments",
+                      waitingCount > 0
+                        ? `Fragments (${entries.length + sealed.length} · ${waitingCount} waiting)`
+                        : `Fragments (${entries.length + sealed.length})`,
+                    ],
                     ["questions", `Questions (${unanswered} waiting)`],
                     ["memory", "Memory Box"],
                   ] as const
@@ -979,10 +1089,35 @@ function GatePage() {
 
             {inboxTab === "fragments" && (
               <>
+                {pendingEntries.length > 0 && (
+                  <div className="mx-auto max-w-3xl space-y-3">
+                    <div>
+                      <h2 className="font-serif text-2xl">Waiting for your approval</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        These are hidden from your wall until you
+                        approve them. Keeping one hidden leaves it
+                        here in your inbox, off the wall.
+                      </p>
+                    </div>
+                    {pendingEntries.map((entry) => (
+                      <PendingRow
+                        key={entry.id}
+                        entry={entry}
+                        onApprove={() => approvePending(entry.id)}
+                        onKeepHidden={() => keepPendingHidden(entry.id)}
+                      />
+                    ))}
+                  </div>
+                )}
                 {sealed.length > 0 && (
                   <div className="mx-auto max-w-3xl space-y-3">
                     {sealed.map((s) => (
-                      <SealedRow key={s.id} entry={s} />
+                      <SealedRow
+                        key={s.id}
+                        entry={s}
+                        onApprove={() => approvePending(s.id)}
+                        onKeepHidden={() => keepPendingHidden(s.id)}
+                      />
                     ))}
                   </div>
                 )}
@@ -992,7 +1127,9 @@ function GatePage() {
                   </p>
                 ) : (
                   <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
-                    {entries.map((entry, i) => (
+                    {entries
+                      .filter((e) => !(e.pending_approval && !e.is_visible))
+                      .map((entry, i) => (
                       <FragmentCard
                         key={entry.id}
                         entry={entry}
@@ -1255,6 +1392,17 @@ function GatePage() {
                 </p>
               </div>
               <Switch id="wall-open" checked={wallOpen} onCheckedChange={setWallOpen} />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label htmlFor="approve-mode">Approve fragments first</Label>
+                <p className="text-xs text-muted-foreground">
+                  New fragments wait hidden in your inbox until you
+                  approve them. Nothing goes on your wall until you
+                  choose it. This switch saves right away.
+                </p>
+              </div>
+              <Switch id="approve-mode" checked={approveMode} onCheckedChange={toggleApproveMode} />
             </div>
             <div className="flex items-center justify-between gap-4">
               <div>

@@ -600,7 +600,7 @@ function Wall() {
                 </p>
               </div>
               {profile.wall_open ? (
-                <SubmissionForm profileId={profile.id} ownerName={ownerName} qaEnabled={qaOn} />
+                <SubmissionForm profileId={profile.id} ownerName={ownerName} qaEnabled={qaOn} approveMode={profile.approve_mode ?? false} />
               ) : (
                 <div className="glass rounded-2xl p-8 text-center text-muted-foreground">
                   This wall is closed to new fragments for now.
