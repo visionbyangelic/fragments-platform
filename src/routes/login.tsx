@@ -140,7 +140,6 @@ function LoginPage() {
       titleAccent="back"
       subtitle="Your fragments missed you."
       tape="your link"
-      chips
     >
       <form onSubmit={handleSubmit}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
@@ -227,12 +226,12 @@ function LoginPage() {
         <button
           type="button"
           onClick={() => setForgot(true)}
-          className="mt-4 block w-full text-center text-sm font-bold text-[#8a7768] hover:text-[var(--auth-accent)]"
+          className="mt-3 block w-full text-center text-sm font-bold text-[#8a7768] hover:text-[var(--auth-accent)]"
         >
           Forgot your password?
         </button>
       )}
-      <p className="mt-3 text-center text-sm font-bold text-[#8a7768]">
+      <p className="mt-2 text-center text-sm font-bold text-[#8a7768]">
         New here?{" "}
         <Link to="/signup" className="font-extrabold text-[var(--auth-accent)] hover:underline">
           Claim your link

@@ -37,7 +37,7 @@ export function CuteAuthShell({
 
   return (
     <div
-      className="min-h-dvh px-5 pb-8 pt-6 transition-colors duration-500 sm:flex sm:items-center sm:justify-center"
+      className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden px-4 pb-3 pt-3 [overscroll-behavior:none] sm:items-center sm:justify-center sm:py-6"
       style={
         {
           ...authFont,
@@ -51,20 +51,20 @@ export function CuteAuthShell({
         } as CSSProperties
       }
     >
-      <div className="mx-auto w-full max-w-[390px]">
-        <p style={authFont} className="text-center text-[19px] font-extrabold">
+      <div className="mx-auto flex min-h-0 w-full max-w-[390px] flex-1 flex-col justify-center sm:max-h-[820px]">
+        <p style={authFont} className="text-center text-[17px] font-extrabold">
           fragments<span style={{ color: theme.accent }}>.</span>
         </p>
 
         {/* Pocket-colour top with the small bubble mascot */}
         <div
-          className="relative mt-3.5 overflow-hidden rounded-[30px] px-6 pb-9 pt-6"
+          className="relative mt-2 flex min-h-[104px] shrink-0 [@media(max-height:720px)]:min-h-[88px] flex-col justify-center overflow-hidden rounded-[24px] px-5 pb-7 pt-4"
           style={{ background: `linear-gradient(${theme.pocket}, ${theme.pocket2})`, color: theme.pocketInk }}
         >
-          <h1 style={authFont} className="max-w-[205px] text-[30px] font-extrabold leading-[1.08] tracking-tight">
+          <h1 style={authFont} className="max-w-[190px] text-[25px] [@media(max-height:720px)]:text-[22px] font-extrabold leading-[1.08] tracking-tight">
             {title} <span style={{ color: theme.accent }}>{titleAccent}</span>
           </h1>
-          <p className="mt-2 max-w-[190px] text-[14px] font-bold leading-snug" style={{ color: theme.pocketMuted }}>
+          <p className="mt-1 max-w-[180px] text-[13px] font-bold leading-snug" style={{ color: theme.pocketMuted }}>
             {subtitle}
           </p>
           <span className="absolute bottom-5 left-6 h-2.5 w-2.5 rounded-full bg-white/40" />
@@ -72,7 +72,7 @@ export function CuteAuthShell({
 
           {/* Speech bubble mascot, original to Fragments, kept small */}
           <div
-            className="absolute right-[26px] top-[34px] h-[62px] w-[72px] rotate-[5deg] rounded-[26px] rounded-bl-[8px] shadow-[0_6px_0_rgba(0,0,0,0.14)]"
+            className="absolute right-[22px] top-1/2 -mt-[34px] h-[50px] w-[58px] rotate-[5deg] rounded-[26px] rounded-bl-[8px] shadow-[0_6px_0_rgba(0,0,0,0.14)]"
             style={{ background: theme.card }}
           >
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center leading-none">
@@ -86,7 +86,7 @@ export function CuteAuthShell({
 
           {/* Envelope tucked at the bubble's corner, plain seal */}
           <div
-            className="absolute bottom-4 right-4 h-[36px] w-[50px] -rotate-[7deg] rounded-[11px] border-[3px] shadow-[0_6px_14px_rgba(0,0,0,0.16)]"
+            className="absolute bottom-3 right-3 h-[28px] w-[40px] -rotate-[7deg] rounded-[11px] border-[3px] shadow-[0_6px_14px_rgba(0,0,0,0.16)]"
             style={{ background: theme.notes[1], borderColor: theme.notes[3] }}
           >
             <span
@@ -106,7 +106,7 @@ export function CuteAuthShell({
 
         {/* Form card in the theme's paper colour */}
         <div
-          className="relative -mt-4 rounded-[30px] px-6 pb-5 pt-6 text-[#2b2135] shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+          className="relative -mt-3 min-h-0 shrink overflow-y-auto rounded-[24px] px-5 pb-4 pt-5 text-[#2b2135] shadow-[0_10px_30px_rgba(0,0,0,0.18)] [overscroll-behavior:contain]"
           style={{ background: theme.card }}
         >
           <span
@@ -118,19 +118,6 @@ export function CuteAuthShell({
           {children}
         </div>
 
-        {chips && (
-          <div className="mt-4 flex justify-center gap-2">
-            {["signed notes", "anonymous too", "polls"].map((label, i) => (
-              <span
-                key={label}
-                className="rounded-full px-3 py-[7px] text-xs font-extrabold text-[#2b2135]"
-                style={{ background: theme.notes[i + 1] }}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
@@ -148,7 +135,7 @@ export function CuteGoogleButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full border-2 bg-white text-base font-extrabold text-[#33261d] shadow-[0_3px_0_rgba(0,0,0,0.06)] transition disabled:opacity-60"
+      className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-full border-2 bg-white text-[15px] font-extrabold text-[#33261d] shadow-[0_3px_0_rgba(0,0,0,0.06)] transition disabled:opacity-60"
       style={{ borderColor: "var(--auth-input)" }}
     >
       <GoogleMark className="h-5 w-5" />
@@ -159,7 +146,7 @@ export function CuteGoogleButton({
 
 export function CuteDivider({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-1 mb-0.5 mt-[15px] flex items-center gap-3 text-xs font-bold text-[#8a7a72]">
+    <div className="mx-1 mb-0 mt-[10px] flex items-center gap-3 text-xs font-bold text-[#8a7a72]">
       <span className="h-px flex-1" style={{ background: "var(--auth-input)" }} />
       {children}
       <span className="h-px flex-1" style={{ background: "var(--auth-input)" }} />
@@ -178,7 +165,7 @@ export function CuteField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mx-1 mb-1.5 mt-3 block text-[13px] font-extrabold">
+      <label htmlFor={id} className="mx-1 mb-1 mt-2 block text-[12.5px] font-extrabold">
         {label}
       </label>
       {children}
@@ -187,7 +174,7 @@ export function CuteField({
 }
 
 export const cuteInputClass =
-  "h-[50px] w-full rounded-[18px] border-2 border-transparent bg-[var(--auth-input)] px-4 text-[15px] font-semibold text-[#33261d] outline-none placeholder:text-[#9a8a7d] focus:border-[var(--auth-accent)]";
+  "h-[44px] w-full rounded-[15px] border-2 border-transparent bg-[var(--auth-input)] px-4 text-[15px] font-semibold text-[#33261d] outline-none placeholder:text-[#9a8a7d] focus:border-[var(--auth-accent)]";
 
 export function CuteSubmit({
   children,
@@ -200,7 +187,7 @@ export function CuteSubmit({
     <button
       type="submit"
       disabled={disabled}
-      className="mt-[19px] h-14 w-full rounded-full text-base font-extrabold shadow-[0_5px_0_rgba(0,0,0,0.18)] transition disabled:opacity-60"
+      className="mt-[14px] h-12 w-full rounded-full text-base font-extrabold shadow-[0_5px_0_rgba(0,0,0,0.18)] transition disabled:opacity-60"
       style={{ background: "var(--auth-accent)", color: "var(--auth-on-accent)" }}
     >
       {children}

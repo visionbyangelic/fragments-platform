@@ -38,7 +38,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true }: Props
   // with every fragment and question. That record stays in the
   // database: visitors' browsers never receive it, and the wall's
   // owner sees the name only when the sender did not hide. The
-  // privacy page says this plainly.
   const recordedSender = myProfile ? myProfile.username : null;
 
   async function handleSubmit(e: React.FormEvent) {

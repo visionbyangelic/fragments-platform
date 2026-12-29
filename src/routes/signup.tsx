@@ -191,7 +191,6 @@ function SignupPage() {
       titleAccent="link"
       subtitle="Notes from your people, all in one place."
       tape="my link"
-      chips
     >
       <form onSubmit={handleSubmit}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
@@ -246,7 +245,7 @@ function SignupPage() {
           {busy ? "Please wait…" : "Create my wall"}
         </CuteSubmit>
       </form>
-      <p className="mt-[15px] text-center text-sm font-bold text-[#8a7768]">
+      <p className="mt-[10px] text-center text-sm font-bold text-[#8a7768]">
         Already have a wall?{" "}
         <Link to="/login" className="font-extrabold text-[var(--auth-accent)] hover:underline">
           Sign in
