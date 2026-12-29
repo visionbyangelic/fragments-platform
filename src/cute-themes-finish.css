@@ -1,0 +1,190 @@
+/* The cute themes finish: Phone Diary and Strawberry Lemonade.
+   Both were picked on 29 Dec 2026 as general themes for anyone's
+   wall, from the cute design references saved that day. The colour
+   variables live in styles.css with every other theme; this file
+   carries the finish that makes each one a full look instead of a
+   colour swap: wallpaper, rounded shapes, fonts, buttons, the send
+   box, fragment cards, polls and sealed notes.
+
+   Imported after simple.css on purpose. The simple finish flattens
+   every theme for the site's own pages (small radius, house fonts,
+   no gradients), and its html[data-theme] rules outrank the theme
+   blocks in styles.css. These two themes were approved as full
+   looks, so their own radius, fonts and wallpaper are restored
+   here, scoped to walls wearing them. Site pages never wear these
+   themes (the boot script forces Moonlight there), so nothing here
+   can leak onto the landing, signup or login. */
+
+/* Phone Diary variables the simple finish would otherwise flatten:
+   big round corners, Baloo headings, Fredoka body, dot wallpaper. */
+html[data-theme="phone-diary"] {
+  --radius: 1.75rem;
+  --card-radius: var(--radius);
+  --font-serif: "Baloo 2", "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Fredoka", "Baloo 2", ui-sans-serif, system-ui, sans-serif;
+  --gradient-sanctuary: linear-gradient(180deg, #ff8fbe, #ffc2da 55%, #ffd7ea);
+  --gradient-aura:
+    radial-gradient(circle, #ff9ec7 2.2px, transparent 2.7px),
+    linear-gradient(180deg, #ffd7ea, #ffe9f3);
+  --glass-bg: rgb(255 255 255 / 0.94);
+  --glass-border: #ffc2da;
+  --shadow-soft: 0 10px 24px -12px rgb(244 63 142 / 0.45);
+  --shadow-glow: 0 0 36px -10px rgb(255 79 151 / 0.55);
+}
+
+/* The dot wallpaper needs its own background rule. The body rule in
+   styles.css sizes the wallpaper overlay and the theme aura as two
+   layers, so a two-layer aura (dots over a wash) gets its sizes
+   shifted by one and the dots stretch into stripes. Setting image
+   and size together here keeps the dots round. An owner's own
+   wallpaper picture still wins: it adds has-wallpaper to the root,
+   and this rule steps aside. */
+html[data-theme="phone-diary"]:not(.has-wallpaper) body {
+  background-image:
+    radial-gradient(circle, #ff9ec7 2.2px, transparent 2.7px),
+    linear-gradient(180deg, #ffd7ea, #ffe9f3);
+  background-size: 26px 26px, auto;
+  background-attachment: fixed;
+}
+
+/* Strawberry Lemonade variables: sunburst wallpaper, poster type,
+   hard pink shadow instead of a soft one. */
+html[data-theme="strawberry-lemonade"] {
+  --radius: 1.625rem;
+  --card-radius: var(--radius);
+  --font-serif: "Archivo Black", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --gradient-sanctuary: linear-gradient(180deg, #e9f7c9, #f4fbd9);
+  --gradient-aura: repeating-conic-gradient(
+    from -90deg at 50% 12%,
+    #cdeea0 0deg 7deg,
+    #eef9d2 7deg 14deg
+  );
+  --glass-bg: #fbfff2;
+  --glass-border: #2c4a12;
+  --shadow-soft: 6px 6px 0 #ff8fb8;
+  --shadow-glow: none;
+}
+
+/* Headings wear the theme font at full weight. The simple finish
+   sets headings to normal weight for the site's paper look; a diary
+   and a poster both need their headings loud. Wall pages only. */
+[data-theme="phone-diary"] .wall-page :is(h1, h2, h3, h4),
+[data-theme="strawberry-lemonade"] .wall-page :is(h1, h2, h3, h4) {
+  font-weight: 700;
+}
+[data-theme="phone-diary"] .wall-page :is(h1, h2) {
+  color: #f43f8e;
+}
+[data-theme="strawberry-lemonade"] .wall-page :is(h1, h2) {
+  color: #2c4a12;
+  letter-spacing: 0.01em;
+}
+
+/* Phone Diary cards: white, pink-edged, soft pink shadow. This
+   covers the profile card, the send box, fragment cards, polls and
+   sealed notes, because they all sit on .glass. */
+[data-theme="phone-diary"] .wall-page .glass {
+  background: rgb(255 255 255 / 0.94);
+  border: 3px solid #ffc2da;
+  box-shadow: 0 8px 0 rgb(255 143 190 / 0.45);
+}
+[data-theme="phone-diary"] .wall-page .frag-card {
+  border: 3px solid #ffc2da;
+  box-shadow: 0 6px 0 rgb(255 143 190 / 0.4);
+}
+
+/* The send box is the diary page: a dashed pink writing area and a
+   hot pink pill button with a press-down shadow. */
+[data-theme="phone-diary"] .wall-page form.glass :is(input, textarea, select) {
+  background: #fff;
+  border: 3px dashed #ffb3d1;
+  border-radius: 18px;
+  color: #8a2b57;
+}
+[data-theme="phone-diary"] .wall-page form.glass button[type="submit"],
+[data-theme="phone-diary"] .wall-page header button[class*="bg-primary"] {
+  border-radius: 999px;
+  box-shadow: 0 4px 0 #c22e6e;
+  font-family: "Baloo 2", "Fredoka", sans-serif;
+  font-weight: 800;
+}
+[data-theme="phone-diary"] .wall-page form.glass button[type="submit"]:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #c22e6e;
+}
+
+/* Poll options as pink pills, so voting feels like tapping a
+   sticker. Results bars already take the primary colour. */
+[data-theme="phone-diary"] .wall-page .frag-card button[class*="border-border"] {
+  background: #ffe3ef;
+  border: 2px solid #ffb3d1;
+  border-radius: 999px;
+  color: #8a2b57;
+  font-weight: 600;
+}
+[data-theme="phone-diary"] .wall-page .frag-card button[class*="border-border"]:hover {
+  background: #ffd0e2;
+}
+
+/* Strawberry Lemonade cards: cream, dark green outline, hard pink
+   offset shadow, like the approved preview. */
+[data-theme="strawberry-lemonade"] .wall-page .glass {
+  background: #fbfff2;
+  border: 3px solid #2c4a12;
+  box-shadow: 6px 6px 0 #ff8fb8;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card {
+  border: 3px solid #2c4a12;
+  box-shadow: 6px 6px 0 #7fc24a;
+}
+
+/* Send box: white writing area with the green outline, dark green
+   pill button with a pink press shadow. */
+[data-theme="strawberry-lemonade"] .wall-page form.glass :is(input, textarea, select) {
+  background: #fff;
+  border: 3px solid #2c4a12;
+  border-radius: 18px;
+  color: #2c4a12;
+}
+[data-theme="strawberry-lemonade"] .wall-page form.glass button[type="submit"],
+[data-theme="strawberry-lemonade"] .wall-page header button[class*="bg-primary"] {
+  background: #2c4a12;
+  color: #e9f7c9;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 #ff5f9e;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+}
+[data-theme="strawberry-lemonade"] .wall-page form.glass button[type="submit"]:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #ff5f9e;
+}
+
+/* Poll options carry the checkerboard from the preview, kept pale
+   so the words stay readable over it. */
+[data-theme="strawberry-lemonade"] .wall-page .frag-card button[class*="border-border"] {
+  background:
+    repeating-conic-gradient(#eef9d2 0% 25%, #fbfff2 0% 50%) 0 0 / 28px 28px;
+  border: 2px solid #2c4a12;
+  border-radius: 999px;
+  color: #2c4a12;
+  font-weight: 700;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card button[class*="border-border"]:hover {
+  background:
+    repeating-conic-gradient(#ffe3ef 0% 25%, #fbfff2 0% 50%) 0 0 / 28px 28px;
+}
+
+/* Decorations drift in the theme's own accent. The simple finish
+   hides decorations on site pages and restores them on walls; these
+   two themes wear theirs a little bigger, like stickers. */
+[data-theme="phone-diary"] .wall-page .wall-decorations .decor {
+  width: 34px !important;
+  height: 34px !important;
+  opacity: 0.5;
+}
+[data-theme="strawberry-lemonade"] .wall-page .wall-decorations .decor {
+  width: 32px !important;
+  height: 32px !important;
+  opacity: 0.45;
+}

@@ -3,6 +3,7 @@
 @import "tw-animate-css";
 @import "./whimsi-finish.css";
 @import "./simple.css";
+@import "./cute-themes-finish.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -368,6 +369,116 @@
 [data-theme="whimsi"] .frag-card {
   border: 2px solid #1f1a1c;
   box-shadow: 3px 4px 0 #1f1a1c;
+}
+
+/* Phone Diary: pink dot wallpaper over a pink wash, white rounded cards, hot pink pills, Baloo headings on a rounded Fredoka body. A general theme, picked from the cute references on 29 Dec 2026; the diary finish lives in cute-themes-finish.css. */
+[data-theme="phone-diary"] {
+  color-scheme: light;
+  --radius: 1.75rem;
+  --card-radius: var(--radius);
+  --font-serif: "Baloo 2", "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Fredoka", "Baloo 2", ui-sans-serif, system-ui, sans-serif;
+  --wall-pattern-size: 26px 26px, auto;
+  --background: #ffd7ea;
+  --foreground: #8a2b57;
+  --card: #ffffff;
+  --card-foreground: #8a2b57;
+  --popover: #ffffff;
+  --popover-foreground: #8a2b57;
+  --primary: #ff4f97;
+  --primary-foreground: #ffffff;
+  --secondary: #ffe3ef;
+  --secondary-foreground: #8a2b57;
+  --muted: #ffe3ef;
+  --muted-foreground: #c25b86;
+  --accent: #ff8fbe;
+  --accent-foreground: #ffffff;
+  --destructive: #d92d20;
+  --destructive-foreground: #ffffff;
+  --border: #ffb3d1;
+  --input: #ffb3d1;
+  --ring: #ff4f97;
+  --sidebar: #ffd7ea;
+  --sidebar-foreground: #8a2b57;
+  --sidebar-primary: #ff4f97;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffe3ef;
+  --sidebar-accent-foreground: #8a2b57;
+  --sidebar-border: #ffb3d1;
+  --sidebar-ring: #ff4f97;
+  --frag-blush: #ffe3ef;
+  --frag-lavender: #f3e8ff;
+  --frag-sky: #dff3ff;
+  --frag-mint: #e2f5d8;
+  --frag-peach: #ffe9d6;
+  --frag-lilac: #ffe0f0;
+  --frag-foreground: #8a2b57;
+  --letter-cream: #fff7e8;
+  --letter-aged: #f7e8d0;
+  --letter-pink: #ffe3ef;
+  --letter-blue: #dff3ff;
+  --letter-foreground: #8a2b57;
+  --gradient-sanctuary: linear-gradient(180deg, #ff8fbe, #ffc2da 55%, #ffd7ea);
+  --gradient-aura: radial-gradient(circle, #ff9ec7 2.2px, transparent 2.7px), linear-gradient(180deg, #ffd7ea, #ffe9f3);
+  --glass-bg: rgb(255 255 255 / 0.94);
+  --glass-border: #ffc2da;
+  --shadow-soft: 0 10px 24px -12px rgb(244 63 142 / 0.45);
+  --shadow-glow: 0 0 36px -10px rgb(255 79 151 / 0.55);
+}
+
+/* Strawberry Lemonade: green sunburst wallpaper, cream cards with a dark green outline and hard pink shadow, Archivo Black poster headings on Space Grotesk. A general theme from the same references; finish rules in cute-themes-finish.css. */
+[data-theme="strawberry-lemonade"] {
+  color-scheme: light;
+  --radius: 1.625rem;
+  --card-radius: var(--radius);
+  --font-serif: "Archivo Black", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --wall-pattern-size: auto;
+  --background: #e9f7c9;
+  --foreground: #2c4a12;
+  --card: #fbfff2;
+  --card-foreground: #2c4a12;
+  --popover: #fbfff2;
+  --popover-foreground: #2c4a12;
+  --primary: #ff5f9e;
+  --primary-foreground: #ffffff;
+  --secondary: #e9f7c9;
+  --secondary-foreground: #2c4a12;
+  --muted: #eef9d2;
+  --muted-foreground: #5d7a3d;
+  --accent: #7fc24a;
+  --accent-foreground: #2c4a12;
+  --destructive: #d92d20;
+  --destructive-foreground: #ffffff;
+  --border: #2c4a12;
+  --input: #2c4a12;
+  --ring: #ff5f9e;
+  --sidebar: #e9f7c9;
+  --sidebar-foreground: #2c4a12;
+  --sidebar-primary: #ff5f9e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #cdeea0;
+  --sidebar-accent-foreground: #2c4a12;
+  --sidebar-border: #2c4a12;
+  --sidebar-ring: #ff5f9e;
+  --frag-blush: #ffe3ef;
+  --frag-lavender: #efe6ff;
+  --frag-sky: #dff3ff;
+  --frag-mint: #e9f7c9;
+  --frag-peach: #ffedd6;
+  --frag-lilac: #ffe0f0;
+  --frag-foreground: #2c4a12;
+  --letter-cream: #fbfff2;
+  --letter-aged: #f2ead2;
+  --letter-pink: #ffe3ef;
+  --letter-blue: #dff3ff;
+  --letter-foreground: #2c4a12;
+  --gradient-sanctuary: linear-gradient(180deg, #e9f7c9, #f4fbd9);
+  --gradient-aura: repeating-conic-gradient(from -90deg at 50% 12%, #cdeea0 0deg 7deg, #eef9d2 7deg 14deg);
+  --glass-bg: #fbfff2;
+  --glass-border: #2c4a12;
+  --shadow-soft: 6px 6px 0 #ff8fb8;
+  --shadow-glow: none;
 }
 
 /* ============ SUNSET BLAZE THEME ============ */
