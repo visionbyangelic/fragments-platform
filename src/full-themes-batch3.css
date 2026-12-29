@@ -1,0 +1,1830 @@
+/* The full themes finish, batch three: Reading Room, Study Panel,
+   Timeline, Retro Arcade and Aquarium. All five were previewed as
+   full wall mocks on 29 Dec 2026 and Angelic liked all five that
+   evening, so they land as general gallery themes anyone can pick.
+   Colour variables live in styles.css with every other theme; this
+   file carries the finish that makes each one match its preview
+   instead of being a colour swap: wallpaper, shapes, fonts,
+   masthead, cards, poll, sealed note, send box.
+
+   Imported after simple.css (and after the earlier finish files)
+   on purpose, for the same reason: the simple finish flattens
+   every theme for the site's own pages, and these were approved
+   as full looks. Everything is scoped to walls wearing them; site
+   pages never wear these themes (the boot script forces
+   Moonlight there), so nothing here can leak onto landing, signup
+   or login. Original CSS art only, no logos, no copied
+   characters. Reactions untouched.
+
+   The one markup hook is Study Panel's side rail
+   (.study-side-nav in the wall route): Angelic asked for those
+   buttons to be real navigation, so the route renders the rail
+   only on that theme and this file dresses it. */
+
+/* Variables the simple finish would otherwise flatten, restored
+   per theme: radius, fonts, wallpaper gradients. */
+html[data-theme="reading-room"] {
+  --radius: 1.25rem;
+  --card-radius: var(--radius);
+  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-sans: "EB Garamond", ui-serif, Georgia, serif;
+  --gradient-sanctuary: linear-gradient(180deg, #e08a3c, #f3dfba 55%, #e6c891);
+  --gradient-aura: linear-gradient(180deg, #f3dfba, #ecd3a4 40%, #e6c891);
+  --glass-bg: #fdf6e7;
+  --glass-border: #e0b978;
+  --shadow-soft: 0 8px 24px rgb(122 59 22 / 0.18);
+  --shadow-glow: 0 0 36px -10px rgb(184 84 31 / 0.5);
+}
+html[data-theme="study-panel"] {
+  --radius: 0.875rem;
+  --card-radius: var(--radius);
+  --font-serif: "Caveat", cursive;
+  --font-sans: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --gradient-sanctuary: linear-gradient(180deg, #f7f3ea, #f1e9d8);
+  --gradient-aura:
+    linear-gradient(#d9d4e8 1px, transparent 1px),
+    linear-gradient(90deg, #d9d4e8 1px, transparent 1px),
+    linear-gradient(180deg, #f7f3ea, #f7f3ea);
+  --glass-bg: #fdfaf2;
+  --glass-border: #ddd2bc;
+  --shadow-soft: 0 6px 18px rgb(74 59 44 / 0.12);
+  --shadow-glow: none;
+}
+html[data-theme="timeline"] {
+  --radius: 1rem;
+  --card-radius: var(--radius);
+  --font-serif: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --gradient-sanctuary: linear-gradient(180deg, #ffffff, #ffffff);
+  --gradient-aura: linear-gradient(180deg, #ffffff, #ffffff);
+  --glass-bg: #ffffff;
+  --glass-border: #eff3f4;
+  --shadow-soft: none;
+  --shadow-glow: none;
+}
+html[data-theme="retro-arcade"] {
+  --radius: 0.875rem;
+  --card-radius: var(--radius);
+  --font-serif: "Press Start 2P", monospace;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --gradient-sanctuary: radial-gradient(120% 55% at 50% 0%, #241055, #0b0618 70%);
+  --gradient-aura:
+    radial-gradient(circle, #ffffff 1px, transparent 1.5px),
+    radial-gradient(120% 55% at 50% 0%, #241055, #0b0618 70%);
+  --glass-bg: #180626;
+  --glass-border: #3d2a8a;
+  --shadow-soft: 5px 5px 0 rgb(0 229 255 / 0.55);
+  --shadow-glow: 0 0 32px rgb(255 45 149 / 0.45);
+}
+html[data-theme="aquarium"] {
+  --radius: 1.375rem;
+  --card-radius: var(--radius);
+  --font-serif: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --gradient-sanctuary: linear-gradient(180deg, #7fd4e6, #2a9db8 26%, #14708e 55%, #0a4a66);
+  --gradient-aura: linear-gradient(180deg, #7fd4e6 0%, #2a9db8 26%, #14708e 55%, #0a4a66 100%);
+  --glass-bg: rgb(255 255 255 / 0.22);
+  --glass-border: rgb(255 255 255 / 0.55);
+  --shadow-soft: 0 12px 28px rgb(4 60 84 / 0.28);
+  --shadow-glow: 0 0 32px rgb(127 212 230 / 0.45);
+}
+
+/* The wallpaper painted directly, not only through variables.
+   Same returning-phone defence as the earlier full themes: a
+   browser carrying inline variables from an older editor session
+   must not black out the theme. Body and hero are painted here,
+   scoped to the theme, stepping aside for an owner's own
+   wallpaper picture. */
+html[data-theme="reading-room"]:not(.has-wallpaper) body {
+  background-image: linear-gradient(180deg, #f3dfba, #ecd3a4 40%, #e6c891);
+  background-attachment: fixed;
+}
+[data-theme="reading-room"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background-image: linear-gradient(180deg, #f3dfba, #ecd3a4 40%, #e6c891) !important;
+}
+html[data-theme="study-panel"]:not(.has-wallpaper) body {
+  background-color: #f7f3ea;
+  background-image:
+    linear-gradient(#d9d4e8 1px, transparent 1px),
+    linear-gradient(90deg, #d9d4e8 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-attachment: fixed;
+}
+[data-theme="study-panel"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background-color: #f7f3ea !important;
+  background-image:
+    linear-gradient(#d9d4e8 1px, transparent 1px),
+    linear-gradient(90deg, #d9d4e8 1px, transparent 1px) !important;
+  background-size: 22px 22px !important;
+}
+html[data-theme="timeline"]:not(.has-wallpaper) body {
+  background-image: linear-gradient(180deg, #ffffff, #ffffff);
+  background-attachment: fixed;
+}
+[data-theme="timeline"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
+}
+html[data-theme="retro-arcade"]:not(.has-wallpaper) body {
+  background-color: #0b0618;
+  background-image:
+    radial-gradient(circle, #ffffff 1px, transparent 1.5px),
+    radial-gradient(120% 55% at 50% 0%, #241055, #0b0618 70%);
+  background-size: 64px 64px, auto;
+  background-attachment: fixed;
+}
+[data-theme="retro-arcade"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background-color: #0b0618 !important;
+  background-image:
+    radial-gradient(circle, #ffffff 1px, transparent 1.5px),
+    radial-gradient(120% 55% at 50% 0%, #241055, #0b0618 70%) !important;
+  background-size: 64px 64px, auto !important;
+}
+html[data-theme="aquarium"]:not(.has-wallpaper) body {
+  background-image: linear-gradient(180deg, #7fd4e6 0%, #2a9db8 26%, #14708e 55%, #0a4a66 100%);
+  background-attachment: fixed;
+}
+[data-theme="aquarium"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background-image: linear-gradient(180deg, #7fd4e6 0%, #2a9db8 26%, #14708e 55%, #0a4a66 100%) !important;
+}
+
+/* Headings wear the theme font at full weight; the simple finish
+   sets them to normal weight for the site's paper look. */
+[data-theme="reading-room"] .wall-page :is(h1, h2, h3, h4),
+[data-theme="study-panel"] .wall-page :is(h1, h2, h3, h4),
+[data-theme="timeline"] .wall-page :is(h1, h2, h3, h4),
+[data-theme="retro-arcade"] .wall-page :is(h1, h2, h3, h4),
+[data-theme="aquarium"] .wall-page :is(h1, h2, h3, h4) {
+  font-weight: 700;
+}
+
+/* Compact cards from the start (the rule shipped 29 Dec 2026):
+   cards hug their words, padding about 18px 20px, note text
+   about 17px, tight gaps, no empty bands. */
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass),
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass),
+[data-theme="timeline"] .wall-page .frag-card:not(.glass),
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass),
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) {
+  padding: 18px 20px;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) > button > p,
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) > button > p,
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) > button > p,
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) > button > p,
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) > button > p {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) > button > div,
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) > button > div,
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) > button > div,
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) > button > div,
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) > button > div {
+  margin-top: 10px;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"],
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"],
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"],
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"],
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) > div[class*="flex-wrap"] {
+  margin-top: 10px;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"],
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"],
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"],
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"],
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) > div[class*="justify-end"] {
+  margin-top: 6px;
+}
+[data-theme="reading-room"] .wall-page main div[class*="columns-1"] > div,
+[data-theme="study-panel"] .wall-page main div[class*="columns-1"] > div,
+[data-theme="timeline"] .wall-page main div[class*="columns-1"] > div,
+[data-theme="retro-arcade"] .wall-page main div[class*="columns-1"] > div,
+[data-theme="aquarium"] .wall-page main div[class*="columns-1"] > div {
+  margin-bottom: 14px;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass,
+[data-theme="study-panel"] .wall-page .frag-card.glass,
+[data-theme="timeline"] .wall-page .frag-card.glass,
+[data-theme="retro-arcade"] .wall-page .frag-card.glass,
+[data-theme="aquarium"] .wall-page .frag-card.glass {
+  padding: 20px;
+}
+
+/* ================================================================
+   Reading Room: autumn sunset over parchment. Big low sun and
+   hills in the hero, octagon badge, cream page cards, rust
+   signatures, dark sealed plaque with a wax seal.
+   ================================================================ */
+[data-theme="reading-room"] .wall-page {
+  background: linear-gradient(180deg, #f3dfba, #ecd3a4 40%, #e6c891);
+  color: #4a2c14;
+  font-family: "EB Garamond", Georgia, serif;
+}
+[data-theme="reading-room"] .wall-page header {
+  background:
+    radial-gradient(120% 130% at 18% 118%, #8a3b16 62%, transparent 63%),
+    radial-gradient(120% 130% at 82% 122%, #a34a1d 60%, transparent 61%),
+    linear-gradient(180deg, #7a2d12 0%, #b8541f 34%, #e08a3c 58%, #f0c078 82%, rgba(243, 223, 186, 0) 100%);
+  background-size: 100% 130px, 100% 130px, 100% 320px;
+  background-position: 0 210px, 0 210px, 0 0;
+  background-repeat: no-repeat;
+}
+[data-theme="reading-room"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background: transparent !important;
+}
+/* The low sun, centred behind the masthead. */
+[data-theme="reading-room"] .wall-page header::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 26px;
+  width: 190px;
+  height: 190px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fff3d0, #ffd98a 55%, rgba(255, 190, 90, 0) 78%);
+  pointer-events: none;
+}
+[data-theme="reading-room"] .wall-page header nav {
+  padding-top: 16px;
+}
+[data-theme="reading-room"] .wall-page header nav > a {
+  color: #fff6e2;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.3rem;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 12px rgb(90 30 0 / 0.6);
+}
+[data-theme="reading-room"] .wall-page header nav a[class*="bg-card"],
+[data-theme="reading-room"] .wall-page header nav button {
+  background: #fdf6e7;
+  border: none;
+  border-radius: 999px;
+  color: #7a3b16;
+  font-family: "EB Garamond", Georgia, serif;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgb(90 40 5 / 0.3);
+}
+[data-theme="reading-room"] .wall-page header > div[class*="max-w-3xl"] {
+  position: relative;
+  padding-top: 150px;
+  text-align: left;
+}
+/* Octagon badge with the wall's initial feel, drawn in CSS. */
+[data-theme="reading-room"] .wall-page header h1 {
+  color: #5a2c0e;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(2.75rem, 13vw, 3.5rem);
+  line-height: 1;
+}
+[data-theme="reading-room"] .wall-page header h1::before {
+  content: "✦";
+  text-align: center;
+  line-height: 84px;
+  color: #7a2d12;
+  font-size: 28px;
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 14px;
+  background:
+    radial-gradient(circle at 50% 32%, #ffe9c9, #e8a860 58%, #b85c1a);
+  clip-path: polygon(50% 0, 88% 14%, 100% 50%, 88% 86%, 50% 100%, 12% 86%, 0 50%, 12% 14%);
+  box-shadow: inset 0 0 0 8px #b85c1a;
+}
+[data-theme="reading-room"] .wall-page header h1::after {
+  content: " ♡";
+  color: #8a5a30;
+  font-size: 0.6em;
+  vertical-align: middle;
+}
+[data-theme="reading-room"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  color: #8a5a30;
+  font-size: 1.05rem;
+}
+[data-theme="reading-room"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  margin: 16px 0 0;
+  color: #6b3d18;
+  font-size: 1.2rem;
+  font-style: italic;
+  line-height: 1.45;
+}
+[data-theme="reading-room"] .wall-page header a[class*="bg-card"] {
+  background: #fdf6e7;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 15px;
+  color: #6b3d18;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 8px rgb(122 59 22 / 0.18);
+}
+[data-theme="reading-room"] .wall-page header button[class*="bg-primary"] {
+  background: #b8541f;
+  color: #fff6e2;
+  border-radius: 999px;
+  padding: 13px 30px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(184 84 31 / 0.45);
+}
+/* Tabs: cream pill track, peach active. */
+[data-theme="reading-room"] .wall-page main > div:first-child > div.glass {
+  background: #fdf6e7;
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgb(122 59 22 / 0.16);
+  padding: 6px;
+}
+[data-theme="reading-room"] .wall-page main > div:first-child button {
+  border-radius: 999px;
+  color: #8a5a30;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1.05rem;
+}
+[data-theme="reading-room"] .wall-page main > div:first-child button[class*="bg-primary"] {
+  background: #f6ddc4;
+  color: #a34a1d;
+  font-weight: 700;
+}
+[data-theme="reading-room"] .wall-page main h2 {
+  color: #5a2c0e;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 2rem;
+  text-align: left;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) {
+  background: #fdf6e7;
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgb(122 59 22 / 0.16);
+  color: #4a2c14;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) p {
+  color: #4a2c14;
+  font-family: "EB Garamond", Georgia, serif;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) p[class*="italic"] {
+  color: #b8541f;
+  font-size: 1rem;
+}
+[data-theme="reading-room"] .wall-page .frag-card:not(.glass) div[class*="flex-wrap"] button {
+  color: #b07a44;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 0.95rem;
+}
+/* Poll on cream with peach results; sealed note as the dark
+   plaque with its wax seal. */
+[data-theme="reading-room"] .wall-page .frag-card.glass {
+  background: #fdf6e7;
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgb(122 59 22 / 0.16);
+  color: #4a2c14;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #5a2c0e;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.5rem;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: #fffaf0;
+  border: 1.5px solid #e0b978;
+  border-radius: 999px;
+  padding: 11px 18px;
+  color: #4a2c14;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1.05rem;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass div[class*="bg-background"] {
+  background: #fffaf0;
+  border: 1.5px solid #e0b978;
+  height: 24px;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass div[class*="bg-primary"] {
+  background: #f3cf9d;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass:has(svg) {
+  background: linear-gradient(140deg, #8a3b16, #6b2a0e);
+  color: #fbeed3;
+  box-shadow: 0 10px 24px rgb(90 40 5 / 0.35);
+  padding-left: 92px;
+  position: relative;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass:has(svg)::before {
+  content: "F";
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #e08a5a, #a83c14 70%);
+  box-shadow: inset 0 0 0 3px rgb(255 233 201 / 0.4);
+  color: #ffe9c9;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 26px;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass:has(svg) svg {
+  display: none;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass:has(svg) :is(h3, p[class*="font-serif"]) {
+  color: #fbeed3;
+}
+[data-theme="reading-room"] .wall-page .frag-card.glass:has(svg) p {
+  color: #f0cf9f;
+  font-family: "EB Garamond", Georgia, serif;
+}
+/* Send box: cream page, gold writing area, rust Send. */
+[data-theme="reading-room"] .wall-page form.glass {
+  background: #fdf6e7;
+  border: none;
+  border-radius: 22px;
+  box-shadow: 0 8px 24px rgb(122 59 22 / 0.18);
+  color: #4a2c14;
+}
+[data-theme="reading-room"] .wall-page form.glass :is(input, textarea, select) {
+  background: #fffaf0;
+  border: 1.5px solid #e0b978;
+  border-radius: 14px;
+  color: #4a2c14;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1.05rem;
+}
+[data-theme="reading-room"] .wall-page form.glass button[type="submit"] {
+  background: #b8541f;
+  color: #fff6e2;
+  border-radius: 999px;
+  padding: 13px 34px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(184 84 31 / 0.45);
+}
+[data-theme="reading-room"] .wall-page footer {
+  border-top: none;
+  background:
+    radial-gradient(90% 120% at 15% 130%, #c96a28 62%, transparent 63%),
+    radial-gradient(90% 120% at 85% 138%, #a34a1d 60%, transparent 61%),
+    linear-gradient(180deg, transparent 20%, #8a3b16 21%);
+  color: #fbeed3;
+  padding-top: 42px;
+}
+[data-theme="reading-room"] .wall-page footer p {
+  color: #fbeed3;
+  font-family: "EB Garamond", Georgia, serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+[data-theme="reading-room"] .wall-page footer :is(a, button) {
+  background: #fdf6e7;
+  border: none;
+  border-radius: 999px;
+  color: #7a3b16;
+  font-family: "EB Garamond", Georgia, serif;
+  font-weight: 600;
+}
+[data-theme="reading-room"] .wall-page .wall-decorations .decor {
+  width: 28px !important;
+  height: 28px !important;
+  opacity: 0.5;
+}
+
+/* ================================================================
+   Study Panel: graph paper, cream panels, pastel collage strip,
+   Caveat name, pink checked rows with stars. The brown side rail
+   is real navigation (see the wall route): colourful sewing
+   buttons with tiny labels, sticky down the left edge, compact
+   enough that cards keep their width on a phone.
+   ================================================================ */
+[data-theme="study-panel"] .wall-page {
+  background-color: #f7f3ea;
+  background-image:
+    linear-gradient(#d9d4e8 1px, transparent 1px),
+    linear-gradient(90deg, #d9d4e8 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: #4a3b2c;
+  font-family: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="study-panel"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background: transparent !important;
+}
+/* The wall content steps right of the rail; the rail itself is
+   fixed, so it stays put while the wall scrolls under it. */
+[data-theme="study-panel"] .wall-page > div[class*="overflow-y-auto"] {
+  margin-left: 58px;
+}
+[data-theme="study-panel"] .study-side-nav {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 40;
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  background: linear-gradient(180deg, #6b4a33, #54382a);
+  box-shadow: 2px 0 10px rgb(74 59 44 / 0.25);
+}
+[data-theme="study-panel"] .study-side-initial {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fdfaf2;
+  color: #6b4a33;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+}
+[data-theme="study-panel"] .study-side-nav :is(button, a) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+/* A sewing button: glossy disc, four thread holes. */
+[data-theme="study-panel"] .study-button {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -4px 7px rgb(0 0 0 / 0.35),
+    inset 0 3px 5px rgb(255 255 255 / 0.45),
+    0 2px 5px rgb(0 0 0 / 0.3);
+}
+[data-theme="study-panel"] .study-button::after {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  background-image: radial-gradient(circle, #3a2a1c 2.2px, transparent 2.6px);
+  background-size: 8px 8px;
+  background-position: 1px 1px;
+  opacity: 0.65;
+}
+[data-theme="study-panel"] .study-button-red { background: #c0392b; }
+[data-theme="study-panel"] .study-button-blue { background: #2c4a8a; }
+[data-theme="study-panel"] .study-button-pink { background: #e58aa8; }
+[data-theme="study-panel"] .study-button-teal { background: #4a9a94; }
+[data-theme="study-panel"] .study-button-gold { background: #e8c832; }
+[data-theme="study-panel"] .study-side-label {
+  color: #f4e3b8;
+  font-family: "Quicksand", sans-serif;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-align: center;
+  max-width: 56px;
+}
+[data-theme="study-panel"] .study-side-nav :is(button, a):active .study-button {
+  transform: translateY(1px);
+}
+/* Cream masthead panel. */
+[data-theme="study-panel"] .wall-page header nav {
+  margin: 14px 15px 0;
+  padding: 9px 16px;
+  background: #fdfaf2;
+  border: 1.5px solid #cbbfa8;
+  border-radius: 12px;
+}
+[data-theme="study-panel"] .wall-page header nav > a {
+  color: #4a3b2c;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1;
+}
+[data-theme="study-panel"] .wall-page header nav a[class*="bg-card"],
+[data-theme="study-panel"] .wall-page header nav button {
+  background: #fff;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 999px;
+  color: #7a6248;
+  font-family: "Quicksand", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"] {
+  position: relative;
+  padding-top: 128px;
+  text-align: left;
+}
+/* Pastel collage strip with its little symbols. */
+[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"]::before {
+  content: "☀        ✿        ★        ☾        ♡        ✦";
+  position: absolute;
+  top: 13px;
+  left: 15px;
+  right: 15px;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #cbbfa8;
+  border-radius: 12px;
+  background: linear-gradient(90deg,
+    #f4c6d4 0 16.66%, #cfe6d8 16.66% 33.33%, #f9e2ae 33.33% 50%,
+    #e8d5f2 50% 66.66%, #f6cfae 66.66% 83.33%, #c9dff2 83.33% 100%);
+  color: #4a3b2c;
+  font-size: 1.4rem;
+  word-spacing: 1.7em;
+  overflow: hidden;
+  white-space: nowrap;
+}
+[data-theme="study-panel"] .wall-page header h1 {
+  color: #4a3b2c;
+  font-family: "Caveat", cursive;
+  font-size: clamp(3rem, 14vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1;
+}
+[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 14px;
+  background: #fff;
+  border: 1.5px dashed #c9a0b4;
+  border-radius: 999px;
+  color: #a05a7a;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  margin: 14px 0 0;
+  padding: 13px 15px;
+  background: #fdfaf2;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 12px;
+  color: #4a3b2c;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+[data-theme="study-panel"] .wall-page header a[class*="bg-card"] {
+  background: #fff;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 999px;
+  padding: 5px 13px;
+  color: #7a6248;
+  font-family: "Quicksand", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+[data-theme="study-panel"] .wall-page header button[class*="bg-primary"] {
+  background: #e58aa8;
+  color: #fff;
+  border-radius: 999px;
+  padding: 12px 28px;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  box-shadow: 0 5px 0 #c46a8a;
+}
+/* Tabs: cream panel, pink active. */
+[data-theme="study-panel"] .wall-page main > div:first-child > div.glass {
+  background: #fdfaf2;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 12px;
+  box-shadow: none;
+  padding: 5px;
+}
+[data-theme="study-panel"] .wall-page main > div:first-child button {
+  border-radius: 8px;
+  color: #8a7458;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+}
+[data-theme="study-panel"] .wall-page main > div:first-child button[class*="bg-primary"] {
+  background: #f4c6d4;
+  color: #7a2d4a;
+}
+[data-theme="study-panel"] .wall-page main h2 {
+  color: #4a3b2c;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[data-theme="study-panel"] .wall-page main h2::before {
+  content: "★ ";
+  color: #e8a13c;
+}
+/* Fragment rows: pink study table rows, numbered, starred,
+   with the little checkbox. */
+[data-theme="study-panel"] .wall-page main div[class*="columns-1"] {
+  counter-reset: study-row;
+}
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) {
+  counter-increment: study-row;
+  position: relative;
+  background: #f9d7e2;
+  border: 2px solid #8a7458;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #4a3b2c;
+  padding-left: 52px;
+}
+[data-theme="study-panel"] .wall-page div:nth-of-type(even) > .frag-card:not(.glass) {
+  background: #fbe3ec;
+}
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass)::before {
+  content: counter(study-row);
+  position: absolute;
+  left: 16px;
+  top: 18px;
+  color: #7a2d4a;
+  font-family: "Archivo Black", sans-serif;
+  font-size: 1.2rem;
+}
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass)::after {
+  content: "★★★★☆  ✓";
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  color: #e8a13c;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  pointer-events: none;
+}
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) p {
+  color: #4a3b2c;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 600;
+}
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) p[class*="italic"] {
+  color: #a05a7a;
+  font-style: normal;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+[data-theme="study-panel"] .wall-page .frag-card:not(.glass) div[class*="flex-wrap"] button {
+  color: #a05a7a;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+}
+/* Poll on cream with mint results; sealed note dashed pink. */
+[data-theme="study-panel"] .wall-page .frag-card.glass {
+  background: #fdfaf2;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 14px;
+  box-shadow: none;
+  color: #4a3b2c;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #4a3b2c;
+  font-family: "Quicksand", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: #fff;
+  border: 1.5px solid #d9c8ae;
+  border-radius: 9px;
+  padding: 10px 14px;
+  color: #4a3b2c;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 600;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass div[class*="bg-background"] {
+  background: #fff;
+  border: 1.5px solid #d9c8ae;
+  height: 22px;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass div[class*="bg-primary"] {
+  background: #cfe6d8;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass:has(svg) {
+  border: 2px dashed #c9a0b4;
+  background: rgb(253 250 242 / 0.85);
+  padding-left: 84px;
+  position: relative;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass:has(svg)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #f4c6d4;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass:has(svg) svg {
+  position: absolute;
+  left: 29px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #7a2d4a;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass:has(svg) :is(h3, p[class*="font-serif"]) {
+  font-family: "Caveat", cursive;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+[data-theme="study-panel"] .wall-page .frag-card.glass:has(svg) p {
+  color: #8a7458;
+  font-family: "Quicksand", sans-serif;
+}
+/* Send box: cream panel, ruled writing area, pink Send. */
+[data-theme="study-panel"] .wall-page form.glass {
+  background: #fdfaf2;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 14px;
+  box-shadow: none;
+  color: #4a3b2c;
+}
+[data-theme="study-panel"] .wall-page form.glass :is(input, textarea, select) {
+  background-color: #fff;
+  background-image: linear-gradient(#eee6d4 1px, transparent 1px);
+  background-size: 100% 24px;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 10px;
+  color: #4a3b2c;
+  font-family: "Quicksand", sans-serif;
+}
+[data-theme="study-panel"] .wall-page form.glass button[type="submit"] {
+  background: #e58aa8;
+  color: #fff;
+  border-radius: 999px;
+  padding: 12px 30px;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  box-shadow: 0 5px 0 #c46a8a;
+}
+[data-theme="study-panel"] .wall-page form.glass button[type="submit"]::after {
+  content: " ★";
+}
+[data-theme="study-panel"] .wall-page footer {
+  border-top: none;
+  color: #a68f6e;
+}
+[data-theme="study-panel"] .wall-page footer p {
+  color: #a68f6e;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+[data-theme="study-panel"] .wall-page footer :is(a, button) {
+  background: #fff;
+  border: 1.5px solid #ddd2bc;
+  border-radius: 999px;
+  color: #7a6248;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 600;
+}
+[data-theme="study-panel"] .wall-page .wall-decorations .decor {
+  width: 26px !important;
+  height: 26px !important;
+  opacity: 0.4;
+}
+
+/* ================================================================
+   Timeline: clean white feed. Blue cover, round avatar, verified
+   tick, underline tabs, flat posts with hairlines and round
+   sender avatars. The feed shape only, no logos anywhere.
+   ================================================================ */
+[data-theme="timeline"] .wall-page {
+  background: #ffffff;
+  color: #0f1419;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="timeline"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background: transparent !important;
+}
+[data-theme="timeline"] .wall-page header nav {
+  padding: 14px 18px;
+  border-bottom: 1px solid #eff3f4;
+}
+[data-theme="timeline"] .wall-page header nav > a {
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+}
+[data-theme="timeline"] .wall-page header nav > a::after {
+  content: ".";
+  color: #1d9bf0;
+}
+[data-theme="timeline"] .wall-page header nav a[class*="bg-card"],
+[data-theme="timeline"] .wall-page header nav button {
+  background: #0f1419;
+  border: none;
+  border-radius: 999px;
+  color: #ffffff;
+  font-family: "Inter", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+/* The blue cover band, then the profile block under it. */
+[data-theme="timeline"] .wall-page header > div[class*="max-w-3xl"] {
+  position: relative;
+  padding-top: 176px;
+  text-align: left;
+}
+[data-theme="timeline"] .wall-page header > div[class*="max-w-3xl"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: 128px;
+  background: linear-gradient(120deg, #0f1419, #1d3a5f 55%, #1d9bf0);
+}
+[data-theme="timeline"] .wall-page header h1 {
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+/* Round avatar overlapping the cover. */
+[data-theme="timeline"] .wall-page header h1::before {
+  content: "";
+  position: absolute;
+  top: 86px;
+  left: 20px;
+  width: 92px;
+  height: 92px;
+  border: 4px solid #ffffff;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #f4a7c3, #1d9bf0);
+}
+[data-theme="timeline"] .wall-page header h1::after {
+  content: "✓";
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #1d9bf0;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+[data-theme="timeline"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  color: #536471;
+  font-size: 0.95rem;
+}
+[data-theme="timeline"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  margin: 12px 0 0;
+  color: #0f1419;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+[data-theme="timeline"] .wall-page header a[class*="bg-card"] {
+  background: #ffffff;
+  border: 1px solid #cfd9de;
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+[data-theme="timeline"] .wall-page header button[class*="bg-primary"] {
+  background: #0f1419;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-family: "Inter", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+/* Tabs: hairline row, blue underline on the active one. */
+[data-theme="timeline"] .wall-page main > div:first-child > div.glass {
+  background: #ffffff;
+  border: none;
+  border-bottom: 1px solid #eff3f4;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  max-width: none;
+}
+[data-theme="timeline"] .wall-page main > div:first-child button {
+  border-radius: 0;
+  padding: 14px 10px;
+  color: #536471;
+  font-family: "Inter", sans-serif;
+  font-size: 0.95rem;
+}
+[data-theme="timeline"] .wall-page main > div:first-child button[class*="bg-primary"] {
+  background: #ffffff;
+  color: #0f1419;
+  font-weight: 800;
+  box-shadow: inset 0 -4px 0 #1d9bf0;
+}
+[data-theme="timeline"] .wall-page main h2 {
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: left;
+}
+/* Posts: flat, hairline under each, round avatar at the left. */
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) {
+  position: relative;
+  background: #ffffff;
+  border: none;
+  border-bottom: 1px solid #eff3f4;
+  border-radius: 0;
+  box-shadow: none;
+  color: #0f1419;
+  padding-left: 76px;
+}
+[data-theme="timeline"] .wall-page .frag-card:not(.glass)::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #f4a7c3, #c2437e);
+}
+[data-theme="timeline"] .wall-page div:nth-of-type(even) > .frag-card:not(.glass)::before {
+  background: #536471;
+}
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) p {
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+}
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) p[class*="italic"] {
+  color: #0f1419;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+[data-theme="timeline"] .wall-page .frag-card:not(.glass) div[class*="flex-wrap"] button {
+  color: #536471;
+  font-family: "Inter", sans-serif;
+  font-size: 0.85rem;
+}
+/* Poll as a flat post with pill options; sealed note flat with
+   its black lock tile. */
+[data-theme="timeline"] .wall-page .frag-card.glass {
+  background: #ffffff;
+  border: none;
+  border-bottom: 1px solid #eff3f4;
+  border-radius: 0;
+  box-shadow: none;
+  color: #0f1419;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: #ffffff;
+  border: 1px solid #cfd9de;
+  border-radius: 999px;
+  padding: 11px 18px;
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-size: 0.92rem;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass button[class*="border-border"]:hover {
+  background: #f7f9f9;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass div[class*="bg-background"] {
+  background: #ffffff;
+  border: 1px solid #cfd9de;
+  height: 24px;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass div[class*="bg-primary"] {
+  background: #e8f5fe;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) {
+  padding-left: 86px;
+  position: relative;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass:has(svg)::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: #0f1419;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) svg {
+  position: absolute;
+  left: 32px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #ffffff;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) :is(h3, p[class*="font-serif"]) {
+  font-weight: 800;
+}
+[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) p {
+  color: #536471;
+  font-family: "Inter", sans-serif;
+}
+/* Compose box: bordered, rounded, blue Post button. */
+[data-theme="timeline"] .wall-page form.glass {
+  background: #ffffff;
+  border: 1px solid #cfd9de;
+  border-radius: 20px;
+  box-shadow: none;
+  color: #0f1419;
+}
+[data-theme="timeline"] .wall-page form.glass :is(input, textarea, select) {
+  background: #ffffff;
+  border: 1px solid #eff3f4;
+  border-radius: 14px;
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-size: 1rem;
+}
+[data-theme="timeline"] .wall-page form.glass button[type="submit"] {
+  background: #1d9bf0;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 11px 30px;
+  font-family: "Inter", sans-serif;
+  font-weight: 800;
+}
+[data-theme="timeline"] .wall-page footer {
+  border-top: 1px solid #eff3f4;
+  color: #536471;
+}
+[data-theme="timeline"] .wall-page footer p {
+  color: #536471;
+  font-family: "Inter", sans-serif;
+  font-size: 0.85rem;
+}
+[data-theme="timeline"] .wall-page footer :is(a, button) {
+  background: #ffffff;
+  border: 1px solid #cfd9de;
+  border-radius: 999px;
+  color: #0f1419;
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+}
+[data-theme="timeline"] .wall-page .wall-decorations .decor {
+  display: none;
+}
+
+/* ================================================================
+   Retro Arcade: neon cabinet. Starfield violet, pixel type,
+   glowing pink name with its cyan offset, HUD strip, high-score
+   cards with record tags, segmented poll bars, locked level.
+   ================================================================ */
+[data-theme="retro-arcade"] .wall-page {
+  background-color: #0b0618;
+  background-image:
+    radial-gradient(circle, #ffffff 1px, transparent 1.5px),
+    radial-gradient(120% 55% at 50% 0%, #241055, #0b0618 70%);
+  background-size: 64px 64px, auto;
+  border: 4px solid #2a1a5e;
+  border-radius: 22px;
+  box-shadow:
+    inset 0 0 0 3px #12082e,
+    inset 0 0 60px rgb(255 45 149 / 0.22);
+  color: #e8f6ff;
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="retro-arcade"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background: transparent !important;
+}
+[data-theme="retro-arcade"] .wall-page header nav {
+  padding: 20px 22px 0;
+}
+[data-theme="retro-arcade"] .wall-page header nav > a {
+  color: #00e5ff;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  text-shadow: 0 0 9px #00e5ff;
+}
+[data-theme="retro-arcade"] .wall-page header nav > a::after {
+  content: ".exe";
+  color: #00e5ff;
+}
+[data-theme="retro-arcade"] .wall-page header nav a[class*="bg-card"],
+[data-theme="retro-arcade"] .wall-page header nav button {
+  background: rgb(18 8 46 / 0.75);
+  border: 2px solid #3d2a8a;
+  border-radius: 8px;
+  color: #ffe600;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.55rem;
+  text-transform: uppercase;
+  text-shadow: 0 0 9px rgb(255 230 0 / 0.8);
+}
+[data-theme="retro-arcade"] .wall-page header > div[class*="max-w-3xl"] {
+  position: relative;
+  padding-top: 92px;
+}
+/* HUD strip: score, hearts, level as glowing bars. */
+[data-theme="retro-arcade"] .wall-page header > div[class*="max-w-3xl"]::before {
+  content: "SCORE ████░░   HP ♥♥♥   LEVEL ██░░░";
+  position: absolute;
+  top: 16px;
+  left: 17px;
+  right: 17px;
+  padding: 13px 10px;
+  border: 2px solid #3d2a8a;
+  border-radius: 10px;
+  background: rgb(18 8 46 / 0.75);
+  color: #b18cff;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.55rem;
+  line-height: 1.8;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+[data-theme="retro-arcade"] .wall-page header h1 {
+  color: #ff2d95;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(1.7rem, 8.5vw, 2.4rem);
+  line-height: 1.25;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 #00e5ff, 0 0 26px rgb(255 45 149 / 0.75);
+}
+[data-theme="retro-arcade"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  margin-top: 14px;
+  color: #ffe600;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type::after {
+  content: " · player 1";
+}
+[data-theme="retro-arcade"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  margin: 20px 0 0;
+  padding: 14px 15px;
+  background: rgb(4 20 34 / 0.72);
+  border: 2px solid #00e5ff;
+  border-radius: 12px;
+  box-shadow: 0 0 18px rgb(0 229 255 / 0.35);
+  color: #e8f6ff;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  text-align: left;
+}
+[data-theme="retro-arcade"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2)::before {
+  content: "▶ ";
+  color: #ffe600;
+}
+[data-theme="retro-arcade"] .wall-page header a[class*="bg-card"] {
+  background: rgb(18 8 46 / 0.7);
+  border: 2px solid #3d2a8a;
+  border-radius: 8px;
+  padding: 6px 13px;
+  color: #b18cff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page header button[class*="bg-primary"] {
+  background: #ff2d95;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 14px 26px;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  box-shadow: 0 5px 0 #a3135c, 0 0 20px rgb(255 45 149 / 0.55);
+}
+/* Tabs: outlined pixel buttons, glowing pink active. */
+[data-theme="retro-arcade"] .wall-page main > div:first-child > div.glass {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 8px;
+}
+[data-theme="retro-arcade"] .wall-page main > div:first-child button {
+  border: 2px solid #3d2a8a;
+  border-radius: 10px;
+  padding: 12px 8px;
+  color: #8f7bd8;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page main > div:first-child button[class*="bg-primary"] {
+  background: #ff2d95;
+  border-color: #ff2d95;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgb(255 45 149 / 0.65);
+}
+[data-theme="retro-arcade"] .wall-page main h2 {
+  color: #00e5ff;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  text-align: left;
+  text-shadow: 0 0 10px rgb(0 229 255 / 0.7);
+}
+[data-theme="retro-arcade"] .wall-page main h2::before {
+  content: "★ ";
+}
+/* High-score cards: neon frame, offset shadow, record tag. */
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) {
+  position: relative;
+  background: rgb(24 6 38 / 0.88);
+  border: 2.5px solid #ff2d95;
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 rgb(0 229 255 / 0.55);
+  color: #e8f6ff;
+  margin-top: 12px;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass)::before {
+  content: "NEW RECORD";
+  position: absolute;
+  top: -11px;
+  left: 14px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #ffe600;
+  color: #241055;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.5rem;
+}
+[data-theme="retro-arcade"] .wall-page div:nth-of-type(even) > .frag-card:not(.glass) {
+  border-color: #00e5ff;
+  box-shadow: 5px 5px 0 rgb(255 45 149 / 0.55);
+}
+[data-theme="retro-arcade"] .wall-page div:nth-of-type(even) > .frag-card:not(.glass)::before {
+  content: "ANON";
+  background: #00e5ff;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) p {
+  color: #e8f6ff;
+  font-family: "Space Grotesk", sans-serif;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) p[class*="italic"] {
+  color: #00e5ff;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) p[class*="italic"]::after {
+  content: " · +100 pts";
+}
+[data-theme="retro-arcade"] .wall-page .frag-card:not(.glass) div[class*="flex-wrap"] button {
+  color: #b18cff;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+/* Poll as VS mode with segmented bars; sealed note as the
+   locked level. */
+[data-theme="retro-arcade"] .wall-page .frag-card.glass {
+  background: rgb(4 20 34 / 0.88);
+  border: 2.5px solid #00e5ff;
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 rgb(255 45 149 / 0.5);
+  color: #e8f6ff;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #ffe600;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: rgb(11 6 24 / 0.85);
+  border: 2px solid #3d2a8a;
+  border-radius: 10px;
+  padding: 11px 16px;
+  color: #e8f6ff;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass div[class*="bg-background"] {
+  background:
+    repeating-linear-gradient(90deg, #1c0f42 0 26px, transparent 26px 29px);
+  height: 15px;
+  border-radius: 2px;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass div[class*="bg-primary"] {
+  background:
+    repeating-linear-gradient(90deg, #ff2d95 0 26px, transparent 26px 29px);
+  filter: drop-shadow(0 0 6px rgb(255 45 149 / 0.8));
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass:has(svg) {
+  border: 2.5px dashed #6a55b8;
+  background: rgb(18 8 46 / 0.72);
+  box-shadow: none;
+  padding-left: 90px;
+  position: relative;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass:has(svg)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 54px;
+  height: 54px;
+  border: 2.5px solid #ffe600;
+  border-radius: 12px;
+  background: rgb(36 16 85 / 0.85);
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass:has(svg) svg {
+  position: absolute;
+  left: 31px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #ffe600;
+}
+[data-theme="retro-arcade"] .wall-page .frag-card.glass:has(svg) p {
+  color: #b18cff;
+  font-family: "Space Grotesk", sans-serif;
+}
+/* Send box: yellow frame, pink pixel Send. */
+[data-theme="retro-arcade"] .wall-page form.glass {
+  background: rgb(24 16 4 / 0.55);
+  border: 2.5px solid #ffe600;
+  border-radius: 14px;
+  box-shadow: 0 0 22px rgb(255 230 0 / 0.25);
+  color: #e8f6ff;
+}
+[data-theme="retro-arcade"] .wall-page form.glass :is(input, textarea, select) {
+  background: rgb(11 6 24 / 0.85);
+  border: 2px solid #3d2a8a;
+  border-radius: 10px;
+  color: #e8f6ff;
+  font-family: "Space Grotesk", sans-serif;
+}
+[data-theme="retro-arcade"] .wall-page form.glass button[type="submit"] {
+  background: #ff2d95;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 14px 26px;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  box-shadow: 0 5px 0 #a3135c;
+}
+[data-theme="retro-arcade"] .wall-page form.glass button[type="submit"]::after {
+  content: " ▶";
+}
+[data-theme="retro-arcade"] .wall-page footer {
+  border-top: none;
+  color: #6a55b8;
+}
+[data-theme="retro-arcade"] .wall-page footer p {
+  color: #6a55b8;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page footer :is(a, button) {
+  background: rgb(18 8 46 / 0.7);
+  border: 2px solid #3d2a8a;
+  border-radius: 8px;
+  color: #b18cff;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+[data-theme="retro-arcade"] .wall-page .wall-decorations .decor {
+  width: 24px !important;
+  height: 24px !important;
+  opacity: 0.5;
+}
+
+/* ================================================================
+   Aquarium: deep teal water. Light rays, bubbles, a pink
+   jellyfish over the name, glass cards with little fish, sealed
+   pearl, pink Send.
+   ================================================================ */
+[data-theme="aquarium"] .wall-page {
+  background:
+    radial-gradient(circle at 10% 12%, rgb(255 255 255 / 0.35) 0 13px, transparent 15px),
+    radial-gradient(circle at 88% 20%, rgb(255 255 255 / 0.3) 0 17px, transparent 19px),
+    radial-gradient(circle at 3% 46%, rgb(255 255 255 / 0.22) 0 8px, transparent 10px),
+    radial-gradient(circle at 97% 62%, rgb(255 255 255 / 0.25) 0 11px, transparent 13px),
+    linear-gradient(105deg, transparent 8%, rgb(255 255 255 / 0.16) 16%, transparent 26%, rgb(255 255 255 / 0.11) 42%, transparent 54%, rgb(255 255 255 / 0.14) 68%, transparent 80%),
+    linear-gradient(180deg, #7fd4e6 0%, #2a9db8 26%, #14708e 55%, #0a4a66 100%);
+  background-attachment: fixed;
+  color: #eafaff;
+  font-family: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="aquarium"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background: transparent !important;
+}
+/* Glass pill masthead. */
+[data-theme="aquarium"] .wall-page header nav {
+  margin: 16px 17px 0;
+  padding: 10px 18px;
+  background: rgb(255 255 255 / 0.2);
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+[data-theme="aquarium"] .wall-page header nav > a {
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+[data-theme="aquarium"] .wall-page header nav > a::before {
+  content: "🫧 ";
+}
+[data-theme="aquarium"] .wall-page header nav a[class*="bg-card"],
+[data-theme="aquarium"] .wall-page header nav button {
+  background: rgb(255 255 255 / 0.24);
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 999px;
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+[data-theme="aquarium"] .wall-page header > div[class*="max-w-3xl"] {
+  position: relative;
+  padding-top: 128px;
+}
+/* The jellyfish: pink dome with hanging tentacles. */
+[data-theme="aquarium"] .wall-page header > div[class*="max-w-3xl"]::before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 86px;
+  height: 104px;
+  background:
+    repeating-linear-gradient(90deg,
+      transparent 0 7px, rgb(255 183 220 / 0.8) 7px 12px, transparent 12px 19px)
+      8px 54px / 70px 46px no-repeat,
+    radial-gradient(circle at 42% 26%, rgb(255 255 255 / 0.95), rgb(255 183 220 / 0.78) 45%, rgb(255 130 195 / 0.45) 72%, transparent 73%)
+      0 0 / 86px 62px no-repeat;
+  border-radius: 50% 50% 42% 42% / 60% 60% 30% 30%;
+  filter: drop-shadow(0 0 22px rgb(255 183 220 / 0.65));
+  pointer-events: none;
+}
+[data-theme="aquarium"] .wall-page header h1 {
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-size: clamp(2.8rem, 13vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-shadow: 0 3px 22px rgb(4 60 84 / 0.55);
+}
+[data-theme="aquarium"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  color: #eafaff;
+  font-weight: 600;
+  opacity: 0.95;
+}
+[data-theme="aquarium"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type::after {
+  content: " · deep in thought";
+}
+[data-theme="aquarium"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  background: rgb(255 255 255 / 0.2);
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgb(4 60 84 / 0.25);
+  color: #eafaff;
+  font-size: 1rem;
+  line-height: 1.55;
+  text-align: left;
+}
+[data-theme="aquarium"] .wall-page header a[class*="bg-card"] {
+  background: rgb(255 255 255 / 0.24);
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 999px;
+  padding: 7px 15px;
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+[data-theme="aquarium"] .wall-page header button[class*="bg-primary"] {
+  background: linear-gradient(135deg, #ff9ecb, #ff6aa9);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 13px 28px;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgb(255 106 169 / 0.5);
+}
+/* Tabs: dark glass track, white active pill. */
+[data-theme="aquarium"] .wall-page main > div:first-child > div.glass {
+  background: rgb(6 64 88 / 0.35);
+  border: 1px solid rgb(255 255 255 / 0.4);
+  border-radius: 999px;
+  box-shadow: none;
+  padding: 5px;
+}
+[data-theme="aquarium"] .wall-page main > div:first-child button {
+  border-radius: 999px;
+  color: #eafaff;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  opacity: 0.9;
+}
+[data-theme="aquarium"] .wall-page main > div:first-child button[class*="bg-primary"] {
+  background: #ffffff;
+  color: #0a6a8a;
+  opacity: 1;
+  box-shadow: 0 6px 18px rgb(4 60 84 / 0.35);
+}
+[data-theme="aquarium"] .wall-page main h2 {
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  text-align: left;
+  text-shadow: 0 2px 14px rgb(4 60 84 / 0.5);
+}
+[data-theme="aquarium"] .wall-page main h2::before {
+  content: "🪸 ";
+}
+/* Glass fragment cards with a little fish in the corner. */
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) {
+  position: relative;
+  background: rgb(255 255 255 / 0.22);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: 22px;
+  box-shadow: 0 12px 28px rgb(4 60 84 / 0.28);
+  color: #eafaff;
+}
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass)::after {
+  content: "🐠";
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  font-size: 1.1rem;
+  pointer-events: none;
+}
+[data-theme="aquarium"] .wall-page div:nth-of-type(even) > .frag-card:not(.glass)::after {
+  content: "🐟";
+}
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) p {
+  color: #eafaff;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 500;
+}
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) p[class*="italic"] {
+  color: #bdefff;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+[data-theme="aquarium"] .wall-page .frag-card:not(.glass) div[class*="flex-wrap"] button {
+  color: #eafaff;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 600;
+}
+/* Poll in glass with white results; sealed pearl dashed dark. */
+[data-theme="aquarium"] .wall-page .frag-card.glass {
+  background: rgb(255 255 255 / 0.22);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: 22px;
+  box-shadow: 0 12px 28px rgb(4 60 84 / 0.28);
+  color: #eafaff;
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: rgb(6 64 88 / 0.25);
+  border: 1.5px solid rgb(255 255 255 / 0.65);
+  border-radius: 999px;
+  padding: 11px 18px;
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 600;
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass div[class*="bg-background"] {
+  background: rgb(6 64 88 / 0.3);
+  border: 1.5px solid rgb(255 255 255 / 0.65);
+  height: 24px;
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass div[class*="bg-primary"] {
+  background: rgb(255 255 255 / 0.45);
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass:has(svg) {
+  background: rgb(6 64 88 / 0.4);
+  border: 1.5px dashed rgb(255 255 255 / 0.6);
+  padding-left: 92px;
+  position: relative;
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass:has(svg)::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #ffffff, #ffd7ec 48%, #c99ae0);
+  box-shadow: 0 0 24px rgb(255 215 236 / 0.7);
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass:has(svg) svg {
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #0a6a8a;
+}
+[data-theme="aquarium"] .wall-page .frag-card.glass:has(svg) p {
+  color: #eafaff;
+  font-family: "Quicksand", sans-serif;
+  opacity: 0.92;
+}
+/* Send box: bright glass, pink Send. */
+[data-theme="aquarium"] .wall-page form.glass {
+  background: rgb(255 255 255 / 0.24);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 24px;
+  box-shadow: 0 14px 32px rgb(4 60 84 / 0.3);
+  color: #eafaff;
+}
+[data-theme="aquarium"] .wall-page form.glass :is(input, textarea, select) {
+  background: rgb(6 64 88 / 0.28);
+  border: 1.5px solid rgb(255 255 255 / 0.65);
+  border-radius: 16px;
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-size: 0.98rem;
+}
+[data-theme="aquarium"] .wall-page form.glass :is(input, textarea)::placeholder {
+  color: #dff6ff;
+  opacity: 0.85;
+}
+[data-theme="aquarium"] .wall-page form.glass button[type="submit"] {
+  background: linear-gradient(135deg, #ff9ecb, #ff6aa9);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 13px 32px;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgb(255 106 169 / 0.5);
+}
+[data-theme="aquarium"] .wall-page footer {
+  border-top: none;
+  color: #eafaff;
+}
+[data-theme="aquarium"] .wall-page footer p {
+  color: #eafaff;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+[data-theme="aquarium"] .wall-page footer :is(a, button) {
+  background: rgb(255 255 255 / 0.24);
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 999px;
+  color: #ffffff;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+}
+[data-theme="aquarium"] .wall-page .wall-decorations .decor {
+  width: 28px !important;
+  height: 28px !important;
+  opacity: 0.55;
+}

@@ -31,7 +31,7 @@ export type ThemeCategory =
   | "Bold"
   | "Classic";
 
-export type ThemeFont = "cormorant" | "inter" | "baloo" | "caveat" | "vt323" | "great-vibes" | "instrument-serif" | "fredoka" | "archivo" | "zen-maru" | "playfair";
+export type ThemeFont = "cormorant" | "inter" | "baloo" | "caveat" | "vt323" | "great-vibes" | "instrument-serif" | "fredoka" | "archivo" | "zen-maru" | "playfair" | "press-start" | "quicksand";
 
 /** The heading/display font of a theme. The body font stays Inter. */
 export const THEME_FONT_STACKS: Record<ThemeFont, string> = {
@@ -46,6 +46,8 @@ export const THEME_FONT_STACKS: Record<ThemeFont, string> = {
   archivo: '"Archivo Black", "Space Grotesk", ui-sans-serif, system-ui, sans-serif',
   "zen-maru": '"Zen Maru Gothic", "Fredoka", ui-sans-serif, system-ui, sans-serif',
   playfair: '"Playfair Display", "EB Garamond", ui-serif, Georgia, serif',
+  "press-start": '"Press Start 2P", "VT323", monospace',
+  quicksand: '"Quicksand", "Fredoka", ui-sans-serif, system-ui, sans-serif',
 };
 
 export const THEME_FONTS: { name: ThemeFont; label: string }[] = [
@@ -60,6 +62,8 @@ export const THEME_FONTS: { name: ThemeFont; label: string }[] = [
   { name: "archivo", label: "Poster bold" },
   { name: "zen-maru", label: "Rounded Japanese" },
   { name: "playfair", label: "Library serif" },
+  { name: "press-start", label: "Arcade pixel" },
+  { name: "quicksand", label: "Soft rounded" },
 ];
 
 /** How a wall's message cards are shaped and finished. */
@@ -200,6 +204,76 @@ export const THEMES: ThemeDef[] = [
     decorations: ["sparkles"],
     defaults: { bg: "#241610", accent: "#8c2434", secondary: "#3a2418", card: "#f3e7cf", ink: "#3d2a1a" },
     card: { bg: ["#f3e7cf", "#efe0c2", "#f7edd8"], ink: "#3d2a1a", muted: "#8a6f4d", accent: "#8c2434", letter: "#f3e7cf", letterInk: "#3d2a1a" },
+  },
+  {
+    // Reading Room (29 Dec 2026): autumn sunset banner, parchment
+    // page, cream cards, wax-sealed note. Third preview batch;
+    // finish rules in full-themes-batch3.css.
+    name: "reading-room",
+    label: "Reading Room",
+    blurb: "Autumn sunset, parchment, cream pages",
+    category: "New",
+    font: "cormorant",
+    cardStyle: "rounded",
+    decorations: ["sparkles"],
+    defaults: { bg: "#f3dfba", accent: "#b8541f", secondary: "#f6ddc4", card: "#fdf6e7", ink: "#4a2c14" },
+    card: { bg: ["#fdf6e7", "#f6ddc4", "#fffaf0"], ink: "#4a2c14", muted: "#9a6c3c", accent: "#b8541f", letter: "#fdf6e7", letterInk: "#4a2c14" },
+  },
+  {
+    // Study Panel (29 Dec 2026): graph paper, brown side rail of
+    // sewing buttons that really navigate, pink checked rows.
+    // Third preview batch; finish in full-themes-batch3.css.
+    name: "study-panel",
+    label: "Study Panel",
+    blurb: "Graph paper, button rail, pink study rows",
+    category: "New",
+    font: "caveat",
+    cardStyle: "rounded",
+    decorations: ["stars"],
+    defaults: { bg: "#f7f3ea", accent: "#e58aa8", secondary: "#f4c6d4", card: "#fdfaf2", ink: "#4a3b2c" },
+    card: { bg: ["#f9d7e2", "#fbe3ec", "#fdfaf2"], ink: "#4a3b2c", muted: "#a05a7a", accent: "#c46a8a", letter: "#fdfaf2", letterInk: "#4a3b2c" },
+  },
+  {
+    // Timeline (29 Dec 2026): clean white feed, blue cover, flat
+    // posts with hairlines. No logos, just the feed shape.
+    // Third preview batch; finish in full-themes-batch3.css.
+    name: "timeline",
+    label: "Timeline",
+    blurb: "White feed, blue cover, flat posts",
+    category: "New",
+    font: "inter",
+    cardStyle: "minimal",
+    decorations: [],
+    defaults: { bg: "#ffffff", accent: "#1d9bf0", secondary: "#eff3f4", card: "#ffffff", ink: "#0f1419" },
+    card: { bg: ["#ffffff", "#f7f9f9", "#eff3f4"], ink: "#0f1419", muted: "#536471", accent: "#1d9bf0", letter: "#ffffff", letterInk: "#0f1419" },
+  },
+  {
+    // Retro Arcade (29 Dec 2026): neon cabinet, pixel type, high
+    // score cards. Third preview batch; finish in
+    // full-themes-batch3.css.
+    name: "retro-arcade",
+    label: "Retro Arcade",
+    blurb: "Neon cabinet, pixel type, high scores",
+    category: "New",
+    font: "press-start",
+    cardStyle: "minimal",
+    decorations: ["stars"],
+    defaults: { bg: "#0b0618", accent: "#ff2d95", secondary: "#241055", card: "#180626", ink: "#e8f6ff" },
+    card: { bg: ["#180626", "#12082e", "#04222e"], ink: "#e8f6ff", muted: "#b18cff", accent: "#ff2d95", letter: "#180626", letterInk: "#e8f6ff" },
+  },
+  {
+    // Aquarium (29 Dec 2026): deep teal water, glass cards,
+    // jellyfish glow, bubbles. Third preview batch; finish in
+    // full-themes-batch3.css.
+    name: "aquarium",
+    label: "Aquarium",
+    blurb: "Deep teal water, glass cards, bubbles",
+    category: "New",
+    font: "quicksand",
+    cardStyle: "floating",
+    decorations: ["sparkles"],
+    defaults: { bg: "#14708e", accent: "#ff6aa9", secondary: "#2a9db8", card: "#2a7d99", ink: "#eafaff" },
+    card: { bg: ["#2a7d99", "#1d6a86", "#0f5a76"], ink: "#eafaff", muted: "#bdefff", accent: "#ff6aa9", letter: "#1d6a86", letterInk: "#eafaff" },
   },
   {
     name: "cherry",

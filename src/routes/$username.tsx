@@ -100,6 +100,7 @@ function Wall() {
   const { profile: myProfile } = useSession();
   const { setTheme } = useTheme();
   const formRef = useRef<HTMLDivElement>(null);
+  const fragmentsRef = useRef<HTMLElement>(null);
   const themedFor = useRef<string | null>(null);
   const [serendipityOpen, setSerendipityOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -325,6 +326,28 @@ function Wall() {
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
   }
 
+  // Study Panel's side rail is real navigation, not decoration
+  // (29 Dec 2026): its sewing buttons scroll to the fragments,
+  // switch to Q&A, scroll to the send box, copy the wall link,
+  // and, for the owner only, open the gate. The rail only renders
+  // on that theme; every other wall is untouched.
+  function scrollToFragments() {
+    setTab("board");
+    setTimeout(
+      () => fragmentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      50,
+    );
+  }
+
+  async function shareWall() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success("Wall link copied");
+    } catch {
+      toast.error("Could not copy the link");
+    }
+  }
+
   async function submitReport() {
     setReporting(true);
     try {
@@ -346,6 +369,38 @@ function Wall() {
           footer move together. With the hero and footer pinned
           outside the scroller, a tall hero left only a narrow
           strip that scrolled and the wall felt stuck (29 Dec 2026). */}
+      {wallThemeName === "study-panel" && (
+        <nav className="study-side-nav" aria-label="Wall">
+          <span className="study-side-initial" aria-hidden>
+            {ownerName.charAt(0).toUpperCase()}
+          </span>
+          <button type="button" onClick={scrollToFragments} aria-label="Fragments">
+            <span className="study-button study-button-red" aria-hidden />
+            <span className="study-side-label">Fragments</span>
+          </button>
+          {qaOn && (
+            <button type="button" onClick={() => setTab("ama")} aria-label="Q&A">
+              <span className="study-button study-button-blue" aria-hidden />
+              <span className="study-side-label">Q&amp;A</span>
+            </button>
+          )}
+          <button type="button" onClick={scrollToForm} aria-label="Leave a fragment">
+            <span className="study-button study-button-pink" aria-hidden />
+            <span className="study-side-label">Leave</span>
+          </button>
+          <button type="button" onClick={shareWall} aria-label="Share wall">
+            <span className="study-button study-button-teal" aria-hidden />
+            <span className="study-side-label">Share</span>
+          </button>
+          {isOwner && (
+            <Link to="/gate" aria-label="Gate">
+              <span className="study-button study-button-gold" aria-hidden />
+              <span className="study-side-label">Gate</span>
+            </Link>
+          )}
+        </nav>
+      )}
+
       <div className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
       <Hero
         displayName={profile.display_name}
@@ -401,7 +456,7 @@ function Wall() {
         ownerName={ownerName}
       />
 
-      <main className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-6 sm:py-8">
+      <main ref={fragmentsRef} className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-6 sm:py-8">
         <div className="mb-6 flex justify-center">
           <div
             className={`glass grid w-full ${

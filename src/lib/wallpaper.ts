@@ -89,6 +89,11 @@ const FULL_LOOK_THEMES = new Set([
   "sakura",
   "tech-terminal",
   "library",
+  "reading-room",
+  "study-panel",
+  "timeline",
+  "retro-arcade",
+  "aquarium",
 ]);
 
 export function themeOwnsWallpaper(theme: string | null | undefined): boolean {
