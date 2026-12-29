@@ -218,3 +218,504 @@ html[data-theme="strawberry-lemonade"]:not(.has-wallpaper) body {
   height: 32px !important;
   opacity: 0.45;
 }
+
+/* ================================================================
+   V2, 29 Dec 2026 evening: match the approved preview screenshots.
+   The first version shipped the palettes on the plain wall layout
+   and Angelic called it ugly and different from the screenshot she
+   approved. She was right. This section rebuilds the composition:
+   Phone Diary gets its hot pink phone frame, search pill, white
+   profile card and sky/green split fragment cards with stickers;
+   Strawberry Lemonade gets its pink top bar, grey star, sticker
+   headline, cream outlined cards and checkerboard poll frame.
+   CSS only, scoped to the wall, no markup changes. The
+   returning-phone wallpaper painting above stays untouched.
+   ================================================================ */
+
+/* ---------- Phone Diary: the phone frame ---------- */
+/* The preview is a hot pink phone on pale dots. On a real phone
+   the wall itself is the phone: saturated pink, white dots, a
+   deeper pink frame edge. */
+[data-theme="phone-diary"] .wall-page {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.35) 2px, transparent 2.6px),
+    linear-gradient(180deg, #ff5fa2, #ff7fb4 55%, #ff9ec7);
+  background-size: 26px 26px, auto;
+  box-shadow: inset 0 0 0 3px #d6336c;
+}
+[data-theme="phone-diary"] .wall-page header > div:first-child {
+  background: transparent !important;
+}
+
+/* Search-pill header: white pill, pink words. */
+[data-theme="phone-diary"] .wall-page header nav {
+  margin: 14px 16px 0;
+  padding: 10px 18px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 rgb(194 46 110 / 0.35);
+}
+[data-theme="phone-diary"] .wall-page header nav > a {
+  color: #f43f8e;
+  font-family: "Baloo 2", "Fredoka", sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-theme="phone-diary"] .wall-page header nav a[class*="bg-card"],
+[data-theme="phone-diary"] .wall-page header nav button {
+  background: #ffe3ef;
+  border: 2px solid #ffb3d1;
+  border-radius: 999px;
+  color: #c22e6e;
+  font-weight: 700;
+}
+
+/* White profile card with the heart badge, like the preview. */
+[data-theme="phone-diary"] .wall-page header > div[class*="max-w-3xl"] {
+  position: relative;
+  margin: 18px 16px 6px;
+  padding: 26px 22px 24px;
+  background: #fff;
+  border-radius: 32px;
+  box-shadow: 0 8px 0 rgb(194 46 110 / 0.3);
+}
+[data-theme="phone-diary"] .wall-page header > div[class*="max-w-3xl"]::after {
+  content: "♥";
+  position: absolute;
+  top: -16px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 0 #ffd0e2;
+  color: #ff4f97;
+  font-size: 20px;
+}
+[data-theme="phone-diary"] .wall-page header h1 {
+  color: #f43f8e;
+  font-family: "Baloo 2", "Fredoka", sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+[data-theme="phone-diary"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 14px;
+  background: #ffe3ef;
+  border-radius: 999px;
+  color: #c22e6e;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+/* Bio sits in the pink speech box from the preview. */
+[data-theme="phone-diary"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: #ff8fbe;
+  border-radius: 20px;
+  color: #fff;
+  font-size: 1.05rem;
+  text-align: left;
+}
+[data-theme="phone-diary"] .wall-page header a[class*="bg-card"] {
+  background: #fff0f6;
+  border: 2px solid #ffb3d1;
+  border-radius: 999px;
+  color: #c22e6e;
+  font-weight: 700;
+}
+[data-theme="phone-diary"] .wall-page header button[class*="bg-primary"] {
+  background: #ff4f97;
+  color: #fff;
+  border-radius: 999px;
+  padding: 14px 30px;
+  font-size: 1.05rem;
+}
+
+/* Tabs as the pale pink toggle track, hot pink active pill. */
+[data-theme="phone-diary"] .wall-page main > div:first-child > div.glass {
+  background: #ffd0e2;
+  border: none;
+  border-radius: 999px;
+  box-shadow: none;
+  padding: 5px;
+}
+[data-theme="phone-diary"] .wall-page main > div:first-child button {
+  border-radius: 999px;
+  color: #c22e6e;
+  font-weight: 700;
+}
+[data-theme="phone-diary"] .wall-page main > div:first-child button[class*="bg-primary"] {
+  background: #ff4f97;
+  color: #fff;
+  box-shadow: 0 3px 0 #c22e6e;
+}
+
+/* Section headings as white sticker pills on the pink. */
+[data-theme="phone-diary"] .wall-page main h2 {
+  display: inline-block;
+  padding: 6px 22px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 rgb(194 46 110 / 0.35);
+  color: #f43f8e;
+  font-family: "Baloo 2", "Fredoka", sans-serif;
+  font-weight: 800;
+}
+[data-theme="phone-diary"] .wall-page main > div:has(> h2) {
+  text-align: center;
+}
+
+/* Fragment cards: sky over green split, white note panel, sticker
+   word bottom right, exactly the preview's photo-strip cards.
+   Fragment cards are .frag-card without .glass; polls and sealed
+   notes carry .glass and stay white below. */
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) {
+  position: relative;
+  border: none;
+  border-radius: 26px;
+  padding: 34px 30px 58px;
+  background:
+    linear-gradient(#fff, #fff) center 16px / calc(100% - 32px) calc(100% - 104px) no-repeat,
+    linear-gradient(180deg, #a8ddf2 0 54%, #74c93a 54% 100%);
+  box-shadow: 0 8px 0 rgb(194 46 110 / 0.3);
+  color: #1e4d2b;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) p {
+  color: #1e4d2b;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass)::after {
+  content: "LOVE?!";
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+  transform: rotate(-4deg);
+  color: #fff;
+  font-family: "Baloo 2", "Fredoka", sans-serif;
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  text-shadow: 2px 2px 0 #f43f8e;
+  pointer-events: none;
+}
+[data-theme="phone-diary"] .wall-page div:nth-of-type(3n + 2) > .frag-card:not(.glass)::after {
+  content: "OMG!?";
+}
+[data-theme="phone-diary"] .wall-page div:nth-of-type(3n) > .frag-card:not(.glass)::after {
+  content: "BABY!!";
+}
+
+/* Poll and sealed cards: white, big radius, pink headings. */
+[data-theme="phone-diary"] .wall-page .frag-card.glass {
+  background: #fff;
+  border: none;
+  border-radius: 30px;
+  box-shadow: 0 8px 0 rgb(194 46 110 / 0.3);
+  color: #8a2b57;
+}
+[data-theme="phone-diary"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #f43f8e;
+  font-family: "Baloo 2", "Fredoka", sans-serif;
+  font-weight: 800;
+}
+[data-theme="phone-diary"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: #ffe3ef;
+  border: none;
+  border-radius: 999px;
+  padding: 14px 20px;
+  color: #8a2b57;
+  font-weight: 700;
+}
+[data-theme="phone-diary"] .wall-page .frag-card.glass div[class*="bg-background"] {
+  background: #ffe3ef;
+  height: 14px;
+}
+[data-theme="phone-diary"] .wall-page .frag-card.glass div[class*="bg-primary"] {
+  background: #ff8fbe;
+}
+
+/* Send box: white diary page, dashed writing area, press button. */
+[data-theme="phone-diary"] .wall-page form.glass {
+  background: #fff;
+  border: none;
+  border-radius: 32px;
+  box-shadow: 0 8px 0 rgb(194 46 110 / 0.3);
+  color: #8a2b57;
+}
+[data-theme="phone-diary"] .wall-page form.glass button[type="submit"] {
+  background: #ff4f97;
+  color: #fff;
+  padding: 14px 34px;
+  font-size: 1.05rem;
+}
+
+/* Footer words white on the pink frame. */
+[data-theme="phone-diary"] .wall-page footer {
+  border-top: none;
+  color: #fff;
+}
+[data-theme="phone-diary"] .wall-page footer p {
+  color: #fff;
+}
+[data-theme="phone-diary"] .wall-page footer :is(a, button) {
+  background: #fff;
+  border: none;
+  border-radius: 999px;
+  color: #c22e6e;
+  font-weight: 700;
+}
+
+/* ---------- Strawberry Lemonade: the poster ---------- */
+/* Pink top bar with white words, like the preview's masthead. */
+[data-theme="strawberry-lemonade"] .wall-page header nav {
+  margin: 14px 16px 0;
+  padding: 10px 18px;
+  background: #ff8fb8;
+  border-radius: 14px;
+}
+[data-theme="strawberry-lemonade"] .wall-page header nav > a {
+  color: #fff;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  text-transform: lowercase;
+}
+[data-theme="strawberry-lemonade"] .wall-page header nav a[class*="bg-card"],
+[data-theme="strawberry-lemonade"] .wall-page header nav button {
+  background: #fbfff2;
+  border: 2px solid #2c4a12;
+  border-radius: 999px;
+  color: #2c4a12;
+  font-weight: 700;
+}
+
+/* Grey star behind the sticker headline. */
+[data-theme="strawberry-lemonade"] .wall-page header > div[class*="max-w-3xl"] {
+  position: relative;
+  padding-top: 34px;
+}
+[data-theme="strawberry-lemonade"] .wall-page header > div[class*="max-w-3xl"]::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 230px;
+  height: 230px;
+  transform: translateX(-50%) rotate(8deg);
+  background: #c9c9d6;
+  clip-path: polygon(50% 0, 62% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 38% 35%);
+  pointer-events: none;
+}
+[data-theme="strawberry-lemonade"] .wall-page header h1 {
+  position: relative;
+  color: #fff;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+  -webkit-text-stroke: 2px #2c4a12;
+  text-shadow:
+    3px 3px 0 #ff5f9e,
+    -1px -1px 0 #2c4a12,
+    1px -1px 0 #2c4a12,
+    -1px 1px 0 #2c4a12;
+}
+/* Handle as the tilted dark green pill under the headline. */
+[data-theme="strawberry-lemonade"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  position: relative;
+  display: inline-block;
+  margin-top: 14px;
+  padding: 7px 20px;
+  background: #2c4a12;
+  border-radius: 8px;
+  color: #e9f7c9;
+  font-weight: 700;
+  transform: rotate(-1.5deg);
+}
+/* Bio in the cream profile card: dark outline, hard pink shadow. */
+[data-theme="strawberry-lemonade"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  position: relative;
+  margin-top: 22px;
+  padding: 20px 22px;
+  background: #fbfff2;
+  border: 3px solid #2c4a12;
+  border-radius: 28px;
+  box-shadow: 7px 7px 0 #ff8fb8;
+  color: #2c4a12;
+  text-align: left;
+}
+[data-theme="strawberry-lemonade"] .wall-page header a[class*="bg-card"] {
+  background: #fbfff2;
+  border: 2px solid #2c4a12;
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 #7fc24a;
+  color: #2c4a12;
+  font-weight: 700;
+}
+[data-theme="strawberry-lemonade"] .wall-page header button[class*="bg-primary"] {
+  background: #2c4a12;
+  color: #e9f7c9;
+  border-radius: 999px;
+  padding: 14px 30px;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  text-transform: uppercase;
+}
+
+/* Tabs: cream track, dark outline, pink active pill. */
+[data-theme="strawberry-lemonade"] .wall-page main > div:first-child > div.glass {
+  background: #e9f7c9;
+  border: 3px solid #2c4a12;
+  border-radius: 999px;
+  box-shadow: 5px 5px 0 #ff8fb8;
+  padding: 4px;
+}
+[data-theme="strawberry-lemonade"] .wall-page main > div:first-child button {
+  border-radius: 999px;
+  color: #2c4a12;
+  font-weight: 700;
+}
+[data-theme="strawberry-lemonade"] .wall-page main > div:first-child button[class*="bg-primary"] {
+  background: #ff5f9e;
+  color: #fff;
+}
+
+/* Section headings: poster type with the pink offset. */
+[data-theme="strawberry-lemonade"] .wall-page main h2 {
+  color: #2c4a12;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  text-transform: lowercase;
+  text-shadow: 2px 2px 0 #ff8fb8;
+}
+
+/* Fragment cards: white, dark outline, green hard shadow, pink
+   caps label, TOP starburst on the first card. */
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) {
+  position: relative;
+  background: #fff;
+  border: 3px solid #2c4a12;
+  border-radius: 24px;
+  box-shadow: 7px 7px 0 #7fc24a;
+  color: #2c4a12;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) p {
+  color: #2c4a12;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card:not(.glass) p[class*="italic"] {
+  color: #ff5f9e;
+  font-style: normal;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 1;
+}
+[data-theme="strawberry-lemonade"] .wall-page div[class*="columns-1"] > div:first-child .frag-card:not(.glass)::after {
+  content: "TOP";
+  position: absolute;
+  top: -22px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  transform: rotate(12deg);
+  background: #ff5f9e;
+  clip-path: polygon(50% 0, 59% 12%, 72% 4%, 74% 18%, 88% 14%, 86% 28%, 100% 30%, 92% 42%, 100% 52%, 88% 58%, 94% 72%, 80% 72%, 82% 86%, 68% 82%, 62% 96%, 52% 86%, 40% 98%, 36% 84%, 22% 90%, 22% 76%, 8% 78%, 12% 64%, 0 56%, 10% 46%, 2% 34%, 16% 30%, 14% 16%, 28% 20%, 32% 6%, 42% 14%);
+  color: #fff;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* Poll: checkerboard frame around a cream centre, pill options
+   with dark outlines and pink results, like the preview. */
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass {
+  position: relative;
+  background:
+    linear-gradient(#fbfff2, #fbfff2) center / calc(100% - 36px) calc(100% - 36px) no-repeat,
+    repeating-conic-gradient(#cdeea0 0% 25%, #fbfff2 0% 50%) 0 0 / 36px 36px;
+  border: 3px solid #2c4a12;
+  border-radius: 28px;
+  box-shadow: 7px 7px 0 #ff8fb8;
+  padding: 40px 38px;
+  color: #2c4a12;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #2c4a12;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  text-transform: lowercase;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: #fff;
+  border: 3px solid #2c4a12;
+  border-radius: 999px;
+  padding: 13px 20px;
+  color: #2c4a12;
+  font-weight: 700;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass button[class*="border-border"]:hover {
+  background: #ffe3ef;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass div[class*="bg-background"] {
+  background: #fff;
+  border: 2px solid #2c4a12;
+  height: 16px;
+}
+[data-theme="strawberry-lemonade"] .wall-page .frag-card.glass div[class*="bg-primary"] {
+  background: #ff8fb8;
+}
+
+/* Send box: cream card, green outline, pink shadow, dark SEND. */
+[data-theme="strawberry-lemonade"] .wall-page form.glass {
+  background: #fbfff2;
+  border: 3px solid #2c4a12;
+  border-radius: 28px;
+  box-shadow: 7px 7px 0 #ff8fb8;
+  color: #2c4a12;
+}
+[data-theme="strawberry-lemonade"] .wall-page form.glass button[type="submit"] {
+  background: #2c4a12;
+  color: #e9f7c9;
+  padding: 14px 36px;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+}
+
+/* Footer as the pink bottom bar from the preview. */
+[data-theme="strawberry-lemonade"] .wall-page footer {
+  margin: 0 16px 16px;
+  background: #ff8fb8;
+  border-top: none;
+  border-radius: 14px;
+  color: #fff;
+}
+[data-theme="strawberry-lemonade"] .wall-page footer p {
+  color: #fff;
+  font-weight: 700;
+}
+[data-theme="strawberry-lemonade"] .wall-page footer :is(a, button) {
+  background: #fbfff2;
+  border: 2px solid #2c4a12;
+  border-radius: 999px;
+  color: #2c4a12;
+  font-weight: 700;
+}
+
+/* V2 polish from the first screenshot round: bigger headlines like
+   the previews, reactions readable on the green, subtitle white
+   on the pink frame. */
+[data-theme="phone-diary"] .wall-page header h1,
+[data-theme="strawberry-lemonade"] .wall-page header h1 {
+  font-size: clamp(2.75rem, 13vw, 4rem);
+  line-height: 1.02;
+}
+[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) div[class*="flex-wrap"] button {
+  color: #fff;
+  font-weight: 800;
+}
+[data-theme="phone-diary"] .wall-page main div:has(> h2) > p {
+  color: #fff;
+  font-weight: 600;
+}
