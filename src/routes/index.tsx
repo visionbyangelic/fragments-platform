@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSession } from "@/hooks/use-session";
 
 export const Route = createFileRoute("/")({
@@ -15,137 +16,366 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-// The hybrid Angelic picked: pink diary base, sunshine bubble hero,
-// mint envelope accents. Same little world as signup, login and the
-// paper-note fragment, so the whole site feels like one app. The pitch
-// stays honest: signed or anonymous, the sender chooses, never just
-// another anonymous app.
+// The pocket front page. Notes tucked into a pocket, drag through
+// them, tap one and it pops out as a paper note you can turn over.
+// Nine colour worlds, one picked at random each visit, so opening
+// the link never looks quite the same twice. Adult, playful, for
+// everyone: the colour comes from the notes, not a mascot.
 
-const roundFont = { fontFamily: "'Baloo 2', 'Nunito', system-ui, sans-serif" } as const;
+type Palette = {
+  name: string;
+  bg: string;
+  bg2: string;
+  ink: string;
+  muted: string;
+  accent: string;
+  onAccent: string;
+  pocket: string;
+  pocket2: string;
+  pocketInk: string;
+  pocketMuted: string;
+  card: string;
+  line: string;
+  notes: string[];
+};
 
-function Cloud({ className, style }: { className?: string; style?: React.CSSProperties }) {
+const PALETTES: Palette[] = [
+  {
+    name: "rich neutral",
+    bg: "#e8ded2", bg2: "#d8c8b4", ink: "#2b2119", muted: "#6d5c4d",
+    accent: "#8a4b2a", onAccent: "#fff8ec",
+    pocket: "#4a382a", pocket2: "#38291e", pocketInk: "#f5eadc", pocketMuted: "#cbb493",
+    card: "#fffdf8", line: "rgba(43,33,25,0.18)",
+    notes: ["#fff8ec", "#e7d3b8", "#d9c2a3", "#efe4d2", "#cbb493", "#f3e7d3"],
+  },
+  {
+    name: "deep teal",
+    bg: "#0f3d3e", bg2: "#145052", ink: "#f3ead8", muted: "#b8cdc7",
+    accent: "#d9a441", onAccent: "#2a1e05",
+    pocket: "#082b2c", pocket2: "#062122", pocketInk: "#f3ead8", pocketMuted: "#9db8b0",
+    card: "#f7ecd4", line: "rgba(243,234,216,0.28)",
+    notes: ["#f7ecd4", "#d8e6da", "#e9d8ae", "#cfe0dc", "#f0dfc2", "#e2ecdf"],
+  },
+  {
+    name: "navy coral",
+    bg: "#16233f", bg2: "#1d3157", ink: "#f4efe6", muted: "#b7c2d6",
+    accent: "#ff6b57", onAccent: "#33120a",
+    pocket: "#0d1628", pocket2: "#0a1120", pocketInk: "#f4efe6", pocketMuted: "#93a5c4",
+    card: "#fff6e8", line: "rgba(244,239,230,0.28)",
+    notes: ["#fff6e8", "#ffd9cf", "#dbe6f5", "#f3e2c7", "#d7e8e2", "#f6e3da"],
+  },
+  {
+    name: "forest cream",
+    bg: "#e9e4d4", bg2: "#dfe5d2", ink: "#1e3325", muted: "#5d6f5f",
+    accent: "#245c3a", onAccent: "#f2ecd9",
+    pocket: "#1e4630", pocket2: "#163625", pocketInk: "#f2ecd9", pocketMuted: "#aec4ae",
+    card: "#fffaf0", line: "rgba(30,51,37,0.18)",
+    notes: ["#fffaf0", "#e3ecd8", "#f0dfbd", "#d8e4cf", "#efe6d2", "#e9efdc"],
+  },
+  {
+    name: "charcoal amber",
+    bg: "#232323", bg2: "#2e2a26", ink: "#f5ead6", muted: "#c2b6a4",
+    accent: "#e8a33d", onAccent: "#2a1a05",
+    pocket: "#171717", pocket2: "#101010", pocketInk: "#f5ead6", pocketMuted: "#a89a85",
+    card: "#fff6e3", line: "rgba(245,234,214,0.28)",
+    notes: ["#fff6e3", "#f0d9ae", "#e8e0d0", "#d9c8a8", "#efe4cf", "#e5d5b8"],
+  },
+  {
+    name: "burgundy cream",
+    bg: "#f1e6da", bg2: "#e8d8ce", ink: "#3d1f26", muted: "#7a5c60",
+    accent: "#7c2438", onAccent: "#f6eadc",
+    pocket: "#571c2b", pocket2: "#431523", pocketInk: "#f6eadc", pocketMuted: "#c9a3a8",
+    card: "#fff8ec", line: "rgba(61,31,38,0.18)",
+    notes: ["#fff8ec", "#efd9d2", "#e6d3bd", "#f2e4da", "#ddc8b8", "#f0dfd3"],
+  },
+  {
+    name: "slate mint",
+    bg: "#e6ebe9", bg2: "#d7e2de", ink: "#22313a", muted: "#5f737d",
+    accent: "#177e70", onAccent: "#eef5f1",
+    pocket: "#33454f", pocket2: "#273842", pocketInk: "#eef5f1", pocketMuted: "#a7bcc4",
+    card: "#fffdf4", line: "rgba(34,49,58,0.18)",
+    notes: ["#fffdf4", "#d9ece5", "#e2e8ec", "#f0e6cf", "#d4e6df", "#e6efe9"],
+  },
+  {
+    name: "dark pocket",
+    bg: "#191423", bg2: "#241b33", ink: "#f7efe3", muted: "#b9aec4",
+    accent: "#ff7a66", onAccent: "#33120a",
+    pocket: "#2a1f3d", pocket2: "#211832", pocketInk: "#f7efe3", pocketMuted: "#a99bbd",
+    card: "#fffdf4", line: "rgba(247,239,227,0.28)",
+    notes: ["#fffdf4", "#ffd7e0", "#ffe89a", "#cdeedd", "#d3e4fb", "#e7dcfb"],
+  },
+  {
+    name: "pink diary",
+    bg: "#ffeef3", bg2: "#fff5f8", ink: "#33261d", muted: "#9a8578",
+    accent: "#e75484", onAccent: "#ffffff",
+    pocket: "#ffe45c", pocket2: "#ffd94d", pocketInk: "#33261d", pocketMuted: "#6b5426",
+    card: "#ffffff", line: "rgba(51,38,29,0.18)",
+    notes: ["#ffffff", "#fff5f8", "#fff8d6", "#eaf7f0", "#eeeaff", "#ffeef3"],
+  },
+];
+
+const SESSION_KEY = "fragments-landing-theme";
+
+type Note = {
+  tag: string;
+  body: string;
+  sig?: string;
+  kind: "note" | "poll" | "sealed" | "quiz";
+  back: string;
+};
+
+const NOTES: Note[] = [
+  {
+    tag: "Signed note",
+    body: "You made the best part of my school days, and even after school you were still my guy.",
+    sig: "- Faith",
+    kind: "note",
+    back: "written for Angelic, kept on her wall",
+  },
+  {
+    tag: "Anonymous",
+    body: "You make me nervous. I really admire you.",
+    sig: "no name",
+    kind: "note",
+    back: "no name, still kept",
+  },
+  {
+    tag: "Poll",
+    body: "Should I cut my hair?",
+    kind: "poll",
+    back: "the people have voted",
+  },
+  {
+    tag: "Sealed note",
+    body: "Opens on your birthday.",
+    sig: "sealed by Tobi",
+    kind: "sealed",
+    back: "sealed until the day",
+  },
+  {
+    tag: "Quiz",
+    body: "How well do you know me?",
+    kind: "quiz",
+    back: "answers stay on the wall",
+  },
+  {
+    tag: "Question",
+    body: "What is one thing you never told me?",
+    sig: "ask anything",
+    kind: "note",
+    back: "asked, and answered",
+  },
+];
+
+const serif = { fontFamily: "'Instrument Serif', Georgia, serif" } as const;
+const hand = { fontFamily: "'Caveat', cursive" } as const;
+
+function NoteFace({ note, large }: { note: Note; large?: boolean }) {
   return (
-    <span aria-hidden className={`absolute rounded-full bg-white ${className ?? ""}`} style={style}>
-      <span className="absolute -top-[95%] left-[16%] h-[180%] w-[55%] rounded-full bg-white" />
-      <span className="absolute -top-[55%] right-[14%] h-[130%] w-[38%] rounded-full bg-white" />
-    </span>
+    <>
+      <div
+        className={`font-extrabold uppercase opacity-55 ${large ? "text-[11px] tracking-[0.14em]" : "text-[10px] tracking-[0.12em]"}`}
+      >
+        {note.tag}
+      </div>
+      {note.kind === "sealed" && (
+        <div
+          aria-hidden
+          className={`grid place-items-center rounded-full bg-[#7c2438] text-[#f6eadc] ${large ? "my-4 h-16 w-16 text-[26px]" : "my-2.5 h-11 w-11 text-lg"}`}
+          style={serif}
+        >
+          F
+        </div>
+      )}
+      <p
+        style={serif}
+        className={large ? "mt-3 text-[27px] leading-[1.35]" : "mt-2 text-[19px] leading-[1.25]"}
+      >
+        {note.body}
+      </p>
+      {note.kind === "poll" && (
+        <div className={large ? "mt-5" : "mt-3"}>
+          {[
+            ["Yes, do it", 68],
+            ["Keep it", 32],
+          ].map(([label, pct]) => (
+            <div key={label as string} className={large ? "mb-3" : "mb-2"}>
+              <div className="flex justify-between text-[13px] font-bold">
+                <span>{label}</span>
+                <span>{pct}%</span>
+              </div>
+              <div className="mt-1 h-[9px] overflow-hidden rounded-full bg-black/15">
+                <div className="h-full rounded-full bg-black/70" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {note.kind === "quiz" && (
+        <div className={large ? "mt-5 flex gap-2" : "mt-3 flex flex-wrap gap-1.5"}>
+          {["Very well", "Not yet"].map((o) => (
+            <span
+              key={o}
+              className="rounded-full border-[1.5px] border-black/35 px-3.5 py-1.5 text-[13px] font-bold"
+            >
+              {o}
+            </span>
+          ))}
+        </div>
+      )}
+      {note.sig && (
+        <div
+          style={hand}
+          className={large ? "mt-6 text-[28px] opacity-80" : "mt-2 block text-[20px] opacity-75"}
+        >
+          {note.sig}
+        </div>
+      )}
+    </>
   );
 }
-
-function Mascot() {
-  return (
-    <div aria-hidden className="relative mx-auto h-[74px] w-full max-w-[360px] lg:h-[330px]">
-      <span className="absolute bottom-3 right-[168px] text-sm font-extrabold text-[#e75484] lg:bottom-auto lg:left-2 lg:right-auto lg:top-1 lg:text-2xl">✦</span>
-      <span className="absolute bottom-8 right-0 hidden text-lg font-extrabold text-[#159c8d] lg:block">✦</span>
-      {/* Speech bubble mascot, original to Fragments */}
-      <div className="absolute right-1 top-0 h-[78px] w-[94px] rotate-[5deg] rounded-[36px] rounded-bl-[12px] bg-white shadow-[0_6px_0_rgba(180,130,0,0.16)] lg:right-16 lg:top-6 lg:h-[208px] lg:w-[238px] lg:rotate-[6deg] lg:rounded-[76px] lg:rounded-bl-[18px] lg:shadow-[0_9px_0_rgba(180,130,0,0.16)]">
-        <span className="absolute left-[14px] top-[58%] h-[9px] w-[17px] rounded-full bg-[#ffb3c2] lg:left-[22px] lg:h-[19px] lg:w-[34px]" />
-        <span className="absolute right-[14px] top-[58%] h-[9px] w-[17px] rounded-full bg-[#ffb3c2] lg:right-[22px] lg:h-[19px] lg:w-[34px]" />
-        <span className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 text-center leading-none">
-          <span className="flex justify-center gap-[28px] lg:gap-[52px]">
-            <span className="block h-[7px] w-[7px] rounded-full bg-[#33261d] lg:h-[14px] lg:w-[14px]" />
-            <span className="block h-[7px] w-[7px] rounded-full bg-[#33261d] lg:h-[14px] lg:w-[14px]" />
-          </span>
-          <span className="mt-[1px] block text-[15px] lg:mt-[3px] lg:text-[30px]">◡</span>
-        </span>
-      </div>
-      {/* Envelope with heart seal, tucked at the bubble's corner */}
-      <div className="absolute bottom-1 right-[106px] h-[44px] w-[62px] -rotate-[7deg] rounded-[10px] border-[2.5px] border-[#a8e6d5] bg-white shadow-[0_8px_18px_rgba(35,150,130,0.16)] lg:bottom-10 lg:left-6 lg:right-auto lg:h-[84px] lg:w-[118px] lg:-rotate-[9deg] lg:rounded-[16px] lg:border-[3px]">
-        <span
-          className="absolute inset-0 rounded-[13px]"
-          style={{
-            background:
-              "linear-gradient(to bottom right, transparent 49%, #cdeef2 50%, transparent 51%), linear-gradient(to bottom left, transparent 49%, #cdeef2 50%, transparent 51%)",
-          }}
-        />
-        <span className="absolute -right-[9px] -top-[11px] grid h-[23px] w-[23px] place-items-center rounded-full border-[3px] border-white bg-[#ff8fab] text-[11px] text-white lg:-right-[13px] lg:-top-[15px] lg:h-9 lg:w-9 lg:border-4 lg:text-[15px]">
-          ♥
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function WallPreview() {
-  // A wall the way a visitor meets it. Illustrative copy, clearly a
-  // preview: signed note first, anonymous second, because the sender
-  // choosing is the point.
-  return (
-    <div className="relative rotate-[1.1deg] rounded-[28px] bg-white p-4 shadow-[0_14px_34px_rgba(220,120,150,0.20)] lg:rounded-[34px] lg:p-5">
-      <span className="absolute -top-[15px] right-[30px] rotate-3 rounded bg-[#b8ead9] px-4 py-1.5 text-xs font-extrabold text-[#23765d]">
-        my people ♡
-      </span>
-      <div className="flex items-center gap-2.5">
-        <span className="grid h-[38px] w-[38px] place-items-center rounded-full bg-[#ffe45c] text-lg lg:h-11 lg:w-11 lg:text-[21px]">🌸</span>
-        <div>
-          <p className="text-[17px] font-extrabold leading-tight">angelic&rsquo;s wall</p>
-          <p className="text-[13px] font-bold text-[#9a8578]">myfragment.link/angelic</p>
-        </div>
-        <span className="ml-auto text-[#e75484]">♡</span>
-      </div>
-      <div className="mt-2.5 space-y-[9px] text-sm font-bold leading-snug lg:mt-3 lg:space-y-[11px] lg:text-[14.5px]">
-        <div className="rounded-[17px] bg-[#fff5f8] px-3.5 py-2.5 lg:rounded-[20px] lg:py-3">
-          you made my whole week, thank youuu
-          <small className="mt-1 block font-bold text-[#9a8578]">- signed, Faith</small>
-        </div>
-        <div className="rounded-[17px] bg-[#fff8d6] px-3.5 py-2.5 lg:rounded-[20px] lg:py-3">
-          I admire you more than you know
-          <small className="mt-1 block font-bold text-[#9a8578]">anonymous, their choice</small>
-        </div>
-        <div className="rounded-[17px] bg-[#eaf7f0] px-3.5 py-2.5 lg:rounded-[20px] lg:py-3">
-          best birthday plan? 🎂
-          <span className="mt-2 block h-[9px] overflow-hidden rounded-full bg-[#ffe0e9]">
-            <span className="block h-full w-[72%] rounded-full bg-[#ff7aa2]" />
-          </span>
-          <small className="mt-1 block font-bold text-[#9a8578]">picnic 72% · dinner 28%</small>
-        </div>
-        <div className="rounded-[17px] bg-[#eeeaff] px-3.5 py-2.5 lg:rounded-[20px] lg:py-3">
-          🔒 sealed notes open on her birthday
-          <small className="mt-1 block font-bold text-[#9a8578]">12 waiting</small>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const FEATURES = [
-  ["💌", "Signed or anonymous", "sender chooses"],
-  ["📊", "Polls & quizzes", "let them vote"],
-  ["🎁", "Sealed notes", "open on the day"],
-  ["🫶", "You read first", "choose what's public"],
-] as const;
 
 function Landing() {
   const { profile, user, loading } = useSession();
+  // Navy coral is the server-rendered default; the real pick happens
+  // before paint on the client, one random world per visit session.
+  const [themeIdx, setThemeIdx] = useState(2);
+  const [popped, setPopped] = useState<number | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ startX: number; startOffset: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+
+  useLayoutEffect(() => {
+    try {
+      const forced = new URLSearchParams(window.location.search).get("theme");
+      const forcedIdx = PALETTES.findIndex((p) => p.name.replace(" ", "-") === forced);
+      if (forcedIdx >= 0) {
+        setThemeIdx(forcedIdx);
+        return;
+      }
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      if (saved !== null && PALETTES[Number(saved)]) {
+        setThemeIdx(Number(saved));
+        return;
+      }
+      const pick = Math.floor(Math.random() * PALETTES.length);
+      sessionStorage.setItem(SESSION_KEY, String(pick));
+      setThemeIdx(pick);
+    } catch {
+      // Private mode storage can throw; the default world still works.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (popped === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPopped(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [popped]);
+
+  const theme = PALETTES[themeIdx];
+
+  const clampOffset = (value: number) => {
+    const track = trackRef.current;
+    const strip = stripRef.current;
+    if (!track || !strip) return Math.min(0, value);
+    const max = Math.max(0, track.scrollWidth - strip.clientWidth);
+    return Math.max(-max, Math.min(0, value));
+  };
+
+  const snapOffset = (value: number) => {
+    const track = trackRef.current;
+    const first = track?.firstElementChild as HTMLElement | null;
+    if (!first) return clampOffset(value);
+    // One note step: note width minus the overlap tucked under its
+    // neighbour, so a flick lands a whole note at a time.
+    const step = first.offsetWidth - 18;
+    return clampOffset(Math.round(value / step) * step);
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    dragRef.current = { startX: e.clientX, startOffset: offset, moved: false };
+    setDragging(true);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (Math.abs(dx) > 6) drag.moved = true;
+    if (drag.moved) setOffset(clampOffset(drag.startOffset + dx));
+  };
+  const endDrag = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragging(false);
+    if (drag?.moved) {
+      suppressClick.current = true;
+      setOffset((o) => snapOffset(o));
+    }
+  };
+
+  const openNote = (i: number) => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    setFlipped(false);
+    setPopped(i);
+  };
+
+  const navPill =
+    "rounded-full px-4 py-2 text-sm font-bold transition active:scale-95";
 
   return (
     <div
-      className="min-h-screen px-[18px] pb-10 pt-4 text-[#33261d] sm:px-8 lg:pt-6"
+      className="flex min-h-dvh flex-col overflow-x-clip transition-colors duration-500"
       style={{
-        ...roundFont,
-        backgroundColor: "#ffeef3",
-        backgroundImage: "radial-gradient(#ffd3df 2.2px, transparent 2.3px)",
-        backgroundSize: "24px 24px",
+        background: `linear-gradient(160deg, ${theme.bg}, ${theme.bg2})`,
+        color: theme.ink,
+        fontFamily: "'Inter', system-ui, sans-serif",
       }}
     >
-      <div className="mx-auto max-w-[1180px]">
-        <header className="flex items-center justify-between px-0.5 pb-3 lg:px-1 lg:pb-5">
-          <span className="text-[21px] font-extrabold lg:text-[23px]">
-            fragments<span className="text-[#ff6f97]">.</span>
+      <style>{`
+        @keyframes pk-pop { from { opacity: 0; transform: translateY(90px) scale(.78) rotate(-4deg); } to { opacity: 1; transform: translateY(0) scale(1) rotate(0); } }
+        @keyframes pk-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pk-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        .pk-rise { animation: pk-rise .55s ease-out both; }
+        .pk-note { transition: transform .35s cubic-bezier(.2,.9,.3,1.2); }
+        .pk-note:active { transform: rotate(0deg) translateY(-16px) !important; }
+        @media (hover: hover) { .pk-note:hover { transform: rotate(0deg) translateY(-18px) !important; } }
+        @media (prefers-reduced-motion: reduce) {
+          .pk-rise, .pk-pop, .pk-fade { animation: none !important; }
+          .pk-note, .pk-track, .pk-flip-inner { transition: none !important; }
+        }
+      `}</style>
+
+      <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
+        <header className="flex items-center justify-between pb-2 pt-5">
+          <span className="text-[22px] font-extrabold tracking-tight">
+            fragments<span style={{ color: theme.accent }}>.</span>
           </span>
-          <nav className="flex items-center gap-2 text-sm font-extrabold">
+          <nav className="flex items-center gap-2">
             {!loading && profile ? (
               <>
                 <Link
                   to="/$username"
                   params={{ username: profile.username }}
-                  className="rounded-full bg-white px-4 py-2 text-[#e75484] shadow-[0_4px_14px_rgba(220,120,150,0.16)]"
+                  className={navPill}
+                  style={{ background: theme.card, color: "#2b2135" }}
                 >
                   Your wall
                 </Link>
                 <Link
                   to="/gate"
-                  className="rounded-full bg-[#ff7aa2] px-4 py-2 text-white shadow-[0_4px_0_#e75484]"
+                  className={navPill}
+                  style={{ background: theme.accent, color: theme.onAccent }}
                 >
                   Your gate
                 </Link>
@@ -153,14 +383,16 @@ function Landing() {
             ) : !loading && user ? (
               <Link
                 to="/gate"
-                className="rounded-full bg-[#ff7aa2] px-4 py-2 text-white shadow-[0_4px_0_#e75484]"
+                className={navPill}
+                style={{ background: theme.accent, color: theme.onAccent }}
               >
                 Finish setting up
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="rounded-full bg-white px-[17px] py-[9px] text-[#e75484] shadow-[0_4px_14px_rgba(220,120,150,0.16)]"
+                className={navPill}
+                style={{ background: theme.card, color: "#2b2135", border: `1.5px solid ${theme.line}` }}
               >
                 Sign in
               </Link>
@@ -168,110 +400,228 @@ function Landing() {
           </nav>
         </header>
 
-        {/* Sunshine hero */}
-        <section className="relative overflow-hidden rounded-[30px] bg-[#ffe45c] px-5 pb-4 pt-[18px] shadow-[0_12px_28px_rgba(210,160,30,0.20)] lg:rounded-[40px] lg:px-14 lg:pb-12 lg:pt-[52px] lg:shadow-[0_14px_34px_rgba(210,160,30,0.22)]">
-          <Cloud className="right-[-20px] top-[-14px] h-[26px] w-[92px] opacity-90 lg:right-[-34px] lg:top-[38px] lg:h-[34px] lg:w-[118px]" />
-          <Cloud className="bottom-[52px] left-[-28px] hidden h-[27px] w-[92px] opacity-75 lg:block" />
-          <span className="absolute left-5 top-[18px] z-[3] -rotate-2 rounded bg-[#b8ead9] px-[11px] py-1 text-[11.5px] font-extrabold text-[#23765d] lg:left-[30px] lg:-rotate-3 lg:px-4 lg:py-[7px] lg:text-xs">
-            my little link ♡
-          </span>
-          <div className="relative z-[2] grid items-center gap-2 lg:grid-cols-[1.05fr_0.95fr] lg:gap-[30px]">
-            <div>
-              <h1 style={roundFont} className="mt-[26px] max-w-[280px] text-[31px] font-extrabold leading-[1.1] tracking-tight lg:max-w-none lg:text-[64px] lg:leading-[1.02]">
-                People have things to <span className="text-[#e75484]">tell you.</span>
-              </h1>
-              <p className="mb-3.5 mt-2 max-w-[430px] text-[14.5px] font-bold leading-[1.35] text-[#6b5426] lg:mb-5 lg:mt-[15px] lg:text-lg lg:leading-[1.45]">
-                One link. Signed or anonymous, their choice.
-              </p>
-              <div className="grid grid-cols-2 gap-[9px] sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                <Link
-                  to="/signup"
-                  className="rounded-full bg-[#ff7aa2] px-2 py-2.5 text-center text-sm font-extrabold text-white shadow-[0_3.5px_0_#e75484] transition hover:bg-[#ff6f97] sm:min-w-[230px] sm:px-[22px] sm:py-3.5 sm:text-base sm:shadow-[0_5px_0_#e75484]"
-                >
-                  Create my wall ♡
-                </Link>
-                <Link
-                  to="/$username"
-                  params={{ username: "angelic" }}
-                  className="rounded-full border-[2.5px] border-[#33261d] bg-white px-2 py-2 text-center text-sm font-extrabold text-[#33261d] shadow-[0_3.5px_0_rgba(51,38,29,0.25)] sm:min-w-[215px] sm:border-[3px] sm:px-[22px] sm:py-3 sm:text-base sm:shadow-[0_5px_0_rgba(51,38,29,0.28)]"
-                >
-                  Preview wall 👀
-                </Link>
-              </div>
-            </div>
-            <Mascot />
+        <section className="pk-rise max-w-[640px] pt-6 sm:pt-10">
+          <h1 style={serif} className="text-[43px] font-normal leading-[1.02] sm:text-[64px] lg:text-[76px]">
+            People have things
+            <br />
+            to <em style={{ color: theme.accent }}>tell you.</em>
+          </h1>
+          <p
+            className="mb-5 mt-3.5 max-w-[440px] text-[15.5px] font-medium leading-[1.45] sm:text-[16.5px]"
+            style={{ color: theme.muted }}
+          >
+            One link for notes, questions, polls and sealed notes.
+          </p>
+          <div className="flex gap-2.5">
+            <Link
+              to="/signup"
+              className="flex-1 rounded-full px-4 py-3.5 text-center text-[15px] font-extrabold transition active:scale-95 sm:flex-none sm:px-6"
+              style={{ background: theme.accent, color: theme.onAccent }}
+            >
+              Create my wall
+            </Link>
+            <Link
+              to="/$username"
+              params={{ username: "angelic" }}
+              className="flex-1 rounded-full px-4 py-3.5 text-center text-[15px] font-extrabold transition active:scale-95 sm:flex-none sm:px-6"
+              style={{ background: theme.card, color: "#2b2135", border: `1.5px solid ${theme.line}` }}
+            >
+              Preview wall
+            </Link>
           </div>
         </section>
+      </div>
 
-        {/* Pink diary wall + features */}
-        <section className="mt-2 grid items-start gap-10 lg:grid-cols-2 lg:gap-[38px]">
-          <div className="mt-[22px] lg:mt-11">
-            <WallPreview />
+      {/* The pocket: notes tucked in, drag through them, tap to pop. */}
+      <section className="relative mt-auto pt-10">
+        <div
+          aria-hidden
+          className="absolute left-1/2 top-3 z-30 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] font-bold shadow-lg"
+          style={{ background: theme.card, color: "#2b2135", border: `1.5px solid ${theme.line}` }}
+        >
+          &harr; Drag the pocket &middot; tap a note
+        </div>
+        <div ref={stripRef} className="overflow-hidden pt-8">
+          <div
+            ref={trackRef}
+            role="list"
+            aria-label="Notes in the pocket"
+            className="pk-track flex touch-pan-y select-none items-end px-5 sm:px-8"
+            style={{
+              transform: `translateX(${offset}px)`,
+              transition: dragging ? "none" : "transform .45s cubic-bezier(.2,.9,.25,1)",
+              cursor: dragging ? "grabbing" : "grab",
+            }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+          >
+            {NOTES.map((note, i) => (
+              <button
+                key={note.tag + i}
+                type="button"
+                role="listitem"
+                onClick={() => openNote(i)}
+                aria-label={`Open the ${note.tag.toLowerCase()}`}
+                className="pk-note relative -mr-[18px] h-[218px] w-[172px] flex-none rounded-t-lg border border-b-0 border-black/10 px-4 pb-4 pt-[17px] text-left text-[#2b2135] shadow-[0_-12px_30px_rgba(0,0,0,0.18)] last:mr-5 sm:h-[252px] sm:w-[212px] sm:px-[18px] sm:pt-5"
+                style={{
+                  background: theme.notes[i % theme.notes.length],
+                  transform: `rotate(${[-4, 2.5, -2, 3.5, -3, 2][i]}deg) translateY(${[14, 4, 18, 8, 16, 6][i]}px)`,
+                  zIndex: i + 1,
+                }}
+              >
+                <NoteFace note={note} />
+              </button>
+            ))}
           </div>
+        </div>
+
+        <div
+          className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8"
+          style={{
+            background: `linear-gradient(${theme.pocket}, ${theme.pocket2})`,
+            color: theme.pocketInk,
+            borderTop: `2px dashed ${theme.line}`,
+          }}
+        >
           <div>
-            <h2 style={roundFont} className="mb-4 mt-[38px] text-center text-[30px] font-extrabold leading-[1.12] lg:text-left lg:text-4xl">
-              Not just anonymous.
-              <br />
-              It&rsquo;s your <span className="text-[#159c8d]">whole wall.</span>
-            </h2>
-            <div className="grid grid-cols-2 gap-[11px] lg:gap-3.5">
-              {FEATURES.map(([icon, name, sub]) => (
-                <div
-                  key={name}
-                  className="rounded-[24px] bg-white p-4 text-[15px] font-extrabold leading-snug shadow-[0_7px_18px_rgba(220,120,150,0.13)]"
-                >
-                  <span className="mb-1.5 block text-[25px]">{icon}</span>
-                  {name}
-                  <small className="block font-bold text-[#9a8578]">{sub}</small>
-                </div>
-              ))}
-            </div>
-            <p className="mt-5 text-center text-[15px] font-bold leading-relaxed text-[#9a8578] lg:text-left">
-              Stories vanish in a day. Birthday letters, kind words, questions
-              and inside jokes deserve one home that keeps them, and you read
-              everything first.
+            <p style={serif} className="text-[26px] leading-tight sm:text-[34px]">
+              Your wall.{" "}
+              <em style={{ textDecoration: `underline ${theme.accent} 3px`, textUnderlineOffset: "6px" }}>
+                Your rules.
+              </em>
+            </p>
+            <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: theme.pocketMuted }}>
+              You read everything first. Nothing goes public until you choose it.
             </p>
           </div>
-        </section>
-
-        {/* Mint closing */}
-        <section
-          className="relative mt-[34px] overflow-hidden rounded-[36px] px-[26px] pb-7 pt-8 text-center"
-          style={{ background: "linear-gradient(#dff4ff, #effff6 60%, #fff5f8)" }}
-        >
-          <Cloud className="left-[-30px] top-[26px] h-[31px] w-[110px] opacity-90" />
-          <Cloud className="bottom-[30px] right-[-38px] h-[35px] w-[128px] opacity-90" />
-          <h2 style={roundFont} className="relative z-[2] mb-2 text-[30px] font-extrabold leading-[1.12] lg:text-4xl">
-            Stories vanish.
-            <br />
-            Your wall keeps it ♡
-          </h2>
-          <p className="relative z-[2] mb-[18px] font-bold text-[#5d7d84]">
-            No account needed for your people to write to you.
-          </p>
           <Link
             to="/signup"
-            className="relative z-[2] mx-auto block max-w-[340px] rounded-full bg-[#2fbfae] px-[22px] py-4 text-[17px] font-extrabold text-white shadow-[0_5px_0_#1e9688] transition hover:bg-[#28ab9c]"
+            className="rounded-full px-6 py-3.5 text-[15px] font-extrabold transition active:scale-95"
+            style={{ background: theme.accent, color: theme.onAccent }}
           >
             Claim my link
           </Link>
-        </section>
+        </div>
 
-        <footer className="mt-[22px] flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center text-sm font-extrabold text-[#c94f78]">
-          <span>myfragment.link/you ♡</span>
-          <Link to="/$username" params={{ username: "angelic" }} className="hover:text-[#e75484]">
-            Angelic&rsquo;s wall
-          </Link>
+        <footer
+          className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 py-4 text-[13px] font-bold sm:px-8"
+          style={{ background: theme.pocket2, color: theme.pocketMuted }}
+        >
+          <span>myfragment.link/you</span>
+          <span className="font-medium">
+            today&rsquo;s colours: {theme.name} &middot; open again for another
+          </span>
           <a
             href="https://x.com/Visionbyangelic"
             target="_blank"
             rel="noreferrer"
-            className="hover:text-[#e75484]"
+            className="transition active:scale-95"
+            style={{ color: theme.pocketInk }}
           >
             @Visionbyangelic
           </a>
         </footer>
-      </div>
+      </section>
+
+      {popped !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={NOTES[popped].tag}
+          className="pk-fade fixed inset-0 z-50 grid place-items-center p-5"
+          style={{
+            background: `radial-gradient(700px 500px at 50% 42%, ${theme.accent}40, rgba(10,8,14,0.88) 72%)`,
+            animation: "pk-fade .25s ease-out both",
+          }}
+          onClick={() => setPopped(null)}
+        >
+          <div
+            className="pk-pop w-[min(400px,92vw)]"
+            style={{ animation: "pk-pop .45s cubic-bezier(.2,.9,.3,1.25) both", perspective: "1400px" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Turn the note over"
+              className="pk-flip-inner relative block h-[min(540px,68dvh)] w-full text-left"
+              style={{
+                transformStyle: "preserve-3d",
+                transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                transition: "transform .6s cubic-bezier(.35,.7,.3,1)",
+              }}
+              onClick={() => setFlipped((f) => !f)}
+            >
+              <span
+                className="absolute inset-0 rounded-xl border border-black/10 px-8 py-9 text-[#2b2135] shadow-[0_40px_90px_rgba(0,0,0,0.35)]"
+                style={{
+                  background: theme.notes[popped % theme.notes.length],
+                  backfaceVisibility: "hidden",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "rotate(-1.2deg)",
+                }}
+              >
+                <span
+                  aria-hidden
+                  className="absolute -top-3.5 left-1/2 h-7 w-[110px] -translate-x-1/2 -rotate-2 rounded-sm"
+                  style={{ background: `${theme.accent}99` }}
+                />
+                <NoteFace note={NOTES[popped]} large />
+                <span className="mt-8 flex gap-2">
+                  {["❤️", "😂", "🫶"].map((r) => (
+                    <span
+                      key={r}
+                      className="rounded-full bg-[#2b2135] px-4 py-2 text-[15px] text-white"
+                    >
+                      {r}
+                    </span>
+                  ))}
+                </span>
+              </span>
+              <span
+                className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-black/10 px-8 py-9 text-center text-[#2b2135] shadow-[0_40px_90px_rgba(0,0,0,0.35)]"
+                style={{
+                  background: theme.notes[(popped + 3) % theme.notes.length],
+                  backfaceVisibility: "hidden",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "rotateY(180deg) rotate(1deg)",
+                }}
+              >
+                <span
+                  aria-hidden
+                  className="absolute -top-3.5 left-1/2 h-7 w-[110px] -translate-x-1/2 -rotate-2 rounded-sm"
+                  style={{ background: `${theme.accent}99` }}
+                />
+                <span style={hand} className="text-[34px] leading-[1.3]">
+                  {NOTES[popped].back}
+                </span>
+                <span className="mt-4 text-[13px] font-bold uppercase tracking-[0.08em] opacity-55">
+                  myfragment.link/angelic
+                </span>
+              </span>
+            </button>
+            <div className="mt-6 flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setFlipped((f) => !f)}
+                className="rounded-full px-6 py-3 text-sm font-bold transition active:scale-95"
+                style={{ background: theme.card, color: "#2b2135" }}
+              >
+                Turn it over
+              </button>
+              <button
+                type="button"
+                onClick={() => setPopped(null)}
+                className="rounded-full px-6 py-3 text-sm font-bold transition active:scale-95"
+                style={{ background: theme.accent, color: theme.onAccent }}
+              >
+                Put it back
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
