@@ -66,6 +66,36 @@ html[data-theme="strawberry-lemonade"] {
   --shadow-glow: none;
 }
 
+/* The wallpaper painted directly, not only through variables.
+   A returning visitor's browser can carry inline variables from an
+   older theme editor session, and inline variables outrank the
+   theme block above: on Angelic's phone that left a solid black
+   hero over Strawberry Lemonade while fresh browsers saw the
+   sunburst (29 Dec 2026). Painting body and hero here, scoped to
+   the theme and stepping aside for an owner's picture, makes the
+   full look hold either way. */
+html[data-theme="strawberry-lemonade"]:not(.has-wallpaper) body {
+  background-image: repeating-conic-gradient(
+    from -90deg at 50% 12%,
+    #cdeea0 0deg 7deg,
+    #eef9d2 7deg 14deg
+  );
+  background-attachment: fixed;
+}
+[data-theme="strawberry-lemonade"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background-image: repeating-conic-gradient(
+    from -90deg at 50% 12%,
+    #cdeea0 0deg 7deg,
+    #eef9d2 7deg 14deg
+  ) !important;
+}
+[data-theme="phone-diary"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background-image:
+    radial-gradient(circle, #ff9ec7 2.2px, transparent 2.7px),
+    linear-gradient(180deg, #ffd7ea, #ffe9f3) !important;
+  background-size: 26px 26px, auto !important;
+}
+
 /* Headings wear the theme font at full weight. The simple finish
    sets headings to normal weight for the site's paper look; a diary
    and a poster both need their headings loud. Wall pages only. */
