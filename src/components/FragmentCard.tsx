@@ -576,29 +576,59 @@ export function FragmentCard({
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="glass border-none p-0 sm:max-w-2xl overflow-hidden">
-          <div
-            className={`frag-card animate-unfold rounded-[var(--card-radius)] p-6 sm:p-10 max-h-[80vh] overflow-y-auto custom-scrollbar`}
-            style={colorStyle(entry.color)}
-          >
+        {/* Paper note on the wallpaper, the diary look Angelic picked:
+            cream note, slight tilt, tape strip on top, the wall dimmed
+            behind it. Reactions themselves are untouched. */}
+        <DialogContent
+          overlayClassName="bg-[rgba(8,12,20,0.38)]"
+          className="w-[calc(100%-3rem)] max-w-[calc(100%-3rem)] border-none bg-transparent p-0 shadow-none overflow-visible sm:w-full sm:max-w-xl [&>button]:-top-10 [&>button]:right-0 [&>button]:text-white [&>button]:opacity-90"
+        >
+          <div className="relative -rotate-[1.1deg] rounded bg-[#faf6ec] px-[30px] pb-[30px] pt-10 text-[#262019] shadow-[0_26px_60px_rgba(0,0,0,0.5)] max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain custom-scrollbar">
+            <span className="absolute -top-3.5 left-1/2 h-7 w-[110px] -translate-x-1/2 rotate-[1.5deg] border-x border-dashed border-black/10 bg-[rgba(238,220,170,0.75)]" />
             <DialogHeader>
               <DialogTitle className="sr-only">Fragment from {displayName}</DialogTitle>
               <DialogDescription className="sr-only">A message left in the archive</DialogDescription>
             </DialogHeader>
-            <p className="font-serif text-xl sm:text-2xl leading-relaxed whitespace-pre-wrap break-words">{entry.message}</p>
-            <p className="mt-6 text-base italic opacity-70">— {displayName}</p>
+            <p
+              className="whitespace-pre-wrap break-words text-[17.5px] leading-[1.8]"
+              style={{ fontFamily: "Georgia, 'Noto Serif', serif" }}
+            >
+              {entry.message}
+            </p>
+            <p
+              className="mt-6 text-[15.5px] italic opacity-70"
+              style={{ fontFamily: "Georgia, 'Noto Serif', serif" }}
+            >
+              — {displayName}
+            </p>
             {isOwner && entry.sender_username && !entry.sender_hidden && (
               <p className="mt-1 text-sm font-medium opacity-70">
                 Signed in as @{entry.sender_username}
               </p>
             )}
             {reply && (
-              <p className="mt-4 border-t border-black/5 pt-4 text-base leading-relaxed">
+              <p className="mt-4 border-t border-black/10 pt-4 text-base leading-relaxed">
                 <span className="font-medium">{ownerName ?? "The wall's owner"} replied: </span>
                 {reply}
               </p>
             )}
-            <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
+            <div className="mt-[22px] flex flex-nowrap items-center justify-between gap-3 [&>*:first-child]:mt-0 [&>*:first-child]:flex-nowrap [&>*:first-child_button]:bg-[rgba(20,26,34,0.88)] [&>*:first-child_button]:text-white">
+              <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
+              {/* Share lives inside the open note too, so it is never
+                  half-hidden behind the modal. Same public-only rule. */}
+              {wallUsername && !entry.is_private && entry.is_visible && (
+                <div className="shrink-0 [&>div]:mt-0">
+                  <FragmentShareButton
+                    message={entry.message}
+                    author={displayName}
+                    wallUsername={wallUsername}
+                    ownerName={ownerName ?? wallUsername}
+                    wallTheme={wallTheme ?? "moonlight"}
+                    customTheme={customTheme}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>
