@@ -84,7 +84,7 @@ export function SerendipityModal({ open, onOpenChange, profileId, ownerName }: P
             <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-accent/15 to-secondary/20 blur-3xl" />
           </div>
 
-          <div className="glass max-h-[80vh] overflow-y-auto custom-scrollbar rounded-3xl p-8 sm:p-10">
+          <div className="glass max-h-[80dvh] overflow-y-auto custom-scrollbar rounded-3xl p-8 sm:p-10">
             <DialogHeader className="mb-6 text-center">
               <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/20">
                 <Sparkles className="h-8 w-8 text-primary" />
@@ -99,7 +99,7 @@ export function SerendipityModal({ open, onOpenChange, profileId, ownerName }: P
               <div className="mt-6 animate-unfold">
                 {item.type === "fragment" ? (
                   <div
-                    className={`p-6 sm:p-8 max-h-[50vh] overflow-y-auto custom-scrollbar rounded-[var(--card-radius)]`}
+                    className={`p-6 sm:p-8 max-h-[50dvh] overflow-y-auto custom-scrollbar rounded-[var(--card-radius)]`}
                     style={colorStyle(item.data.color)}
                   >
                     <p className="font-serif text-xl sm:text-2xl leading-relaxed whitespace-pre-wrap break-words">{item.data.message}</p>
@@ -108,7 +108,7 @@ export function SerendipityModal({ open, onOpenChange, profileId, ownerName }: P
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-6 max-h-[50vh] overflow-y-auto custom-scrollbar pr-1">
+                  <div className="space-y-6 max-h-[50dvh] overflow-y-auto custom-scrollbar pr-1">
                     <div className="glass rounded-3xl p-6">
                       <div className="mb-3 text-sm text-muted-foreground">
                         Asked by {item.data.is_anonymous ? "Anonymous soul" : item.data.name || "Someone"}

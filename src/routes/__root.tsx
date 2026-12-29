@@ -18,7 +18,7 @@ import { DEFAULT_THEME } from "@/lib/themes";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
@@ -46,7 +46,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           This page didn't load
@@ -105,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       {
         children:
-          "try{var ok=['cherry','cloud','moonlight','matcha','love-letter','y2k','lavender','sunshine','dark-academia','ocean','pixel','minimal','custom','dusk','pink-dream','midnight','vintage','lagoon','ember','forest','peach','starry','dreamy-pink-sky','sunset-blaze','noir-gold','desert-dunes','mint-cloud','rosewood','arctic','dreamy-rose','match-day','money-moves','coquette','whimsi'];var pub=['/','/login','/signup','/privacy','/reset-password'];var site=pub.indexOf(location.pathname)>=0||location.pathname.split('/').filter(Boolean).length>1;var t=site?'moonlight':localStorage.getItem('fragments-theme');document.documentElement.setAttribute('data-theme',ok.indexOf(t)>=0?t:'moonlight');if(t==='custom'){var v=JSON.parse(localStorage.getItem('fragments-custom-vars')||'null');if(v){for(var k in v)document.documentElement.style.setProperty(k,v[k])}}if(!site){var o=JSON.parse(localStorage.getItem('fragments-theme-overrides')||'null');if(o){var ov=JSON.parse(localStorage.getItem('fragments-override-vars')||'null');if(ov){for(var k in ov)document.documentElement.style.setProperty(k,ov[k])}var sc=localStorage.getItem('fragments-override-scheme');if(sc)document.documentElement.style.colorScheme=sc;if(o.cardStyle)document.documentElement.setAttribute('data-card-style',o.cardStyle)}}}catch(e){document.documentElement.setAttribute('data-theme','moonlight')}",
+          "try{var ok=['cherry','cloud','moonlight','matcha','love-letter','y2k','lavender','sunshine','dark-academia','ocean','pixel','minimal','custom','dusk','pink-dream','midnight','vintage','lagoon','ember','forest','peach','starry','dreamy-pink-sky','sunset-blaze','noir-gold','desert-dunes','mint-cloud','rosewood','arctic','dreamy-rose','match-day','money-moves','coquette','whimsi'];var pub=['/','/login','/signup','/reset-password'];var site=pub.indexOf(location.pathname)>=0||location.pathname.split('/').filter(Boolean).length>1;var t=site?'moonlight':localStorage.getItem('fragments-theme');document.documentElement.setAttribute('data-theme',ok.indexOf(t)>=0?t:'moonlight');if(t==='custom'){var v=JSON.parse(localStorage.getItem('fragments-custom-vars')||'null');if(v){for(var k in v)document.documentElement.style.setProperty(k,v[k])}}if(!site){var o=JSON.parse(localStorage.getItem('fragments-theme-overrides')||'null');if(o){var ov=JSON.parse(localStorage.getItem('fragments-override-vars')||'null');if(ov){for(var k in ov)document.documentElement.style.setProperty(k,ov[k])}var sc=localStorage.getItem('fragments-override-scheme');if(sc)document.documentElement.style.colorScheme=sc;if(o.cardStyle)document.documentElement.setAttribute('data-card-style',o.cardStyle)}}}catch(e){document.documentElement.setAttribute('data-theme','moonlight')}",
       },
     ],
     links: [
@@ -157,7 +157,7 @@ function RootComponent() {
 }
 
 // Pages that belong to the site itself, not to a wall: the homepage,
-// login, signup, privacy and the password reset. They always wear
+// login, signup and the password reset. They always wear
 // the site's own theme (Moonlight) — never the last wall theme the
 // browser happened to remember. Before this, changing a wall's theme
 // repainted the homepage too, because the theme lives on the
@@ -167,7 +167,7 @@ function RootComponent() {
 // cannot be a wall, so it counts as a site page too. The reset runs
 // in a layout effect, before paint, so there is no flash of the
 // wrong theme on the way in.
-const SITE_THEME_PATHS = ["/", "/login", "/signup", "/privacy", "/reset-password"];
+const SITE_THEME_PATHS = ["/", "/login", "/signup", "/reset-password"];
 
 function SiteThemeGuard() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });

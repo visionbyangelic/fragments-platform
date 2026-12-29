@@ -61,7 +61,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
 export function Hero({ displayName, username, isOwner, onBegin, themeControl, bio, socialLinks }: Props) {
   const name = displayName.trim() || username;
   return (
-    <header className="relative overflow-hidden">
+    <header className="relative shrink-0 overflow-hidden">
       {/* The owner's wallpaper picture paints the hero too, fading
           out toward the bottom so it carries on down the page.
           Removing this layer in the simple redesign changed how
@@ -75,7 +75,7 @@ export function Hero({ displayName, username, isOwner, onBegin, themeControl, bi
           WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
         }}
       />
-      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-6">
+      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-6 sm:py-5">
         <Link to="/" className="font-serif text-xl tracking-tight">
           Fragments
         </Link>
@@ -99,8 +99,8 @@ export function Hero({ displayName, username, isOwner, onBegin, themeControl, bi
         </div>
       </nav>
 
-      <div className="relative z-10 mx-auto max-w-3xl px-6 pb-10 pt-8 text-center sm:pt-12">
-        <h1 className="font-serif text-5xl leading-tight sm:text-6xl">{name}</h1>
+      <div className="relative z-10 mx-auto max-w-3xl px-5 pb-5 pt-3 text-center sm:px-6 sm:pb-8 sm:pt-10">
+        <h1 className="font-serif text-4xl leading-tight sm:text-6xl">{name}</h1>
         <p className="mt-2 text-sm text-muted-foreground">@{username}</p>
         <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
           {bio?.trim() ||

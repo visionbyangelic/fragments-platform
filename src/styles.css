@@ -2145,6 +2145,14 @@
   html,
   body {
     overflow-x: clip;
+    /* Every page is one tight phone screen; content scrolls inside
+       its own area, the page itself never drifts or bounces. */
+    overscroll-behavior: none;
+  }
+
+  body {
+    height: 100dvh;
+    overflow: hidden;
   }
 
   body {

@@ -268,7 +268,7 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
       </button>
 
       <Drawer open={open} onOpenChange={handleOpenChange}>
-        <DrawerContent className="max-h-[75vh]">
+        <DrawerContent className="max-h-[75dvh]">
           <DrawerHeader className="text-left">
             <DrawerTitle className="font-serif text-2xl">Try a look</DrawerTitle>
             <DrawerDescription>

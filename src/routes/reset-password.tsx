@@ -58,8 +58,8 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="glass w-full max-w-sm rounded-4xl p-8 text-center">
+    <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden px-4 py-4 [overscroll-behavior:none] sm:items-center sm:justify-center sm:px-6">
+      <div className="glass flex w-full max-w-sm flex-1 flex-col items-center justify-center overflow-y-auto rounded-4xl p-8 text-center [overscroll-behavior:contain] sm:max-h-[640px] sm:flex-none sm:py-14">
         <KeyRound className="mx-auto mb-3 h-8 w-8 text-primary" />
         <h1 className="font-serif text-3xl">Set a new password</h1>
         {ready === "checking" && (

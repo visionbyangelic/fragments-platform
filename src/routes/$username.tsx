@@ -215,12 +215,12 @@ function Wall() {
   }, [activeQuiz]);
 
   if (profileLoading) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#fffaf3] text-[#1f1a1c]">Loading...</div>;
+    return <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-[#fffaf3] text-[#1f1a1c]">Loading...</div>;
   }
 
   if (!profile) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-6">
+      <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden px-6">
         <div className="glass max-w-md rounded-4xl p-10 text-center">
           <h1 className="font-serif text-4xl">No wall here yet</h1>
           <p className="mt-3 text-muted-foreground">
@@ -251,7 +251,7 @@ function Wall() {
 
   if (profile.suspended && !isOwner && !myProfile?.is_platform_admin) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-6">
+      <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden px-6">
         <div className="glass max-w-md rounded-4xl p-10 text-center">
           <h1 className="font-serif text-4xl">This wall is unavailable</h1>
           <p className="mt-3 text-muted-foreground">
@@ -337,9 +337,9 @@ function Wall() {
   }
 
   return (
-    <div className="wall-page min-h-screen">
+    <div className="wall-page flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]">
       <WallDecorations decorations={wallDecorations} />
-      <div className="relative">
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <Hero
         displayName={profile.display_name}
         username={profile.username}
@@ -394,8 +394,8 @@ function Wall() {
         ownerName={ownerName}
       />
 
-      <main className="mx-auto max-w-6xl px-6 py-10">
-        <div className="mb-12 flex justify-center">
+      <main className="mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-5 py-6 [overscroll-behavior:contain] sm:px-6 sm:py-8">
+        <div className="mb-6 flex justify-center">
           <div
             className={`glass grid w-full ${
               qaOn && showLeaderboardTab
@@ -441,13 +441,13 @@ function Wall() {
         {effectiveTab === "board" ? (
           <>
             {latestPoll && showSection(profile.sections, "poll") && (
-              <div className="mx-auto mb-12 max-w-2xl">
+              <div className="mx-auto mb-6 max-w-2xl">
                 <PollCard poll={latestPoll} visitorId={getVisitorId()} />
               </div>
             )}
 
             {activeQuiz && showSection(profile.sections, "quiz") && (
-              <div id="quiz" className="mx-auto mb-12 max-w-2xl">
+              <div id="quiz" className="mx-auto mb-6 max-w-2xl">
                 <QuizCard
                   quiz={activeQuiz}
                   visitorId={getVisitorId()}
@@ -467,7 +467,7 @@ function Wall() {
             )}
 
             {profile.qotd?.trim() && (
-              <div className="frag-card glass mx-auto mb-12 max-w-2xl rounded-[var(--card-radius)] p-6 text-center sm:p-7">
+              <div className="frag-card glass mx-auto mb-6 max-w-2xl rounded-[var(--card-radius)] p-6 text-center sm:p-7">
                 <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
                   Question of the day
                 </p>
@@ -579,7 +579,7 @@ function Wall() {
         )}
       </main>
 
-      <footer className="border-t border-border py-10 text-center text-sm text-muted-foreground">
+      <footer className="shrink-0 border-t border-border px-4 py-3 text-center text-sm text-muted-foreground sm:py-4">
         <p className="font-serif text-base text-foreground/80">Fragments</p>
         <p className="mt-1">This wall belongs to @{profile.username}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">

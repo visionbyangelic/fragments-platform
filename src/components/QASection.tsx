@@ -128,7 +128,7 @@ function ShareCardButton({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl">Save your card</DialogTitle>
             <DialogDescription>
@@ -142,7 +142,7 @@ function ShareCardButton({
               <img
                 src={preview}
                 alt="Preview of your answer card"
-                className="max-h-[46vh] w-auto rounded-xl shadow-lg"
+                className="max-h-[46dvh] w-auto rounded-xl shadow-lg"
               />
             ) : (
               <div className="flex h-64 w-48 items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">

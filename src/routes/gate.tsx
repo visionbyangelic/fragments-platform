@@ -155,7 +155,7 @@ function ClaimWallForm({ userId, onClaimed }: { userId: string; onClaimed: () =>
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-12">
+    <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden px-5 py-4">
       <div className="glass w-full max-w-sm rounded-4xl p-8">
         <div className="mb-6 text-center">
           <ShieldCheck className="mx-auto mb-3 h-8 w-8 text-primary" />
@@ -516,7 +516,7 @@ function GatePage() {
   }, [profileId, refetch, refetchQuestions]);
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+    return <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden">Loading...</div>;
   }
   if (!user) return null;
   if (!profile) {
@@ -709,10 +709,10 @@ function GatePage() {
   });
 
   return (
-    <div className="min-h-screen">
+    <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]">
       <WallDecorations decorations={gateDecorations} />
-      <div className="relative">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-6">
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      <nav className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-3 px-5 py-3 sm:px-6 sm:py-5">
         <Link to="/" className="font-serif text-xl tracking-tight">
           Fragments
         </Link>
@@ -744,7 +744,7 @@ function GatePage() {
         </div>
       </nav>
 
-      <main className="mx-auto max-w-6xl px-6 pb-32">
+      <main className="mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-5 pb-8 pt-2 [overscroll-behavior:contain] sm:px-6">
         {tab === "home" && (
           <div className="space-y-8">
             <div>
@@ -1284,7 +1284,7 @@ function GatePage() {
         {tab === "platform" && profile.is_platform_admin && <PlatformSection />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/85 backdrop-blur">
+      <nav className="z-40 shrink-0 border-t border-border bg-background/85 backdrop-blur">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {(
             [
@@ -1340,7 +1340,7 @@ function GatePage() {
           if (!v) dismissWelcome();
         }}
       >
-        <DialogContent className="glass max-h-[85vh] overflow-y-auto border-none sm:max-w-md">
+        <DialogContent className="glass max-h-[85dvh] overflow-y-auto border-none sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl">
               Your wall is live — make it yours

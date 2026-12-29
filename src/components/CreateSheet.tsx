@@ -166,7 +166,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated }: Props) {
         else onOpenChange(true);
       }}
     >
-      <DialogContent className="glass max-h-[85vh] overflow-y-auto border-none sm:max-w-md">
+      <DialogContent className="glass max-h-[85dvh] overflow-y-auto border-none sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
             {view === "menu" ? "Create something" : view === "poll" ? "A poll" : view === "quiz" ? "A quiz" : view === "capsule" ? "A time capsule" : view === "letter" ? "Dear Future Me" : "Question box"}
