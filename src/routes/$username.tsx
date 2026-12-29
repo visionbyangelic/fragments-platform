@@ -53,7 +53,6 @@ import {
   X,
   MessageCircleQuestionMark as MessageCircleQuestion,
   Share2,
-  ShieldCheck,
   Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -660,27 +659,19 @@ function Wall() {
       <div ref={sentinelRef} aria-hidden className="h-px" />
 
       {isOwner && (
-        <div className="sticky top-0 z-30 flex items-center justify-between gap-4 bg-primary/90 px-6 py-2 text-sm text-primary-foreground backdrop-blur">
-          <div className="flex items-center gap-4">
-            <ShieldCheck className="h-4 w-4" />
-            {editMode
-              ? "Editing enabled, use the buttons on each fragment"
-              : "This is your wall. Your gate holds everything, including the private view."}
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/gate"
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/20 px-3 py-1 transition hover:bg-primary-foreground/30"
-            >
-              Open gate
-            </Link>
-            <button
-              onClick={() => setEditMode(!editMode)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/20 px-3 py-1 transition hover:bg-primary-foreground/30"
-            >
-              {editMode ? "Done editing" : "Edit wall"}
-            </button>
-          </div>
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-end gap-2 px-5 pt-4 sm:px-6">
+          <Link
+            to="/gate"
+            className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
+          >
+            Open gate
+          </Link>
+          <button
+            onClick={() => setEditMode(!editMode)}
+            className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
+          >
+            {editMode ? "Done editing" : "Edit wall"}
+          </button>
         </div>
       )}
 
