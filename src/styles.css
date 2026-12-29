@@ -4,6 +4,7 @@
 @import "./whimsi-finish.css";
 @import "./simple.css";
 @import "./cute-themes-finish.css";
+@import "./full-themes-finish.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -479,6 +480,178 @@
   --glass-border: #2c4a12;
   --shadow-soft: 6px 6px 0 #ff8fb8;
   --shadow-glow: none;
+}
+
+/* Sakura: pale blossom pink, white cards, deep pink pills, Zen Maru
+   Gothic headings. Picked from the 29 Dec 2026 preview batch; the
+   blossom finish lives in full-themes-finish.css. */
+[data-theme="sakura"] {
+  color-scheme: light;
+  --radius: 1.75rem;
+  --card-radius: var(--radius);
+  --font-serif: "Zen Maru Gothic", "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Zen Maru Gothic", "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  --wall-pattern-size: 30px 30px, auto;
+  --background: #fff0f5;
+  --foreground: #7a2b4a;
+  --card: #ffffff;
+  --card-foreground: #7a2b4a;
+  --popover: #ffffff;
+  --popover-foreground: #7a2b4a;
+  --primary: #e0457b;
+  --primary-foreground: #ffffff;
+  --secondary: #ffe3ee;
+  --secondary-foreground: #7a2b4a;
+  --muted: #ffe3ee;
+  --muted-foreground: #b96a8a;
+  --accent: #ff9ec2;
+  --accent-foreground: #ffffff;
+  --destructive: #d92d20;
+  --destructive-foreground: #ffffff;
+  --border: #ffc7da;
+  --input: #ffc7da;
+  --ring: #e0457b;
+  --sidebar: #fff0f5;
+  --sidebar-foreground: #7a2b4a;
+  --sidebar-primary: #e0457b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffe3ee;
+  --sidebar-accent-foreground: #7a2b4a;
+  --sidebar-border: #ffc7da;
+  --sidebar-ring: #e0457b;
+  --frag-blush: #ffe3ee;
+  --frag-lavender: #f3e8ff;
+  --frag-sky: #dff3ff;
+  --frag-mint: #e2f5d8;
+  --frag-peach: #ffe9d6;
+  --frag-lilac: #ffe0f0;
+  --frag-foreground: #7a2b4a;
+  --letter-cream: #fff8ec;
+  --letter-aged: #f7e8d0;
+  --letter-pink: #ffe3ee;
+  --letter-blue: #dff3ff;
+  --letter-foreground: #7a2b4a;
+  --gradient-sanctuary: linear-gradient(180deg, #ffd9e8, #fff0f5 55%, #fff8ec);
+  --gradient-aura: radial-gradient(circle, #ffc7da 1.8px, transparent 2.3px), linear-gradient(180deg, #ffeef4, #fff6ec);
+  --glass-bg: rgb(255 255 255 / 0.95);
+  --glass-border: #ffc7da;
+  --shadow-soft: 0 8px 0 rgb(255 158 194 / 0.35);
+  --shadow-glow: 0 0 36px -10px rgb(224 69 123 / 0.5);
+}
+
+/* Tech Terminal: black CRT, green phosphor, amber prompts, VT323
+   headings on Space Mono. Same preview batch; scanlines and window
+   chrome live in full-themes-finish.css. */
+[data-theme="tech-terminal"] {
+  color-scheme: dark;
+  --radius: 0.25rem;
+  --card-radius: var(--radius);
+  --font-serif: "VT323", "Space Mono", "Courier New", monospace;
+  --font-sans: "Space Mono", "Courier New", monospace;
+  --wall-pattern-size: auto;
+  --background: #04140a;
+  --foreground: #b8ffd0;
+  --card: #061a0d;
+  --card-foreground: #b8ffd0;
+  --popover: #061a0d;
+  --popover-foreground: #b8ffd0;
+  --primary: #2bff6a;
+  --primary-foreground: #04140a;
+  --secondary: #0a2413;
+  --secondary-foreground: #b8ffd0;
+  --muted: #0a2413;
+  --muted-foreground: #5da873;
+  --accent: #ffb000;
+  --accent-foreground: #04140a;
+  --destructive: #ff5f56;
+  --destructive-foreground: #04140a;
+  --border: #1d5c33;
+  --input: #1d5c33;
+  --ring: #2bff6a;
+  --sidebar: #04140a;
+  --sidebar-foreground: #b8ffd0;
+  --sidebar-primary: #2bff6a;
+  --sidebar-primary-foreground: #04140a;
+  --sidebar-accent: #0a2413;
+  --sidebar-accent-foreground: #b8ffd0;
+  --sidebar-border: #1d5c33;
+  --sidebar-ring: #2bff6a;
+  --frag-blush: #0a2413;
+  --frag-lavender: #0a2413;
+  --frag-sky: #0a2413;
+  --frag-mint: #0d2e18;
+  --frag-peach: #241a06;
+  --frag-lilac: #0a2413;
+  --frag-foreground: #b8ffd0;
+  --letter-cream: #0a2413;
+  --letter-aged: #0a2413;
+  --letter-pink: #0a2413;
+  --letter-blue: #0a2413;
+  --letter-foreground: #b8ffd0;
+  --gradient-sanctuary: linear-gradient(180deg, #071f10, #04140a);
+  --gradient-aura: repeating-linear-gradient(0deg, rgb(43 255 106 / 0.05) 0 1px, transparent 1px 4px), radial-gradient(ellipse at 50% 0%, #0d2e18, #020a05 75%);
+  --glass-bg: #061a0d;
+  --glass-border: #1d5c33;
+  --shadow-soft: 0 0 0 1px #1d5c33, 0 0 24px rgb(43 255 106 / 0.12);
+  --shadow-glow: 0 0 32px rgb(43 255 106 / 0.35);
+}
+
+/* Library: dark wood reading room, cream paper cards, gold rules,
+   burgundy wax, Playfair Display headings on EB Garamond. Previewed
+   in the first batch, picked in the second; finish rules in
+   full-themes-finish.css. */
+[data-theme="library"] {
+  color-scheme: dark;
+  --radius: 1rem;
+  --card-radius: var(--radius);
+  --font-serif: "Playfair Display", "EB Garamond", ui-serif, Georgia, serif;
+  --font-sans: "EB Garamond", ui-serif, Georgia, serif;
+  --wall-pattern-size: auto;
+  --background: #241610;
+  --foreground: #f0e2c8;
+  --card: #f3e7cf;
+  --card-foreground: #3d2a1a;
+  --popover: #f3e7cf;
+  --popover-foreground: #3d2a1a;
+  --primary: #8c2434;
+  --primary-foreground: #f7edd8;
+  --secondary: #3a2418;
+  --secondary-foreground: #f0e2c8;
+  --muted: #3a2418;
+  --muted-foreground: #b39d7f;
+  --accent: #c9a227;
+  --accent-foreground: #241610;
+  --destructive: #c0392b;
+  --destructive-foreground: #f7edd8;
+  --border: #8a6f4d;
+  --input: #8a6f4d;
+  --ring: #c9a227;
+  --sidebar: #241610;
+  --sidebar-foreground: #f0e2c8;
+  --sidebar-primary: #8c2434;
+  --sidebar-primary-foreground: #f7edd8;
+  --sidebar-accent: #3a2418;
+  --sidebar-accent-foreground: #f0e2c8;
+  --sidebar-border: #8a6f4d;
+  --sidebar-ring: #c9a227;
+  --frag-blush: #f3e7cf;
+  --frag-lavender: #efe0c2;
+  --frag-sky: #e8ddc4;
+  --frag-mint: #e6e0c8;
+  --frag-peach: #f5e3c8;
+  --frag-lilac: #f0dfd2;
+  --frag-foreground: #3d2a1a;
+  --letter-cream: #f3e7cf;
+  --letter-aged: #ead9b6;
+  --letter-pink: #f0dfd2;
+  --letter-blue: #e8ddc4;
+  --letter-foreground: #3d2a1a;
+  --gradient-sanctuary: linear-gradient(180deg, #3a2418, #241610);
+  --gradient-aura: radial-gradient(ellipse at 50% -10%, #4a2f1c, #1a0f08 70%);
+  --glass-bg: #f3e7cf;
+  --glass-border: #c9a227;
+  --shadow-soft: 0 14px 30px -12px rgb(0 0 0 / 0.65);
+  --shadow-glow: 0 0 36px -8px rgb(201 162 39 / 0.45);
 }
 
 /* ============ SUNSET BLAZE THEME ============ */

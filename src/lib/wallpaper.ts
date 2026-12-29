@@ -83,7 +83,13 @@ export function applyWallpaperImage(url: string | null, textColor?: string | nul
     Without this, picking a full theme previewed beautifully, then
     the picture painted back over it on save and the wall looked
     unchanged (29 Dec 2026). */
-const FULL_LOOK_THEMES = new Set(["phone-diary", "strawberry-lemonade"]);
+const FULL_LOOK_THEMES = new Set([
+  "phone-diary",
+  "strawberry-lemonade",
+  "sakura",
+  "tech-terminal",
+  "library",
+]);
 
 export function themeOwnsWallpaper(theme: string | null | undefined): boolean {
   return !!theme && FULL_LOOK_THEMES.has(theme);

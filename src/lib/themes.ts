@@ -31,7 +31,7 @@ export type ThemeCategory =
   | "Bold"
   | "Classic";
 
-export type ThemeFont = "cormorant" | "inter" | "baloo" | "caveat" | "vt323" | "great-vibes" | "instrument-serif" | "fredoka" | "archivo";
+export type ThemeFont = "cormorant" | "inter" | "baloo" | "caveat" | "vt323" | "great-vibes" | "instrument-serif" | "fredoka" | "archivo" | "zen-maru" | "playfair";
 
 /** The heading/display font of a theme. The body font stays Inter. */
 export const THEME_FONT_STACKS: Record<ThemeFont, string> = {
@@ -44,6 +44,8 @@ export const THEME_FONT_STACKS: Record<ThemeFont, string> = {
   "instrument-serif": '"Instrument Serif", Georgia, "Times New Roman", serif',
   fredoka: '"Fredoka", "Baloo 2", ui-sans-serif, system-ui, sans-serif',
   archivo: '"Archivo Black", "Space Grotesk", ui-sans-serif, system-ui, sans-serif',
+  "zen-maru": '"Zen Maru Gothic", "Fredoka", ui-sans-serif, system-ui, sans-serif',
+  playfair: '"Playfair Display", "EB Garamond", ui-serif, Georgia, serif',
 };
 
 export const THEME_FONTS: { name: ThemeFont; label: string }[] = [
@@ -56,6 +58,8 @@ export const THEME_FONTS: { name: ThemeFont; label: string }[] = [
   { name: "instrument-serif", label: "Playful serif" },
   { name: "fredoka", label: "Rounded diary" },
   { name: "archivo", label: "Poster bold" },
+  { name: "zen-maru", label: "Rounded Japanese" },
+  { name: "playfair", label: "Library serif" },
 ];
 
 /** How a wall's message cards are shaped and finished. */
@@ -152,6 +156,50 @@ export const THEMES: ThemeDef[] = [
     decorations: ["stars", "sparkles"],
     defaults: { bg: "#e9f7c9", accent: "#ff5f9e", secondary: "#cdeea0", card: "#fbfff2", ink: "#2c4a12" },
     card: { bg: ["#fbfff2", "#ffe3ef", "#e9f7c9"], ink: "#2c4a12", muted: "#5d7a3d", accent: "#e5488c", letter: "#fbfff2", letterInk: "#2c4a12" },
+  },
+  {
+    // Sakura (29 Dec 2026): pale pink diary, blossom branch, washi
+    // tape, stamp badges, apricot poll. Picked from the preview
+    // batch the same evening Phone Diary and Strawberry Lemonade
+    // landed; finish rules in full-themes-finish.css.
+    name: "sakura",
+    label: "Sakura",
+    blurb: "Blossom pink, washi tape, stamp badges",
+    category: "New",
+    font: "zen-maru",
+    cardStyle: "rounded",
+    decorations: ["flowers", "sparkles"],
+    defaults: { bg: "#fff0f5", accent: "#e0457b", secondary: "#ffe3ee", card: "#ffffff", ink: "#7a2b4a" },
+    card: { bg: ["#ffffff", "#fff5f8", "#fff8ec"], ink: "#7a2b4a", muted: "#b96a8a", accent: "#e0457b", letter: "#fff8ec", letterInk: "#7a2b4a" },
+  },
+  {
+    // Tech Terminal (29 Dec 2026): black CRT, green phosphor,
+    // scanlines, window chrome, shell prompts. Same preview batch;
+    // finish rules in full-themes-finish.css.
+    name: "tech-terminal",
+    label: "Tech Terminal",
+    blurb: "Green phosphor, scanlines, shell prompts",
+    category: "New",
+    font: "vt323",
+    cardStyle: "minimal",
+    decorations: ["stars"],
+    defaults: { bg: "#04140a", accent: "#2bff6a", secondary: "#0a2413", card: "#061a0d", ink: "#b8ffd0" },
+    card: { bg: ["#061a0d", "#04140a", "#0a2413"], ink: "#b8ffd0", muted: "#5da873", accent: "#2bff6a", letter: "#0a2413", letterInk: "#b8ffd0" },
+  },
+  {
+    // Library (29 Dec 2026): the dark academia reading room, dark
+    // wood, cream paper cards, gold rules, wax seal. Previewed in
+    // the first batch, picked in the second; finish rules in
+    // full-themes-finish.css.
+    name: "library",
+    label: "Library",
+    blurb: "Dark wood, cream paper, gold and wax",
+    category: "New",
+    font: "playfair",
+    cardStyle: "paper",
+    decorations: ["sparkles"],
+    defaults: { bg: "#241610", accent: "#8c2434", secondary: "#3a2418", card: "#f3e7cf", ink: "#3d2a1a" },
+    card: { bg: ["#f3e7cf", "#efe0c2", "#f7edd8"], ink: "#3d2a1a", muted: "#8a6f4d", accent: "#8c2434", letter: "#f3e7cf", letterInk: "#3d2a1a" },
   },
   {
     name: "cherry",
