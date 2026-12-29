@@ -2941,3 +2941,26 @@
     animation: none;
   }
 }
+
+/* Serendipity dialog: it portals outside the wall, so it wears
+   the theme's display font with none of the wall's sizing care.
+   On Retro Arcade that meant a clipped pixel title and giant
+   pixel fragment text on phones. The title keeps the theme font
+   but clamps to the viewport; the fragment itself reads in the
+   theme's body font at a readable size on every theme. */
+.serendipity-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 7vw, 2.25rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.serendipity-body {
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+@media (min-width: 640px) {
+  .serendipity-body {
+    font-size: 1.15rem;
+  }
+}

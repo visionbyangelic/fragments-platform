@@ -353,7 +353,7 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   color: #5a2c0e;
   font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 2rem;
-  text-align: left;
+  text-align: center;
 }
 [data-theme="reading-room"] .wall-page .frag-card:not(.glass) {
   background: #fdf6e7;
@@ -1218,7 +1218,7 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   background: transparent !important;
 }
 [data-theme="retro-arcade"] .wall-page header nav {
-  padding: 20px 22px 0;
+  padding: 20px 24px 0;
 }
 [data-theme="retro-arcade"] .wall-page header nav > a {
   color: #00e5ff;
@@ -1284,7 +1284,8 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   content: " · player 1";
 }
 [data-theme="retro-arcade"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
-  margin: 20px 0 0;
+  margin: 20px 17px 0;
+  max-width: none;
   padding: 14px 15px;
   background: rgb(4 20 34 / 0.72);
   border: 2px solid #00e5ff;
@@ -1321,6 +1322,16 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   box-shadow: 0 5px 0 #a3135c, 0 0 20px rgb(255 45 149 / 0.55);
 }
 /* Tabs: outlined pixel buttons, glowing pink active. */
+[data-theme="retro-arcade"] .wall-page header button.serendipity-trigger {
+  background: rgb(18 8 46 / 0.75);
+  border: 2px solid #00e5ff;
+  border-radius: 10px;
+  color: #00e5ff;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  box-shadow: 0 5px 0 #0b4a5c;
+}
 [data-theme="retro-arcade"] .wall-page main > div:first-child > div.glass {
   background: transparent;
   border: none;
@@ -1348,7 +1359,7 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   font-family: "Press Start 2P", monospace;
   font-size: 0.85rem;
   text-transform: uppercase;
-  text-align: left;
+  text-align: center;
   text-shadow: 0 0 10px rgb(0 229 255 / 0.7);
 }
 [data-theme="retro-arcade"] .wall-page main h2::before {
@@ -1670,7 +1681,7 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   font-family: "Quicksand", sans-serif;
   font-size: 1.45rem;
   font-weight: 700;
-  text-align: left;
+  text-align: center;
   text-shadow: 0 2px 14px rgb(4 60 84 / 0.5);
 }
 [data-theme="aquarium"] .wall-page main h2::before {

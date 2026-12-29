@@ -9,6 +9,7 @@ import {
   Linkedin,
   Music,
   Music2,
+  Dices,
   Twitch,
   Twitter,
   Youtube,
@@ -20,6 +21,10 @@ interface Props {
   username: string;
   isOwner: boolean;
   onBegin: () => void;
+  /** Opens Serendipity, the random-memory dialog. It lives up
+      here beside Leave a fragment, not only in the footer,
+      so visitors find it without scrolling the whole wall. */
+  onSerendipity?: () => void;
   /** The owner's theme control (the palette button in the header).
       Visitors get none: a wall wears its owner's theme, and only the
       owner changes it. */
@@ -71,7 +76,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   website: "Website",
 };
 
-export function Hero({ displayName, username, isOwner, onBegin, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats }: Props) {
   const name = displayName.trim() || username;
   const statItems = stats
     ? [
@@ -211,12 +216,24 @@ export function Hero({ displayName, username, isOwner, onBegin, themeControl, bi
             </div>
           </div>
         )}
-        <button
-          onClick={onBegin}
-          className="mt-8 rounded-lg bg-primary px-6 py-3 font-medium text-primary-foreground transition hover:opacity-90"
-        >
-          Leave a fragment
-        </button>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <button
+            onClick={onBegin}
+            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-6 py-3 font-medium text-primary-foreground transition hover:opacity-90"
+          >
+            Leave a fragment
+          </button>
+          {onSerendipity && (
+            <button
+              type="button"
+              onClick={onSerendipity}
+              className="serendipity-trigger inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-5 py-3 font-medium text-card-foreground transition hover:bg-secondary"
+            >
+              <Dices className="h-4 w-4" aria-hidden />
+              Serendipity
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );

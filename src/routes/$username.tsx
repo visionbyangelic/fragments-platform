@@ -623,6 +623,7 @@ function Wall() {
         username={profile.username}
         isOwner={isOwner}
         onBegin={scrollToForm}
+        onSerendipity={() => setSerendipityOpen(true)}
         bio={profile.bio}
         tagline={profile.tagline}
         about={profile.about}
@@ -658,23 +659,6 @@ function Wall() {
           the sticky leave-a-fragment pill earns its place. */}
       <div ref={sentinelRef} aria-hidden className="h-px" />
 
-      {isOwner && (
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-end gap-2 px-5 pt-4 sm:px-6">
-          <Link
-            to="/gate"
-            className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
-          >
-            Open gate
-          </Link>
-          <button
-            onClick={() => setEditMode(!editMode)}
-            className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
-          >
-            {editMode ? "Done editing" : "Edit wall"}
-          </button>
-        </div>
-      )}
-
       <SerendipityModal
         open={serendipityOpen}
         onOpenChange={setSerendipityOpen}
@@ -703,16 +687,32 @@ function Wall() {
       )}
 
       <main ref={fragmentsRef} className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-6 sm:py-8">
+        {isOwner && (
+          <div className="mb-4 flex items-center justify-end gap-2">
+            <Link
+              to="/gate"
+              className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
+            >
+              Open gate
+            </Link>
+            <button
+              onClick={() => setEditMode(!editMode)}
+              className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
+            >
+              {editMode ? "Done editing" : "Edit wall"}
+            </button>
+          </div>
+        )}
         <div className="mb-6 flex justify-center">
           <div
             role="tablist"
             aria-label="Wall sections"
             className={`glass grid w-full ${
               qaOn && showLeaderboardTab
-                ? "max-w-lg grid-cols-3"
+                ? "max-w-2xl grid-cols-3"
                 : qaOn || showLeaderboardTab
-                  ? "max-w-md grid-cols-2"
-                  : "max-w-md grid-cols-1"
+                  ? "max-w-xl grid-cols-2"
+                  : "max-w-xl grid-cols-1"
             } rounded-xl p-1`}
           >
             <button
@@ -798,7 +798,7 @@ function Wall() {
             )}
 
             {publicFragments.length >= 12 && (
-              <div className="glass mx-auto mb-6 flex max-w-md items-center gap-2 rounded-full p-1.5 pl-4">
+              <div className="glass mx-auto mb-6 flex max-w-xl items-center gap-2 rounded-full p-1.5 pl-4">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 <input
                   type="search"
