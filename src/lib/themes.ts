@@ -120,6 +120,39 @@ export interface ThemeDef {
 }
 
 export const THEMES: ThemeDef[] = [
+  // The newest themes sit at the top of the list, so every
+  // picker shows them first.
+  {
+    // Phone Diary (29 Dec 2026): the girly profile-card look, built
+    // as a general theme anyone can pick. Pink dot wallpaper, white
+    // rounded cards, hot pink pills. The finish rules that make it
+    // read as a diary instead of a colour swap live in
+    // cute-themes-finish.css.
+    name: "phone-diary",
+    label: "Phone Diary",
+    blurb: "Pink dots, white cards, diary stickers",
+    category: "New",
+    font: "baloo",
+    cardStyle: "rounded",
+    decorations: ["hearts", "stars", "bows"],
+    defaults: { bg: "#ffd7ea", accent: "#ff4f97", secondary: "#ffe3ef", card: "#ffffff", ink: "#8a2b57" },
+    card: { bg: ["#ffffff", "#ffe3ef", "#fff0f6"], ink: "#8a2b57", muted: "#c25b86", accent: "#ff4f97", letter: "#fff0f6", letterInk: "#8a2b57" },
+  },
+  {
+    // Strawberry Lemonade (29 Dec 2026): green sunburst, cream cards
+    // with a dark green outline and a hard pink shadow, poster type.
+    // Y2K rather than Bold because the sunburst and sticker energy
+    // sit with the other Y2K walls, not the dark Bold ones.
+    name: "strawberry-lemonade",
+    label: "Strawberry Lemonade",
+    blurb: "Green sunburst, cream cards, poster type",
+    category: "New",
+    font: "archivo",
+    cardStyle: "rounded",
+    decorations: ["stars", "sparkles"],
+    defaults: { bg: "#e9f7c9", accent: "#ff5f9e", secondary: "#cdeea0", card: "#fbfff2", ink: "#2c4a12" },
+    card: { bg: ["#fbfff2", "#ffe3ef", "#e9f7c9"], ink: "#2c4a12", muted: "#5d7a3d", accent: "#e5488c", letter: "#fbfff2", letterInk: "#2c4a12" },
+  },
   {
     name: "cherry",
     retired: true,
@@ -386,37 +419,6 @@ export const THEMES: ThemeDef[] = [
     decorations: ["hearts", "stars", "sparkles"],
     defaults: { bg: "#bfe9ee", accent: "#ee6aa7", secondary: "#e3f5f6", card: "#fffaf3", ink: "#1f1a1c" },
     card: { bg: ["#fffaf3", "#ffeaf3", "#e3f5f6"], ink: "#1f1a1c", muted: "#5d5558", accent: "#ee6aa7", letter: "#fffaf3", letterInk: "#1f1a1c" },
-  },
-  {
-    // Phone Diary (29 Dec 2026): the girly profile-card look, built
-    // as a general theme anyone can pick. Pink dot wallpaper, white
-    // rounded cards, hot pink pills. The finish rules that make it
-    // read as a diary instead of a colour swap live in
-    // cute-themes-finish.css.
-    name: "phone-diary",
-    label: "Phone Diary",
-    blurb: "Pink dots, white cards, diary stickers",
-    category: "New",
-    font: "baloo",
-    cardStyle: "rounded",
-    decorations: ["hearts", "stars", "bows"],
-    defaults: { bg: "#ffd7ea", accent: "#ff4f97", secondary: "#ffe3ef", card: "#ffffff", ink: "#8a2b57" },
-    card: { bg: ["#ffffff", "#ffe3ef", "#fff0f6"], ink: "#8a2b57", muted: "#c25b86", accent: "#ff4f97", letter: "#fff0f6", letterInk: "#8a2b57" },
-  },
-  {
-    // Strawberry Lemonade (29 Dec 2026): green sunburst, cream cards
-    // with a dark green outline and a hard pink shadow, poster type.
-    // Y2K rather than Bold because the sunburst and sticker energy
-    // sit with the other Y2K walls, not the dark Bold ones.
-    name: "strawberry-lemonade",
-    label: "Strawberry Lemonade",
-    blurb: "Green sunburst, cream cards, poster type",
-    category: "New",
-    font: "archivo",
-    cardStyle: "rounded",
-    decorations: ["stars", "sparkles"],
-    defaults: { bg: "#e9f7c9", accent: "#ff5f9e", secondary: "#cdeea0", card: "#fbfff2", ink: "#2c4a12" },
-    card: { bg: ["#fbfff2", "#ffe3ef", "#e9f7c9"], ink: "#2c4a12", muted: "#5d7a3d", accent: "#e5488c", letter: "#fbfff2", letterInk: "#2c4a12" },
   },
 ];
 
