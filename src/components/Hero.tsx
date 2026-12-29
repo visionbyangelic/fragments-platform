@@ -28,6 +28,19 @@ interface Props {
   bio?: string | null;
   /** Validated social links, shown as "Find me elsewhere". */
   socialLinks?: SocialLink[];
+  /** One short line under the name, when the owner set one. */
+  tagline?: string | null;
+  /** The owner's own words about themselves, in a small card. */
+  about?: string | null;
+  /** What is welcome on this wall, in a small card. */
+  rules?: string | null;
+  /** A "currently" line: a label like "listening to" and the
+      thing itself. Words only, never a player. */
+  currentlyLabel?: string | null;
+  currentlyText?: string | null;
+  /** Real counts from what the wall already fetched. Zeroes
+      are hidden, and an all-zero row does not render. */
+  stats?: { fragments: number; sealed: number; reactions: number };
 }
 
 const SOCIAL_ICONS: Record<SocialPlatform, typeof Instagram> = {
@@ -58,8 +71,18 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   website: "Website",
 };
 
-export function Hero({ displayName, username, isOwner, onBegin, themeControl, bio, socialLinks }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats }: Props) {
   const name = displayName.trim() || username;
+  const statItems = stats
+    ? [
+        [stats.fragments, stats.fragments === 1 ? "fragment" : "fragments"],
+        [stats.sealed, "sealed"],
+        [stats.reactions, stats.reactions === 1 ? "reaction" : "reactions"],
+      ].filter(([count]) => (count as number) > 0)
+    : [];
+  const currently = currentlyText?.trim()
+    ? `${currentlyLabel?.trim() || "currently"} ${currentlyText.trim()}`
+    : null;
   return (
     <header className="relative shrink-0 overflow-hidden">
       {/* The owner's wallpaper picture paints the hero too, fading
@@ -101,11 +124,67 @@ export function Hero({ displayName, username, isOwner, onBegin, themeControl, bi
 
       <div className="relative z-10 mx-auto max-w-3xl px-5 pb-5 pt-3 text-center sm:px-6 sm:pb-8 sm:pt-10">
         <h1 className="font-serif text-4xl leading-tight sm:text-6xl">{name}</h1>
+        {/* A div, not a p: every full theme styles the handle
+            as the hero's first p and the bio as its second, so a
+            tagline p would steal the handle's clothes and push
+            the bio card onto the handle. */}
+        {tagline?.trim() && (
+          <div className="profile-tagline mt-2 text-sm font-semibold tracking-wide text-primary">
+            {tagline.trim()}
+          </div>
+        )}
         <p className="mt-2 text-sm text-muted-foreground">@{username}</p>
         <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
           {bio?.trim() ||
             "Leave something behind, signed or anonymous."}
         </p>
+        {(currently || statItems.length > 0) && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            {currently && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-card-foreground">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
+                {currently}
+              </span>
+            )}
+            {statItems.map(([count, label]) => (
+              <span
+                key={label as string}
+                className="inline-flex items-baseline gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-card-foreground"
+              >
+                <span className="font-serif text-sm font-semibold">{count}</span>
+                <span className="opacity-70">{label}</span>
+              </span>
+            ))}
+          </div>
+        )}
+        {(about?.trim() || rules?.trim()) && (
+          <div
+            className={`mx-auto mt-6 grid max-w-2xl gap-3 text-left ${
+              about?.trim() && rules?.trim() ? "sm:grid-cols-2" : ""
+            }`}
+          >
+            {about?.trim() && (
+              <section className="frag-card glass rounded-[var(--card-radius)] p-5">
+                <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                  About
+                </h3>
+                <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">
+                  {about.trim()}
+                </p>
+              </section>
+            )}
+            {rules?.trim() && (
+              <section className="frag-card glass rounded-[var(--card-radius)] p-5">
+                <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                  Rules of this wall
+                </h3>
+                <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">
+                  {rules.trim()}
+                </p>
+              </section>
+            )}
+          </div>
+        )}
         {socialLinks && socialLinks.length > 0 && (
           <div className="mt-8">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">

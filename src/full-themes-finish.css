@@ -1082,3 +1082,11 @@ html[data-theme="library"]:not(.has-wallpaper) body {
   top: 13px;
   left: 20px;
 }
+
+/* Profile tagline (29 Dec 2026): the line under the name wears
+   the theme primary everywhere else, but Library's primary is
+   a deep red that sinks into its brown room, so here it wears
+   the gold the rest of the masthead uses. */
+[data-theme="library"] .wall-page header .profile-tagline {
+  color: #c9a227;
+}

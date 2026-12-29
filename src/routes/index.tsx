@@ -329,14 +329,18 @@ function Landing() {
             >
               Create my wall
             </Link>
-            <Link
-              to="/$username"
-              params={{ username: "angelic" }}
+            {/* The preview is a real wall wearing preview mode:
+                it shows exactly what a wall looks like, but the
+                send box is replaced with a claim invitation, so
+                a curious visitor cannot leave a real fragment
+                on Angelic's wall by accident. */}
+            <a
+              href="/angelic?preview=1"
               className="flex-1 rounded-full px-4 py-3.5 text-center text-[15px] font-extrabold transition active:scale-95 sm:flex-none sm:px-6"
               style={{ background: theme.card, color: "#2b2135", border: `1.5px solid ${theme.line}` }}
             >
               Preview wall
-            </Link>
+            </a>
           </div>
         </section>
       </div>
@@ -408,10 +412,21 @@ function Landing() {
         </div>
 
         <footer
-          className="flex h-[42px] shrink-0 items-center justify-between gap-x-5 px-5 text-[13px] font-bold sm:h-[49px] sm:px-8"
+          className="flex min-h-[42px] shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 py-2 text-[13px] font-bold sm:min-h-[49px] sm:px-8"
           style={{ background: theme.pocket2, color: theme.pocketMuted }}
         >
           <span>myfragment.link/you</span>
+          <nav className="flex items-center gap-x-4" aria-label="Fragments pages">
+            <Link to="/privacy" className="transition active:scale-95 hover:underline" style={{ color: theme.pocketInk }}>
+              Privacy
+            </Link>
+            <Link to="/terms" className="transition active:scale-95 hover:underline" style={{ color: theme.pocketInk }}>
+              Terms
+            </Link>
+            <Link to="/faq" className="transition active:scale-95 hover:underline" style={{ color: theme.pocketInk }}>
+              FAQ
+            </Link>
+          </nav>
           <a
             href="https://x.com/Visionbyangelic"
             target="_blank"

@@ -23,6 +23,7 @@ import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
 import { fetchReplies } from "@/lib/replies";
 import { getVisitorId } from "@/lib/visitor";
+import { shareOrCopyLink } from "@/lib/share";
 import { parseSocialLinks, showSection } from "@/lib/social";
 import { fetchProfileByUsername, reportWall, updateProfile, USERNAME_RE } from "@/lib/platform";
 import { useSession } from "@/hooks/use-session";
@@ -156,6 +157,15 @@ function Wall() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
+  // Preview mode (the landing page's Preview wall button):
+  // the wall renders exactly as itself, but the send box is
+  // replaced with a claim invitation, so previewing never
+  // collects a real fragment on the owner's wall.
+  const [previewMode] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).has("preview"),
+  );
   // Decorations the theme panel is previewing; null means the saved ones.
   const [previewDecorations, setPreviewDecorations] = useState<Decoration[] | null>(null);
 
@@ -439,8 +449,11 @@ function Wall() {
 
   async function shareWall() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success("Wall link copied");
+      const done = await shareOrCopyLink(
+        `${window.location.origin}/${profile!.username}`,
+        `${ownerName} on Fragments`,
+      );
+      if (done === "copied") toast.success("Wall link copied");
     } catch {
       toast.error("Could not copy the link");
     }
@@ -524,6 +537,21 @@ function Wall() {
         isOwner={isOwner}
         onBegin={scrollToForm}
         bio={profile.bio}
+        tagline={profile.tagline}
+        about={profile.about}
+        rules={profile.rules}
+        currentlyLabel={profile.currently_label}
+        currentlyText={profile.currently_text}
+        stats={{
+          fragments: entries.filter(
+            (e: Entry) => !e.is_private && e.is_visible,
+          ).length,
+          sealed: sealed.length,
+          reactions: [...reactionsMap.values()].reduce(
+            (sum, r) => sum + r.heart + r.laugh + r.warm,
+            0,
+          ),
+        }}
         socialLinks={
           showSection(profile.sections, "social")
             ? parseSocialLinks(profile.social_links)
@@ -574,6 +602,26 @@ function Wall() {
         profileId={profile.id}
         ownerName={ownerName}
       />
+
+      {previewMode && !isOwner && (
+        <div className="mx-auto w-full max-w-6xl px-5 pt-5 sm:px-6">
+          <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl px-5 py-4">
+            <p className="text-sm">
+              <span className="font-semibold">You are previewing a wall.</span>{" "}
+              <span className="text-muted-foreground">
+                This is @{profile.username}'s real wall, and sending is off
+                while you look around.
+              </span>
+            </p>
+            <Link
+              to="/signup"
+              className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+            >
+              Claim your own
+            </Link>
+          </div>
+        </div>
+      )}
 
       <main ref={fragmentsRef} className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-6 sm:py-8">
         <div className="mb-6 flex justify-center">
@@ -666,11 +714,65 @@ function Wall() {
             )}
 
             {publicFragments.length === 0 && sealed.length === 0 ? (
-              !(entriesLoading || sealedLoading) && (
-                <p className="mb-16 text-center text-muted-foreground">
-                  No fragments yet. Be the first to leave one.
-                </p>
-              )
+              !(entriesLoading || sealedLoading) &&
+              (isOwner ? (
+                <div className="frag-card glass mx-auto mb-16 max-w-md rounded-[var(--card-radius)] p-6 text-center sm:p-7">
+                  <p className="font-serif text-2xl leading-snug">
+                    Your wall is quiet, for now.
+                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    A wall comes alive when people find it. Share your
+                    link and the first fragment will not be far behind.
+                  </p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={shareWall}
+                      className="min-h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                    >
+                      Share my link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(
+                            `${window.location.origin}/${profile.username}`,
+                          );
+                          toast.success("Your link is copied");
+                        } catch {
+                          toast.error("Copy failed, long-press the link instead");
+                        }
+                      }}
+                      className="min-h-11 rounded-full border border-border bg-card px-6 text-sm font-medium text-card-foreground transition hover:bg-secondary"
+                    >
+                      Copy link
+                    </button>
+                  </div>
+                  <p className="mt-4 truncate text-xs text-muted-foreground">
+                    myfragment.link/{profile.username}
+                  </p>
+                </div>
+              ) : (
+                <div className="mb-16 text-center">
+                  <p className="font-serif text-2xl leading-snug">
+                    Nothing here yet.
+                  </p>
+                  <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+                    Every wall starts with one fragment. Yours could be
+                    the first thing {ownerName} finds here.
+                  </p>
+                  {!previewMode && profile.wall_open && (
+                    <button
+                      type="button"
+                      onClick={scrollToForm}
+                      className="mt-5 min-h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                    >
+                      Leave the first fragment
+                    </button>
+                  )}
+                </div>
+              ))
             ) : (
               <div className="mb-20 columns-1 gap-5 sm:columns-2 lg:columns-3">
                 {showSection(profile.sections, "sealed") &&
@@ -721,7 +823,20 @@ function Wall() {
                     `A few words that will live on this wall, seal it for a future day, or flip the switch below and ask ${ownerName} a question instead.`}
                 </p>
               </div>
-              {profile.wall_open ? (
+              {previewMode && !isOwner ? (
+                <div className="glass rounded-2xl p-8 text-center">
+                  <p className="text-muted-foreground">
+                    This is where visitors leave their words. Yours could
+                    look like this too, in your own theme.
+                  </p>
+                  <Link
+                    to="/signup"
+                    className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition hover:opacity-90"
+                  >
+                    Claim your link
+                  </Link>
+                </div>
+              ) : profile.wall_open ? (
                 <SubmissionForm profileId={profile.id} ownerName={ownerName} qaEnabled={qaOn} approveMode={profile.approve_mode ?? false} onSent={(info) => void handleSent(info)} />
               ) : (
                 <div className="glass rounded-2xl p-8 text-center text-muted-foreground">
@@ -779,6 +894,24 @@ function Wall() {
           >
             <Dices className="h-3.5 w-3.5" /> Serendipity
           </button>
+          <Link
+            to="/privacy"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+          >
+            Privacy
+          </Link>
+          <Link
+            to="/terms"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+          >
+            Terms
+          </Link>
+          <Link
+            to="/faq"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+          >
+            FAQ
+          </Link>
           {!isOwner && (
             <button
               onClick={() => setReportOpen(true)}
@@ -825,7 +958,7 @@ function Wall() {
           shifting its centre right on that theme, respects the
           safe area, and hides near the form and footer (the
           observer above), so it never covers their actions. */}
-      {profile.wall_open && !isOwner && (
+      {profile.wall_open && !isOwner && !previewMode && (
         <button
           type="button"
           onClick={scrollToForm}

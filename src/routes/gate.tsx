@@ -51,6 +51,7 @@ import {
   type Collection,
 } from "@/lib/collections";
 import { getVisitorId } from "@/lib/visitor";
+import { canNativeShare, shareOrCopyLink } from "@/lib/share";
 import { parseSocialLinks, showSection, SOCIAL_PLATFORMS, validateSocialUrl, type SocialLink, type WallSections } from "@/lib/social";
 import { FragmentCard } from "@/components/FragmentCard";
 import { QASection } from "@/components/QASection";
@@ -79,7 +80,7 @@ import {
 } from "@/lib/custom-theme";
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { toast } from "sonner";
-import { Copy, Lock, ShieldCheck, Home, Inbox, Palette, User, Plus, Hourglass, Mail, BarChart3, Gamepad2, Trophy } from "lucide-react";
+import { Copy, Lock, Share2, ShieldCheck, Home, Inbox, Palette, User, Plus, Hourglass, Mail, BarChart3, Gamepad2, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/gate")({
   head: () => ({
@@ -392,6 +393,16 @@ function GatePage() {
   const [approveMode, setApproveMode] = useState(false);
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
+  // Profile richness (migration 012): tagline, about, rules and
+  // the currently line. They save on their own button so a wall
+  // that has not applied the migration only fails these fields,
+  // never the whole settings save.
+  const [tagline, setTagline] = useState("");
+  const [about, setAbout] = useState("");
+  const [rules, setRules] = useState("");
+  const [currentlyLabel, setCurrentlyLabel] = useState("");
+  const [currentlyText, setCurrentlyText] = useState("");
+  const [savingExtras, setSavingExtras] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [memoryFilter, setMemoryFilter] = useState<"all" | "favourites" | string>("all");
@@ -432,6 +443,11 @@ function GatePage() {
       setApproveMode(profile.approve_mode ?? false);
       setEmailNotifications(profile.email_notifications ?? true);
       setCustomPrompt(profile.custom_prompt ?? "");
+      setTagline(profile.tagline ?? "");
+      setAbout(profile.about ?? "");
+      setRules(profile.rules ?? "");
+      setCurrentlyLabel(profile.currently_label ?? "");
+      setCurrentlyText(profile.currently_text ?? "");
     }
   }, [profile]);
 
@@ -701,6 +717,34 @@ function GatePage() {
       toast.success("Your link is copied");
     } catch {
       toast.error("Copy failed, long-press the link instead");
+    }
+  }
+
+  async function shareLink() {
+    try {
+      const done = await shareOrCopyLink(wallUrl, `${ownerName} on Fragments`);
+      if (done === "copied") toast.success("Your link is copied");
+    } catch {
+      toast.error("Copy failed, long-press the link instead");
+    }
+  }
+
+  async function saveProfileExtras() {
+    setSavingExtras(true);
+    try {
+      await updateProfile(profile!.id, {
+        tagline: tagline.trim() || null,
+        about: about.trim() || null,
+        rules: rules.trim() || null,
+        currently_label: currentlyLabel.trim() || null,
+        currently_text: currentlyText.trim() || null,
+      });
+      toast.success("Profile extras saved");
+      refreshProfile(session);
+    } catch {
+      toast.error("Those extras need the database update first. Nothing changed");
+    } finally {
+      setSavingExtras(false);
     }
   }
 
@@ -1211,9 +1255,26 @@ function GatePage() {
                   </div>
                 )}
                 {entries.length === 0 ? (
-                  <p className="text-center text-muted-foreground">
-                    Nothing here yet. Share your link and the fragments will come.
-                  </p>
+                  <div className="mx-auto max-w-md text-center">
+                    <p className="font-serif text-2xl leading-snug">
+                      Nothing here yet.
+                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Share your link and the fragments will come. This
+                      inbox is where they land.
+                    </p>
+                    <div className="mt-5 flex flex-wrap justify-center gap-2">
+                      <Button onClick={shareLink} className="min-h-11 rounded-full px-6">
+                        <Share2 className="mr-2 h-4 w-4" /> Share my link
+                      </Button>
+                      <Button variant="secondary" onClick={copyLink} className="min-h-11 rounded-full px-6">
+                        <Copy className="mr-2 h-4 w-4" /> Copy link
+                      </Button>
+                    </div>
+                    <p className="mt-4 truncate text-xs text-muted-foreground">
+                      myfragment.link/{profile.username}
+                    </p>
+                  </div>
                 ) : (
                   <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
                     {entries
@@ -1392,6 +1453,93 @@ function GatePage() {
               <p className="text-xs text-muted-foreground">
                 Shown under your wall's name, instead of the usual line.
               </p>
+            </div>
+            <div className="space-y-4 rounded-3xl border border-border bg-background/40 p-5">
+              <div>
+                <Label>Profile extras</Label>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The words around your name: a tagline, an about card,
+                  your rules, and what you are currently into. Each one
+                  shows on your wall only when you fill it in. No
+                  picture needed; your theme carries the look.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="settings-tagline">Tagline</Label>
+                <Input
+                  id="settings-tagline"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  placeholder="she/her · computational neuroscience · soft heart"
+                  maxLength={80}
+                  className="bg-background/70"
+                />
+                <p className="text-xs text-muted-foreground">
+                  One short line under your name. {tagline.length}/80
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
+                <div className="space-y-2">
+                  <Label htmlFor="settings-currently-label">Currently</Label>
+                  <Input
+                    id="settings-currently-label"
+                    value={currentlyLabel}
+                    onChange={(e) => setCurrentlyLabel(e.target.value)}
+                    placeholder="listening to"
+                    maxLength={30}
+                    className="bg-background/70"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="settings-currently-text">The thing itself</Label>
+                  <Input
+                    id="settings-currently-text"
+                    value={currentlyText}
+                    onChange={(e) => setCurrentlyText(e.target.value)}
+                    placeholder="the song, the book, the obsession"
+                    maxLength={120}
+                    className="bg-background/70"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Shown as one line on your wall, like "listening to" and
+                the song. Words only, no player.
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="settings-about">About</Label>
+                <Textarea
+                  id="settings-about"
+                  value={about}
+                  onChange={(e) => setAbout(e.target.value)}
+                  placeholder="Who this wall belongs to, in your own words…"
+                  rows={3}
+                  maxLength={500}
+                  className="bg-background/70"
+                />
+                <p className="text-xs text-muted-foreground">{about.length}/500</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="settings-rules">Rules of this wall</Label>
+                <Textarea
+                  id="settings-rules"
+                  value={rules}
+                  onChange={(e) => setRules(e.target.value)}
+                  placeholder="Be kind. No spoilers. Anonymous honesty welcome…"
+                  rows={3}
+                  maxLength={500}
+                  className="bg-background/70"
+                />
+                <p className="text-xs text-muted-foreground">{rules.length}/500</p>
+              </div>
+              <Button
+                onClick={saveProfileExtras}
+                disabled={savingExtras}
+                variant="secondary"
+                className="w-full rounded-full"
+              >
+                {savingExtras ? "Saving…" : "Save profile extras"}
+              </Button>
             </div>
             <div className="space-y-3">
               <Label>Find me elsewhere</Label>
@@ -1597,9 +1745,34 @@ function GatePage() {
             <DialogDescription>
               Your wall was born in a random theme. Take a minute to make
               it yours: pick a theme you love, add a bio, set your
-              question of the day.
+              question of the day. Then share your link, because that
+              is the moment your wall comes alive.
             </DialogDescription>
           </DialogHeader>
+          <div className="rounded-3xl border border-border bg-background/50 p-4 text-center">
+            <p className="text-sm font-medium">Share your link</p>
+            <p className="mt-1 truncate text-sm text-muted-foreground">
+              myfragment.link/{profile.username}
+            </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {canNativeShare() && (
+                <Button onClick={shareLink} className="min-h-11 rounded-full px-6">
+                  <Share2 className="mr-2 h-4 w-4" /> Share
+                </Button>
+              )}
+              <Button
+                variant={canNativeShare() ? "secondary" : "default"}
+                onClick={copyLink}
+                className="min-h-11 rounded-full px-6"
+              >
+                <Copy className="mr-2 h-4 w-4" /> Copy link
+              </Button>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Put it in your bio or on your status. Nobody needs an
+              account to leave you a fragment.
+            </p>
+          </div>
           <div className="flex flex-col gap-2">
             <Button
               onClick={() => {

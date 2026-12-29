@@ -1828,3 +1828,13 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   height: 28px !important;
   opacity: 0.55;
 }
+
+/* Profile tagline (29 Dec 2026): primary pink is too pale on
+   Study Panel's cream and Aquarium's teal, so those two wear a
+   deeper or lighter step of their own pink. */
+[data-theme="study-panel"] .wall-page header .profile-tagline {
+  color: #b04a6e;
+}
+[data-theme="aquarium"] .wall-page header .profile-tagline {
+  color: #ffd1e8;
+}

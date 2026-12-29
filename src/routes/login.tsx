@@ -237,6 +237,13 @@ function LoginPage() {
           Claim your link
         </Link>
       </p>
+      <p className="mt-3 text-center text-xs font-bold text-[#8a7768]">
+        <Link to="/privacy" className="hover:underline">Privacy</Link>
+        {" · "}
+        <Link to="/terms" className="hover:underline">Terms</Link>
+        {" · "}
+        <Link to="/faq" className="hover:underline">FAQ</Link>
+      </p>
     </CuteAuthShell>
   );
 }

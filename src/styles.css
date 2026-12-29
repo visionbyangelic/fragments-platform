@@ -2898,6 +2898,14 @@
 .has-wallpaper .frag-card .text-muted-foreground {
   color: var(--muted-foreground);
 }
+/* The same exception for a card's own words (the About and
+   Rules cards in the hero, 29 Dec 2026): the header goes
+   photo-safe white over a wallpaper picture, but a card carries
+   its own surface, so its text keeps the colour that belongs
+   on that surface instead of turning white on pale glass. */
+.has-wallpaper header .frag-card.glass {
+  color: var(--card-foreground);
+}
 
 
 /* The send moment ring: a fragment that was just sent wears a

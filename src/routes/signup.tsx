@@ -133,6 +133,33 @@ function SignupPage() {
   }
 
   async function handleGoogle() {
+    // The typed username rides through the Google redirect in
+    // the same pending-profile slot the email path uses, so the
+    // claim form after the return is already filled with it.
+    // Before this, tapping Google silently threw the name away.
+    const name = normalizeUsername(username);
+    if (name) {
+      if (!USERNAME_RE.test(name)) {
+        toast.error("Pick a username with 3 to 20 letters, numbers or underscores, or clear it and choose after Google");
+        return;
+      }
+      if (usernameState === "taken") {
+        toast.error("That username is taken");
+        return;
+      }
+      if (usernameState === "reserved") {
+        toast.error("That name belongs to Fragments, pick another one");
+        return;
+      }
+      try {
+        localStorage.setItem(
+          PENDING_PROFILE_KEY,
+          JSON.stringify({ username: name, display_name: name }),
+        );
+      } catch {
+        /* storage is a convenience; the claim form still asks */
+      }
+    }
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -250,6 +277,13 @@ function SignupPage() {
         <Link to="/login" className="font-extrabold text-[var(--auth-accent)] hover:underline">
           Sign in
         </Link>
+      </p>
+      <p className="mt-3 text-center text-xs font-bold text-[#8a7768]">
+        <Link to="/privacy" className="hover:underline">Privacy</Link>
+        {" · "}
+        <Link to="/terms" className="hover:underline">Terms</Link>
+        {" · "}
+        <Link to="/faq" className="hover:underline">FAQ</Link>
       </p>
     </CuteAuthShell>
   );

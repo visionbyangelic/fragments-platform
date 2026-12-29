@@ -770,3 +770,9 @@ html[data-theme="strawberry-lemonade"]:not(.has-wallpaper) body {
 [data-theme="strawberry-lemonade"] .wall-page .frag-card.glass {
   padding: 30px 28px;
 }
+
+/* Profile tagline (29 Dec 2026): Phone Diary's primary pink
+   sits on its own pale pink, so the tagline steps deeper. */
+[data-theme="phone-diary"] .wall-page header .profile-tagline {
+  color: #c2185b;
+}
