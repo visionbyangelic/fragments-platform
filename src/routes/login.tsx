@@ -137,9 +137,9 @@ function LoginPage() {
   return (
     <CuteAuthShell
       title="Welcome"
-      titleAccent="back ♡"
+      titleAccent="back"
       subtitle="Your fragments missed you."
-      tape="your little link ♡"
+      tape="your link"
       chips
     >
       <form onSubmit={handleSubmit}>
@@ -171,11 +171,11 @@ function LoginPage() {
           />
         </CuteField>
         <CuteSubmit disabled={busy}>
-          {busy ? "Please wait…" : "Sign in ♡"}
+          {busy ? "Please wait…" : "Sign in"}
         </CuteSubmit>
       </form>
       {unconfirmed && (
-        <form onSubmit={handleResend} className="mt-4 rounded-[24px] bg-[#fff5f8] p-4">
+        <form onSubmit={handleResend} className="mt-4 rounded-[24px] bg-[var(--auth-input)] p-4">
           <p className="text-sm font-semibold text-[#8a7768]">
             You signed up but have not confirmed your email yet. Check
             your spam or junk folder for the first link, or resend it:
@@ -195,7 +195,7 @@ function LoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="mt-3 h-[50px] w-full rounded-full border-2 border-[#ffe0e9] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition hover:bg-[#fff5f8] disabled:opacity-60"
+            className="mt-3 h-[50px] w-full rounded-full border-2 border-[var(--auth-input)] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition  disabled:opacity-60"
           >
             {busy ? "Please wait…" : "Resend confirmation email"}
           </button>
@@ -218,7 +218,7 @@ function LoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="mt-3 h-[50px] w-full rounded-full border-2 border-[#ffe0e9] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition hover:bg-[#fff5f8] disabled:opacity-60"
+            className="mt-3 h-[50px] w-full rounded-full border-2 border-[var(--auth-input)] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition  disabled:opacity-60"
           >
             {busy ? "Please wait…" : "Send reset link"}
           </button>
@@ -227,14 +227,14 @@ function LoginPage() {
         <button
           type="button"
           onClick={() => setForgot(true)}
-          className="mt-4 block w-full text-center text-sm font-bold text-[#8a7768] hover:text-[#ff6f97]"
+          className="mt-4 block w-full text-center text-sm font-bold text-[#8a7768] hover:text-[var(--auth-accent)]"
         >
           Forgot your password?
         </button>
       )}
       <p className="mt-3 text-center text-sm font-bold text-[#8a7768]">
         New here?{" "}
-        <Link to="/signup" className="font-extrabold text-[#ff6f97] hover:underline">
+        <Link to="/signup" className="font-extrabold text-[var(--auth-accent)] hover:underline">
           Claim your link
         </Link>
       </p>

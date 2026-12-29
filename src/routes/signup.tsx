@@ -151,9 +151,9 @@ function SignupPage() {
     return (
       <CuteAuthShell
         title="Check your"
-        titleAccent="email ♡"
+        titleAccent="email"
         subtitle="One tap in your inbox and your wall is yours."
-        tape="almost there ♡"
+        tape="almost there"
       >
         <p className="text-[15px] font-semibold leading-relaxed">
           We sent a confirmation link to {email}. Open it, then sign in and
@@ -167,7 +167,7 @@ function SignupPage() {
           type="button"
           onClick={handleResend}
           disabled={resendBusy || resendCooldown > 0}
-          className="mt-4 h-[50px] w-full rounded-full border-2 border-[#ffe0e9] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition hover:bg-[#fff5f8] disabled:opacity-60"
+          className="mt-4 h-[50px] w-full rounded-full border-2 border-[var(--auth-input)] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition  disabled:opacity-60"
         >
           {resendBusy
             ? "Sending…"
@@ -177,7 +177,7 @@ function SignupPage() {
         </button>
         <Link
           to="/login"
-          className="mt-3 flex h-14 w-full items-center justify-center rounded-full bg-[#ff7aa2] text-base font-extrabold text-white shadow-[0_5px_0_#e75484] transition hover:bg-[#ff6f97]"
+          className="mt-3 flex h-14 w-full items-center justify-center rounded-full bg-[var(--auth-accent)] text-base font-extrabold text-[var(--auth-on-accent)] shadow-[0_5px_0_rgba(0,0,0,0.18)] transition"
         >
           Go to sign in
         </Link>
@@ -188,9 +188,9 @@ function SignupPage() {
   return (
     <CuteAuthShell
       title="Claim your"
-      titleAccent="cute link"
+      titleAccent="link"
       subtitle="Notes from your people, all in one place."
-      tape="my little link ♡"
+      tape="my link"
       chips
     >
       <form onSubmit={handleSubmit}>
@@ -207,7 +207,7 @@ function SignupPage() {
             autoComplete="username"
           />
           {usernameState !== "idle" && (
-            <p className="mx-1 mt-1.5 text-xs font-bold text-[#c39aa8]">
+            <p className="mx-1 mt-1.5 text-xs font-bold text-[#8a7a72]">
               {usernameState === "checking" && "Checking…"}
               {usernameState === "ok" && `Your link will be /${normalizeUsername(username)}`}
               {usernameState === "taken" && "That username is taken."}
@@ -243,12 +243,12 @@ function SignupPage() {
           />
         </CuteField>
         <CuteSubmit disabled={busy}>
-          {busy ? "Please wait…" : "Create my wall ♡"}
+          {busy ? "Please wait…" : "Create my wall"}
         </CuteSubmit>
       </form>
       <p className="mt-[15px] text-center text-sm font-bold text-[#8a7768]">
         Already have a wall?{" "}
-        <Link to="/login" className="font-extrabold text-[#ff6f97] hover:underline">
+        <Link to="/login" className="font-extrabold text-[var(--auth-accent)] hover:underline">
           Sign in
         </Link>
       </p>

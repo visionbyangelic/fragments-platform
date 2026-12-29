@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSession } from "@/hooks/use-session";
+import { PALETTES, pickNextThemeIdx } from "@/lib/palettes";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,103 +19,9 @@ export const Route = createFileRoute("/")({
 
 // The pocket front page. Notes tucked into a pocket, drag through
 // them, tap one and it pops out as a paper note you can turn over.
-// Nine colour worlds, one picked at random each visit, so opening
-// the link never looks quite the same twice. Adult, playful, for
+// Nine colour worlds, a new one picked at random on every load
+// and refresh, never the same one twice in a row. Adult, playful, for
 // everyone: the colour comes from the notes, not a mascot.
-
-type Palette = {
-  name: string;
-  bg: string;
-  bg2: string;
-  ink: string;
-  muted: string;
-  accent: string;
-  onAccent: string;
-  pocket: string;
-  pocket2: string;
-  pocketInk: string;
-  pocketMuted: string;
-  card: string;
-  line: string;
-  notes: string[];
-};
-
-const PALETTES: Palette[] = [
-  {
-    name: "rich neutral",
-    bg: "#e8ded2", bg2: "#d8c8b4", ink: "#2b2119", muted: "#6d5c4d",
-    accent: "#8a4b2a", onAccent: "#fff8ec",
-    pocket: "#4a382a", pocket2: "#38291e", pocketInk: "#f5eadc", pocketMuted: "#cbb493",
-    card: "#fffdf8", line: "rgba(43,33,25,0.18)",
-    notes: ["#fff8ec", "#e7d3b8", "#d9c2a3", "#efe4d2", "#cbb493", "#f3e7d3"],
-  },
-  {
-    name: "deep teal",
-    bg: "#0f3d3e", bg2: "#145052", ink: "#f3ead8", muted: "#b8cdc7",
-    accent: "#d9a441", onAccent: "#2a1e05",
-    pocket: "#082b2c", pocket2: "#062122", pocketInk: "#f3ead8", pocketMuted: "#9db8b0",
-    card: "#f7ecd4", line: "rgba(243,234,216,0.28)",
-    notes: ["#f7ecd4", "#d8e6da", "#e9d8ae", "#cfe0dc", "#f0dfc2", "#e2ecdf"],
-  },
-  {
-    name: "navy coral",
-    bg: "#16233f", bg2: "#1d3157", ink: "#f4efe6", muted: "#b7c2d6",
-    accent: "#ff6b57", onAccent: "#33120a",
-    pocket: "#0d1628", pocket2: "#0a1120", pocketInk: "#f4efe6", pocketMuted: "#93a5c4",
-    card: "#fff6e8", line: "rgba(244,239,230,0.28)",
-    notes: ["#fff6e8", "#ffd9cf", "#dbe6f5", "#f3e2c7", "#d7e8e2", "#f6e3da"],
-  },
-  {
-    name: "forest cream",
-    bg: "#e9e4d4", bg2: "#dfe5d2", ink: "#1e3325", muted: "#5d6f5f",
-    accent: "#245c3a", onAccent: "#f2ecd9",
-    pocket: "#1e4630", pocket2: "#163625", pocketInk: "#f2ecd9", pocketMuted: "#aec4ae",
-    card: "#fffaf0", line: "rgba(30,51,37,0.18)",
-    notes: ["#fffaf0", "#e3ecd8", "#f0dfbd", "#d8e4cf", "#efe6d2", "#e9efdc"],
-  },
-  {
-    name: "charcoal amber",
-    bg: "#232323", bg2: "#2e2a26", ink: "#f5ead6", muted: "#c2b6a4",
-    accent: "#e8a33d", onAccent: "#2a1a05",
-    pocket: "#171717", pocket2: "#101010", pocketInk: "#f5ead6", pocketMuted: "#a89a85",
-    card: "#fff6e3", line: "rgba(245,234,214,0.28)",
-    notes: ["#fff6e3", "#f0d9ae", "#e8e0d0", "#d9c8a8", "#efe4cf", "#e5d5b8"],
-  },
-  {
-    name: "burgundy cream",
-    bg: "#f1e6da", bg2: "#e8d8ce", ink: "#3d1f26", muted: "#7a5c60",
-    accent: "#7c2438", onAccent: "#f6eadc",
-    pocket: "#571c2b", pocket2: "#431523", pocketInk: "#f6eadc", pocketMuted: "#c9a3a8",
-    card: "#fff8ec", line: "rgba(61,31,38,0.18)",
-    notes: ["#fff8ec", "#efd9d2", "#e6d3bd", "#f2e4da", "#ddc8b8", "#f0dfd3"],
-  },
-  {
-    name: "slate mint",
-    bg: "#e6ebe9", bg2: "#d7e2de", ink: "#22313a", muted: "#5f737d",
-    accent: "#177e70", onAccent: "#eef5f1",
-    pocket: "#33454f", pocket2: "#273842", pocketInk: "#eef5f1", pocketMuted: "#a7bcc4",
-    card: "#fffdf4", line: "rgba(34,49,58,0.18)",
-    notes: ["#fffdf4", "#d9ece5", "#e2e8ec", "#f0e6cf", "#d4e6df", "#e6efe9"],
-  },
-  {
-    name: "dark pocket",
-    bg: "#191423", bg2: "#241b33", ink: "#f7efe3", muted: "#b9aec4",
-    accent: "#ff7a66", onAccent: "#33120a",
-    pocket: "#2a1f3d", pocket2: "#211832", pocketInk: "#f7efe3", pocketMuted: "#a99bbd",
-    card: "#fffdf4", line: "rgba(247,239,227,0.28)",
-    notes: ["#fffdf4", "#ffd7e0", "#ffe89a", "#cdeedd", "#d3e4fb", "#e7dcfb"],
-  },
-  {
-    name: "pink diary",
-    bg: "#ffeef3", bg2: "#fff5f8", ink: "#33261d", muted: "#9a8578",
-    accent: "#e75484", onAccent: "#ffffff",
-    pocket: "#ffe45c", pocket2: "#ffd94d", pocketInk: "#33261d", pocketMuted: "#6b5426",
-    card: "#ffffff", line: "rgba(51,38,29,0.18)",
-    notes: ["#ffffff", "#fff5f8", "#fff8d6", "#eaf7f0", "#eeeaff", "#ffeef3"],
-  },
-];
-
-const SESSION_KEY = "fragments-landing-theme";
 
 type Note = {
   tag: string;
@@ -238,7 +145,7 @@ function NoteFace({ note, large }: { note: Note; large?: boolean }) {
 function Landing() {
   const { profile, user, loading } = useSession();
   // Navy coral is the server-rendered default; the real pick happens
-  // before paint on the client, one random world per visit session.
+  // before paint on the client, fresh on every load and refresh.
   const [themeIdx, setThemeIdx] = useState(2);
   const [popped, setPopped] = useState<number | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -251,20 +158,7 @@ function Landing() {
 
   useLayoutEffect(() => {
     try {
-      const forced = new URLSearchParams(window.location.search).get("theme");
-      const forcedIdx = PALETTES.findIndex((p) => p.name.replace(" ", "-") === forced);
-      if (forcedIdx >= 0) {
-        setThemeIdx(forcedIdx);
-        return;
-      }
-      const saved = sessionStorage.getItem(SESSION_KEY);
-      if (saved !== null && PALETTES[Number(saved)]) {
-        setThemeIdx(Number(saved));
-        return;
-      }
-      const pick = Math.floor(Math.random() * PALETTES.length);
-      sessionStorage.setItem(SESSION_KEY, String(pick));
-      setThemeIdx(pick);
+      setThemeIdx(pickNextThemeIdx());
     } catch {
       // Private mode storage can throw; the default world still works.
     }
@@ -302,13 +196,17 @@ function Landing() {
   const onPointerDown = (e: React.PointerEvent) => {
     dragRef.current = { startX: e.clientX, startOffset: offset, moved: false };
     setDragging(true);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    // No pointer capture yet: capturing on touch-down retargets the
+    // click to the track and the note button never receives its tap.
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
     const dx = e.clientX - drag.startX;
-    if (Math.abs(dx) > 6) drag.moved = true;
+    if (Math.abs(dx) > 6 && !drag.moved) {
+      drag.moved = true;
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
     if (drag.moved) setOffset(clampOffset(drag.startOffset + dx));
   };
   const endDrag = () => {
@@ -335,7 +233,7 @@ function Landing() {
 
   return (
     <div
-      className="flex min-h-dvh flex-col overflow-x-clip transition-colors duration-500"
+      className="flex min-h-[100svh] flex-col overflow-x-clip [overscroll-behavior-y:none]"
       style={{
         background: `linear-gradient(160deg, ${theme.bg}, ${theme.bg2})`,
         color: theme.ink,
@@ -346,7 +244,7 @@ function Landing() {
         @keyframes pk-pop { from { opacity: 0; transform: translateY(90px) scale(.78) rotate(-4deg); } to { opacity: 1; transform: translateY(0) scale(1) rotate(0); } }
         @keyframes pk-fade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes pk-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-        .pk-rise { animation: pk-rise .55s ease-out both; }
+        .pk-rise { animation: pk-fade .4s ease-out both; }
         .pk-note { transition: transform .35s cubic-bezier(.2,.9,.3,1.2); }
         .pk-note:active { transform: rotate(0deg) translateY(-16px) !important; }
         @media (hover: hover) { .pk-note:hover { transform: rotate(0deg) translateY(-18px) !important; } }
@@ -357,11 +255,11 @@ function Landing() {
       `}</style>
 
       <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        <header className="flex items-center justify-between pb-2 pt-5">
+        <header className="flex h-[68px] items-center justify-between pb-2 pt-5">
           <span className="text-[22px] font-extrabold tracking-tight">
             fragments<span style={{ color: theme.accent }}>.</span>
           </span>
-          <nav className="flex items-center gap-2">
+          <nav className="flex h-[40px] min-w-[104px] items-center justify-end gap-2">
             {!loading && profile ? (
               <>
                 <Link
@@ -400,19 +298,19 @@ function Landing() {
           </nav>
         </header>
 
-        <section className="pk-rise max-w-[640px] pt-6 sm:pt-10">
-          <h1 style={serif} className="text-[43px] font-normal leading-[1.02] sm:text-[64px] lg:text-[76px]">
+        <section className="pk-rise max-w-[640px] pt-6 sm:pt-10 [contain:layout]">
+          <h1 style={serif} className="h-[88px] text-[43px] font-normal leading-[1.02] sm:h-[131px] sm:text-[64px] lg:h-[155px] lg:text-[76px]">
             People have things
             <br />
             to <em style={{ color: theme.accent }}>tell you.</em>
           </h1>
           <p
-            className="mb-5 mt-3.5 max-w-[440px] text-[15.5px] font-medium leading-[1.45] sm:text-[16.5px]"
+            className="mb-5 mt-3.5 h-[45px] max-w-[440px] text-[15.5px] font-medium leading-[1.45] sm:h-[24px] sm:text-[16.5px]"
             style={{ color: theme.muted }}
           >
             One link for notes, questions, polls and sealed notes.
           </p>
-          <div className="flex gap-2.5">
+          <div className="flex h-[50px] gap-2.5">
             <Link
               to="/signup"
               className="flex-1 rounded-full px-4 py-3.5 text-center text-[15px] font-extrabold transition active:scale-95 sm:flex-none sm:px-6"
@@ -441,7 +339,7 @@ function Landing() {
         >
           &harr; Drag the pocket &middot; tap a note
         </div>
-        <div ref={stripRef} className="overflow-hidden pt-8">
+        <div ref={stripRef} className="h-[250px] overflow-hidden pt-8 sm:h-[284px]">
           <div
             ref={trackRef}
             role="list"
@@ -506,13 +404,10 @@ function Landing() {
         </div>
 
         <footer
-          className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 py-4 text-[13px] font-bold sm:px-8"
+          className="flex h-[49px] items-center justify-between gap-x-5 px-5 text-[13px] font-bold sm:px-8"
           style={{ background: theme.pocket2, color: theme.pocketMuted }}
         >
           <span>myfragment.link/you</span>
-          <span className="font-medium">
-            today&rsquo;s colours: {theme.name} &middot; open again for another
-          </span>
           <a
             href="https://x.com/Visionbyangelic"
             target="_blank"
@@ -538,14 +433,14 @@ function Landing() {
           onClick={() => setPopped(null)}
         >
           <div
-            className="pk-pop w-[min(400px,92vw)]"
+            className="pk-pop w-[min(360px,92vw)]"
             style={{ animation: "pk-pop .45s cubic-bezier(.2,.9,.3,1.25) both", perspective: "1400px" }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               aria-label="Turn the note over"
-              className="pk-flip-inner relative block h-[min(540px,68dvh)] w-full text-left"
+              className="pk-flip-inner relative block w-full text-left"
               style={{
                 transformStyle: "preserve-3d",
                 transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
@@ -554,7 +449,7 @@ function Landing() {
               onClick={() => setFlipped((f) => !f)}
             >
               <span
-                className="absolute inset-0 rounded-xl border border-black/10 px-8 py-9 text-[#2b2135] shadow-[0_40px_90px_rgba(0,0,0,0.35)]"
+                className="relative flex max-h-[calc(100dvh-150px)] flex-col overflow-y-auto rounded-xl border border-black/10 px-7 py-7 text-[#2b2135] shadow-[0_40px_90px_rgba(0,0,0,0.35)]"
                 style={{
                   background: theme.notes[popped % theme.notes.length],
                   backfaceVisibility: "hidden",
@@ -564,11 +459,12 @@ function Landing() {
               >
                 <span
                   aria-hidden
-                  className="absolute -top-3.5 left-1/2 h-7 w-[110px] -translate-x-1/2 -rotate-2 rounded-sm"
+                  className="absolute -top-1 left-1/2 z-10 h-6 w-[100px] -translate-x-1/2 -rotate-2 rounded-sm"
                   style={{ background: `${theme.accent}99` }}
                 />
                 <NoteFace note={NOTES[popped]} large />
-                <span className="mt-8 flex gap-2">
+                <span aria-hidden className="h-6 shrink-0" />
+                <span className="mt-auto flex gap-2 border-t border-black/10 pt-4">
                   {["❤️", "😂", "🫶"].map((r) => (
                     <span
                       key={r}
@@ -580,7 +476,7 @@ function Landing() {
                 </span>
               </span>
               <span
-                className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-black/10 px-8 py-9 text-center text-[#2b2135] shadow-[0_40px_90px_rgba(0,0,0,0.35)]"
+                className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-black/10 px-7 py-7 text-center text-[#2b2135] shadow-[0_40px_90px_rgba(0,0,0,0.35)]"
                 style={{
                   background: theme.notes[(popped + 3) % theme.notes.length],
                   backfaceVisibility: "hidden",
