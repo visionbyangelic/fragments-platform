@@ -32,7 +32,7 @@ import { parseCustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
 import { WallThemeControl } from "@/components/WallThemeControl";
-import { applyWallpaperImage, clearWallpaperImage } from "@/lib/wallpaper";
+import { applyWallpaperForTheme, clearWallpaperImage } from "@/lib/wallpaper";
 import type { Decoration } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -200,10 +200,13 @@ function Wall() {
   // onto the next page.
   const wallpaperUrl = profile?.wallpaper_url ?? null;
   const wallpaperTextColor = profile?.wallpaper_text_color ?? null;
+  const wallTheme = profile?.theme ?? null;
   useEffect(() => {
-    applyWallpaperImage(wallpaperUrl, wallpaperTextColor);
+    // A full-look theme brings its own wallpaper; the owner's
+    // picture steps aside for it and returns on any other theme.
+    applyWallpaperForTheme(wallTheme, wallpaperUrl, wallpaperTextColor);
     return () => clearWallpaperImage();
-  }, [wallpaperUrl, wallpaperTextColor]);
+  }, [wallTheme, wallpaperUrl, wallpaperTextColor]);
 
   // A shared quiz link (.../username#quiz) lands the visitor on the quiz card.
   // This effect sits up here with the other effects — never after the

@@ -21,7 +21,7 @@ import {
 } from "@/lib/custom-theme";
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { updateProfile, type Profile } from "@/lib/platform";
-import { applyWallpaperImage, clearWallpaperImage } from "@/lib/wallpaper";
+import { applyWallpaperForTheme, clearWallpaperImage } from "@/lib/wallpaper";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -212,7 +212,7 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
       savedOverrides,
     );
     onPreviewDecorations(null);
-    applyWallpaperImage(profile.wallpaper_url ?? null, profile.wallpaper_text_color ?? null);
+    applyWallpaperForTheme(savedTheme, profile.wallpaper_url ?? null, profile.wallpaper_text_color ?? null);
     setPicked(savedTheme);
     setOpen(false);
   }
@@ -240,9 +240,11 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
         custom_theme: picked === CUSTOM_THEME_NAME ? savedCustom : null,
         theme_overrides: picked === CUSTOM_THEME_NAME ? savedOverrides : null,
       });
-      // The theme changed; the wallpaper is a separate setting and
-      // stays on the wall.
-      applyWallpaperImage(profile.wallpaper_url ?? null, profile.wallpaper_text_color ?? null);
+      // The wallpaper picture is a separate setting and stays saved.
+      // It paints back over most themes, but a full-look theme
+      // (Phone Diary, Strawberry Lemonade) keeps its own wallpaper,
+      // so the saved wall matches the preview she just approved.
+      applyWallpaperForTheme(picked, profile.wallpaper_url ?? null, profile.wallpaper_text_color ?? null);
       toast.success("Your wall's new look is saved");
       refreshProfile(session);
       onPreviewDecorations(null);

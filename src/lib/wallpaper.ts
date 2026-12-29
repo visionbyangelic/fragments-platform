@@ -75,6 +75,34 @@ export function applyWallpaperImage(url: string | null, textColor?: string | nul
   root.classList.add("has-wallpaper");
 }
 
+/** Themes that are a full look, wallpaper included. Phone Diary's
+    pink dots and Strawberry Lemonade's green sunburst are the theme,
+    so an owner's wallpaper picture steps aside while the wall wears
+    one of them. The picture is never deleted: it stays saved on the
+    profile and comes back the moment another theme is picked.
+    Without this, picking a full theme previewed beautifully, then
+    the picture painted back over it on save and the wall looked
+    unchanged (29 Dec 2026). */
+const FULL_LOOK_THEMES = new Set(["phone-diary", "strawberry-lemonade"]);
+
+export function themeOwnsWallpaper(theme: string | null | undefined): boolean {
+  return !!theme && FULL_LOOK_THEMES.has(theme);
+}
+
+/** Paints the owner's picture unless the theme brings its own
+    wallpaper, in which case the theme's background stands. */
+export function applyWallpaperForTheme(
+  theme: string | null | undefined,
+  url: string | null,
+  textColor?: string | null,
+): void {
+  if (themeOwnsWallpaper(theme)) {
+    clearWallpaperImage();
+    return;
+  }
+  applyWallpaperImage(url, textColor);
+}
+
 export function clearWallpaperImage(): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
