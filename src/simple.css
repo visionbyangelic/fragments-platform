@@ -1,10 +1,20 @@
-/* The simple finish. Fragments should look like paper, not a
-   generated landing page: warm off-white, ink, one quiet red,
-   hairline borders, solid cards. No gradients, no glass, no glow,
-   anywhere. Wall themes keep their own colours, because the owner
-   chose them, but they wear them flat now. */
+/* The simple finish. The site's own pages should look like paper,
+   not a generated landing page: warm off-white, ink, one quiet
+   red, hairline borders, solid cards. No gradients, no glass, no
+   glow there.
 
-html[data-theme] {
+   Walls are not site pages. This file originally flattened every
+   theme everywhere, so an owner's wall lost its gradient, glass
+   and glow overnight without the owner touching anything (Deon's
+   dusk wall went from a glowing deep background with rich cards
+   to flat navy with matte cards, 29 Dec 2026). Every flattening
+   rule below is therefore scoped to pages with no wall on them,
+   which is all it takes for a wall's own finish to return.
+   The full-look themes restore their own variables in
+   their finish files, imported after this one, so they are
+   untouched either way. */
+
+html[data-theme]:not(:has(.wall-page)) {
   --radius: 0.75rem;
   --card-radius: 0.75rem;
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
@@ -18,8 +28,10 @@ html[data-theme] {
 }
 
 /* The site's own pages (landing, signup, login) wear Moonlight,
-   so Moonlight becomes the house look: paper and ink. */
-html[data-theme="moonlight"] {
+   so Moonlight becomes the house look: paper and ink. A wall
+   wearing Moonlight is an owner's choice, not the house, so it
+   keeps Moonlight's own dark palette and starfield. */
+html[data-theme="moonlight"]:not(:has(.wall-page)) {
   color-scheme: light;
   --background: #faf8f4;
   --foreground: #1c1917;
@@ -60,18 +72,20 @@ html[data-theme="moonlight"] {
   --letter-foreground: #1c1917;
 }
 
-/* Solid cards. The class keeps its old name so nothing that uses
-   it has to change; it just stops pretending to be glass. */
-.glass {
+/* Solid cards on site pages. The class keeps its old name so
+   nothing that uses it has to change; it just stops pretending
+   to be glass. Inside a wall it is glass again, because the
+   owner picked that finish. */
+.glass:not(.wall-page .glass) {
   background: var(--card);
   backdrop-filter: none;
   border: 1px solid var(--border);
   box-shadow: 0 1px 2px rgb(28 25 23 / 0.05);
 }
 
-/* Gradient words become plain ink, with the accent kept for the
-   one word that earns it on the landing page. */
-.text-gradient {
+/* Gradient words become plain ink on site pages, with the accent
+   kept for the one word that earns it on the landing page. */
+.text-gradient:not(.wall-page .text-gradient) {
   background: none;
   -webkit-background-clip: border-box;
   background-clip: border-box;
@@ -79,32 +93,49 @@ html[data-theme="moonlight"] {
   color: inherit;
 }
 
-/* Floating motif decorations were the loudest AI tell. Gone. */
-.wall-decorations {
+/* Floating motif decorations were the loudest AI tell on site
+   pages. Gone there; on a wall they are the owner's. */
+.wall-decorations:not(.wall-page .wall-decorations) {
   display: none;
 }
 
-/* Notes sit flat on the wall. No lift, no glow on hover. */
-.frag-card {
+/* Notes sit flat on site pages. No lift, no glow on hover. */
+.frag-card:not(.wall-page .frag-card) {
   box-shadow: 0 1px 2px rgb(28 25 23 / 0.06);
 }
-.frag-card:hover {
+.frag-card:not(.wall-page .frag-card):hover {
   transform: none;
   box-shadow: 0 1px 3px rgb(28 25 23 / 0.09);
 }
 
-/* Inputs are white paper with a hairline edge. */
-input,
-textarea,
-select {
+/* Inputs are white paper with a hairline edge on site pages. */
+input:not(.wall-page input),
+textarea:not(.wall-page textarea),
+select:not(.wall-page select) {
   box-shadow: none;
 }
 
-/* Headings: real serif, normal weight, no tracking tricks. */
-h1, h2, h3, h4 {
+/* Headings on site pages: real serif, normal weight, no
+   tracking tricks. */
+h1:not(.wall-page h1),
+h2:not(.wall-page h2),
+h3:not(.wall-page h3),
+h4:not(.wall-page h4) {
   font-weight: 400;
   letter-spacing: 0;
 }
+
+/* The rich finish needs no restore rules of its own. Once the
+   flattening above stops applying to a page with a wall on it,
+   the theme blocks in styles.css supply the gradient, glass
+   and glow variables again, and the original layered .glass
+   and .text-gradient rules there (translucent blur, gradient
+   words) and the cards' own shadow classes do the rest.
+   Writing unlayered copies here would outrank the full-look
+   themes' own finishes: a generic gradient-word rule turned
+   Phone Diary's white sticker headings invisible, because its
+   white pill background won while the transparent text fill
+   stayed. Scoping the flattening out is the whole fix. */
 
 /* Walls are the owner's, not the site's. A wallpaper wall keeps
    its picture showing through translucent cards and its theme
