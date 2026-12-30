@@ -62,7 +62,7 @@ export function CuteAuthShell({
           style={{ background: `linear-gradient(${theme.pocket}, ${theme.pocket2})`, color: theme.pocketInk }}
         >
           <h1 style={authFont} className="max-w-[190px] text-[25px] [@media(max-height:720px)]:text-[22px] font-extrabold leading-[1.08] tracking-tight">
-            {title} <span style={{ color: theme.accent }}>{titleAccent}</span>
+            {title} <span style={{ color: theme.pocketInk, borderBottom: `3px solid ${theme.accent}` }}>{titleAccent}</span>
           </h1>
           <p className="mt-1 max-w-[180px] text-[13px] font-bold leading-snug" style={{ color: theme.pocketMuted }}>
             {subtitle}
@@ -106,11 +106,11 @@ export function CuteAuthShell({
 
         {/* Form card in the theme's paper colour */}
         <div
-          className="relative -mt-3 min-h-0 shrink overflow-y-auto rounded-[24px] px-5 pb-4 pt-5 text-[#2b2135] shadow-[0_10px_30px_rgba(0,0,0,0.18)] [overscroll-behavior:contain]"
+          className="relative -mt-3 min-h-0 shrink overflow-y-auto rounded-[24px] px-5 pb-4 pt-11 text-[#2b2135] shadow-[0_10px_30px_rgba(0,0,0,0.18)] [overscroll-behavior:contain]"
           style={{ background: theme.card }}
         >
           <span
-            className="absolute -top-[12px] left-[34px] -rotate-3 rounded px-3.5 py-1.5 text-xs font-extrabold"
+            className="absolute left-[34px] top-[10px] -rotate-3 rounded px-3.5 py-1.5 text-xs font-extrabold"
             style={{ background: theme.notes[3], color: "#2b2135" }}
           >
             {tape}

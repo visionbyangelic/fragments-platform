@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { pollWhileVisible } from "@/lib/polling";
 
 export type Question = {
   id: string;
@@ -40,6 +41,36 @@ export async function fetchQuestions(profileId: string): Promise<Question[]> {
     ...q,
     sender_visitor_id: null,
   }));
+}
+
+export type QuestionsPage = { questions: Question[]; hasMore: boolean };
+
+export async function fetchQuestionsPage(
+  profileId: string,
+  cursor?: { created_at: string; id: string } | null,
+): Promise<QuestionsPage> {
+  const { data, error } = await sb.rpc("fetch_wall_questions_page", {
+    p_profile_id: profileId,
+    p_limit: 51,
+    p_before_created: cursor?.created_at ?? null,
+    p_before_id: cursor?.id ?? null,
+  });
+  if (!error) {
+    const rows = ((data ?? []) as Question[]).map((q) => ({
+      ...q,
+      sender_visitor_id: null,
+    }));
+    return { questions: rows.slice(0, 50), hasMore: rows.length > 50 };
+  }
+  const all = await fetchQuestions(profileId);
+  const rows = cursor
+    ? all.filter(
+        (q) =>
+          q.created_at < cursor.created_at ||
+          (q.created_at === cursor.created_at && q.id < cursor.id),
+      )
+    : all;
+  return { questions: rows.slice(0, 50), hasMore: rows.length > 50 };
 }
 
 export async function submitQuestion(input: {
@@ -108,8 +139,7 @@ export async function deleteQuestion(id: string): Promise<void> {
 export function subscribeToQuestions(onChange: () => void, _profileId: string) {
   // Polling, not realtime: realtime payloads carry whole rows,
   // sender columns included. See subscribeToEntries.
-  const timer = setInterval(onChange, 30_000);
-  return () => clearInterval(timer);
+  return pollWhileVisible(onChange);
 }
 
 export async function fetchRandomQuestion(profileId: string): Promise<Question | null> {

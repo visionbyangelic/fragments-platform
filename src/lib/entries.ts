@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { pollWhileVisible } from "@/lib/polling";
 
 export type Entry = {
   id: string;
@@ -95,6 +96,95 @@ export async function fetchEntries(profileId: string): Promise<Entry[]> {
     ...e,
     sender_visitor_id: null,
   }));
+}
+
+export const WALL_PAGE_SIZE = 50;
+
+export type EntriesPage = { entries: Entry[]; hasMore: boolean };
+
+// One page of the wall, latest first, featured leading page
+// one. Before migration 018 the paged function does not exist,
+// so fall back to the old full read and slice it here: the
+// wall looks identical, it just costs what it always did
+// until 018 lands.
+export async function fetchEntriesPage(
+  profileId: string,
+  opts: {
+    cursor?: { created_at: string; id: string } | null;
+    search?: string;
+    featuredId?: string | null;
+    favouritesOnly?: boolean;
+  } = {},
+): Promise<EntriesPage> {
+  const { data, error } = await sb.rpc("fetch_wall_entries_page", {
+    p_profile_id: profileId,
+    p_limit: WALL_PAGE_SIZE + 1,
+    p_before_created: opts.cursor?.created_at ?? null,
+    p_before_id: opts.cursor?.id ?? null,
+    p_search: opts.search?.trim() || null,
+    p_featured_id: opts.featuredId ?? null,
+    p_favourites_only: opts.favouritesOnly ?? false,
+  });
+  if (!error) {
+    const rows = ((data ?? []) as Entry[]).map((e) => ({
+      ...e,
+      sender_visitor_id: null,
+    }));
+    return {
+      entries: rows.slice(0, WALL_PAGE_SIZE),
+      hasMore: rows.length > WALL_PAGE_SIZE,
+    };
+  }
+  const all = await fetchEntries(profileId);
+  const q = opts.search?.trim().toLowerCase();
+  let rows = all.filter(
+    (e) =>
+      (!opts.favouritesOnly || e.is_favorite) &&
+      (!q ||
+        e.message.toLowerCase().includes(q) ||
+        (e.name ?? "").toLowerCase().includes(q)),
+  );
+  if (opts.featuredId && !opts.cursor && !q) {
+    rows = [...rows].sort((a, b) =>
+      a.id === opts.featuredId ? -1 : b.id === opts.featuredId ? 1 : 0,
+    );
+  }
+  if (opts.cursor) {
+    rows = rows.filter(
+      (e) =>
+        e.id !== opts.featuredId &&
+        (e.created_at < opts.cursor!.created_at ||
+          (e.created_at === opts.cursor!.created_at && e.id < opts.cursor!.id)),
+    );
+  }
+  return {
+    entries: rows.slice(0, WALL_PAGE_SIZE),
+    hasMore: rows.length > WALL_PAGE_SIZE,
+  };
+}
+
+export type WallCounts = {
+  fragments: number;
+  sealed: number;
+  reactions: number;
+  qa: number;
+};
+
+// True totals for the stats row, one call. Null before 018;
+// callers fall back to counting what is loaded.
+export async function fetchWallCounts(
+  profileId: string,
+): Promise<WallCounts | null> {
+  const { data, error } = await sb.rpc("fetch_wall_counts", {
+    p_profile_id: profileId,
+  });
+  if (error || !data) return null;
+  return {
+    fragments: Number(data.fragments) || 0,
+    sealed: Number(data.sealed) || 0,
+    reactions: Number(data.reactions) || 0,
+    qa: Number(data.qa) || 0,
+  };
 }
 
 export async function fetchSealedEntries(profileId: string): Promise<SealedEntry[]> {
@@ -231,10 +321,9 @@ export async function deleteEntry(id: string): Promise<void> {
 
 export function subscribeToEntries(onChange: () => void, _profileId: string) {
   // Polling, not realtime: realtime payloads carry whole rows to
-  // subscribed browsers, sender columns included. A 30 second
-  // refetch keeps the wall fresh without that leak.
-  const timer = setInterval(onChange, 30_000);
-  return () => clearInterval(timer);
+  // subscribed browsers, sender columns included. A 60 second
+  // refetch while the tab is visible keeps the wall fresh without that leak.
+  return pollWhileVisible(onChange);
 }
 
 export async function fetchRandomEntry(profileId: string): Promise<Entry | null> {

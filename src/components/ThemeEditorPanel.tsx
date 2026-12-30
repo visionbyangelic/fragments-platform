@@ -7,6 +7,7 @@ import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
 import { updateProfile, type Profile } from "@/lib/platform";
 import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadTimelineImage, uploadWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
+import { loadAllFonts } from "@/lib/fonts";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ThemeEditor } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,8 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
   const { session, refreshProfile } = useSession();
   const { setTheme } = useTheme();
   const [saving, setSaving] = useState(false);
+  // Editor previews wear every face; visitors never pay for them.
+  useEffect(() => { loadAllFonts(); }, []);
 
   const savedTheme: ThemeName = isThemeName(profile.theme) ? profile.theme : "moonlight";
   const savedCustom = useMemo(

@@ -12,6 +12,7 @@ import {
   parseCustomTheme,
   type CustomTheme,
 } from "@/lib/custom-theme";
+import { loadThemeFonts } from "@/lib/fonts";
 import {
   buildOverrideVars,
   OVERRIDE_VAR_KEYS,
@@ -141,6 +142,7 @@ export function applyThemeToDocument(
   overrides?: ThemeOverrides | null,
 ): void {
   if (typeof document === "undefined") return;
+  loadThemeFonts(name, themeDef(name)?.font, overrides?.font);
   const root = document.documentElement;
   root.setAttribute("data-theme", name);
   // The wall's card style: the editor's override wins, else the

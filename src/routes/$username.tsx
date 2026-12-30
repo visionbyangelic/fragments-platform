@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Hero } from "@/components/Hero";
 import {
   ProfileGridBody,
@@ -16,13 +16,14 @@ import { PollCard } from "@/components/PollCard";
 import { LeaderboardList, QuizCard } from "@/components/QuizCard";
 import { CapsuleSection } from "@/components/CapsuleSection";
 import {
-  fetchEntries,
+  fetchEntriesPage,
+  fetchWallCounts,
   fetchSealedEntries,
   subscribeToEntries,
   type Entry,
   type SealedEntry,
 } from "@/lib/entries";
-import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
+import { fetchQuestionsPage, subscribeToQuestions } from "@/lib/questions";
 import { fetchLatestPoll, type Poll } from "@/lib/polls";
 import { fetchActiveQuiz, fetchQuizSummary, type Quiz } from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
@@ -184,6 +185,11 @@ function Wall() {
   // to need it. It filters what is already loaded, so live
   // updates, the masonry and reactions behave exactly as before.
   const [fragmentSearch, setFragmentSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(fragmentSearch.trim()), 300);
+    return () => clearTimeout(t);
+  }, [fragmentSearch]);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
   // Preview mode (the landing page's Preview wall button):
@@ -204,9 +210,41 @@ function Wall() {
   });
 
   const profileId = profile?.id;
-  const { data: entries = [], isLoading: entriesLoading, isError: entriesError, refetch } = useQuery({
-    queryKey: ["entries", profileId],
-    queryFn: () => fetchEntries(profileId!),
+  // Paged wall reads (018): latest 50, Load more walks the
+  // cursor. Search and Profile Grid favourites filter in the
+  // database, so a viral wall never ships every fragment to
+  // every visitor on every poll.
+  const entriesQuery = useInfiniteQuery({
+    queryKey: [
+      "entries",
+      profileId,
+      debouncedSearch,
+      profile?.theme === "profile-grid" && pgFavouritesOnly,
+      profile?.featured_entry_id ?? null,
+    ],
+    queryFn: ({ pageParam }) =>
+      fetchEntriesPage(profileId!, {
+        cursor: pageParam,
+        search: debouncedSearch || undefined,
+        featuredId: profile?.featured_entry_id ?? null,
+        favouritesOnly:
+          profile?.theme === "profile-grid" && pgFavouritesOnly,
+      }),
+    initialPageParam: null as { created_at: string; id: string } | null,
+    getNextPageParam: (last) => {
+      if (!last.hasMore || last.entries.length === 0) return undefined;
+      const tail = last.entries[last.entries.length - 1];
+      return { created_at: tail.created_at, id: tail.id };
+    },
+    enabled: !!profileId,
+  });
+  const entries = entriesQuery.data?.pages.flatMap((pg) => pg.entries) ?? [];
+  const entriesLoading = entriesQuery.isLoading;
+  const entriesError = entriesQuery.isError;
+  const refetch = entriesQuery.refetch;
+  const { data: wallCounts = null } = useQuery({
+    queryKey: ["wall-counts", profileId],
+    queryFn: () => fetchWallCounts(profileId!),
     enabled: !!profileId,
   });
   const { data: sealed = [], isLoading: sealedLoading, isError: sealedError, refetch: refetchSealed } = useQuery({
@@ -214,11 +252,20 @@ function Wall() {
     queryFn: () => fetchSealedEntries(profileId!),
     enabled: !!profileId,
   });
-  const { data: questions = [], refetch: refetchQuestions } = useQuery({
+  const questionsQuery = useInfiniteQuery({
     queryKey: ["questions", profileId],
-    queryFn: () => fetchQuestions(profileId!),
+    queryFn: ({ pageParam }) => fetchQuestionsPage(profileId!, pageParam),
+    initialPageParam: null as { created_at: string; id: string } | null,
+    getNextPageParam: (last) => {
+      if (!last.hasMore || last.questions.length === 0) return undefined;
+      const tail = last.questions[last.questions.length - 1];
+      return { created_at: tail.created_at, id: tail.id };
+    },
     enabled: !!profileId,
   });
+  const questions =
+    questionsQuery.data?.pages.flatMap((pg) => pg.questions) ?? [];
+  const refetchQuestions = questionsQuery.refetch;
   const { data: latestPoll = null } = useQuery({
     queryKey: ["latest-poll", profileId],
     queryFn: () => fetchLatestPoll(profileId!).catch(() => null as Poll | null),
@@ -490,14 +537,10 @@ function Wall() {
       return 0;
     });
 
-  const searchQuery = fragmentSearch.trim().toLowerCase();
-  const shownFragments = searchQuery
-    ? publicFragments.filter(
-        (e: Entry) =>
-          e.message.toLowerCase().includes(searchQuery) ||
-          (e.name ?? "").toLowerCase().includes(searchQuery),
-      )
-    : publicFragments;
+  const searchQuery = debouncedSearch.toLowerCase();
+  // Search runs in the database now; loaded pages are already
+  // the matches, featured first on page one.
+  const shownFragments = publicFragments;
 
   const qaOn = showSection(profile.sections, "qa");
   // The leaderboard gets its own tab: the quiz card stays in the
@@ -585,7 +628,7 @@ function Wall() {
   }
 
   // A fragment just landed: refresh the wall now instead of
-  // leaving the sender waiting for the 30 second poll, and if
+  // leaving the sender waiting for the 60 second poll, and if
   // theirs is on the public wall, take them to it. Sealed,
   // private and waiting-for-approval fragments are not on the
   // wall to scroll to; their toast already said so honestly.
@@ -596,7 +639,7 @@ function Wall() {
     if (!info.visibleOnWall || !info.entryId) return;
     scrolledForRef.current = null;
     setHighlightId(info.entryId);
-    if (!result.data?.some((e: Entry) => e.id === info.entryId)) {
+    if (!result.data?.pages.some((pg) => pg.entries.some((e) => e.id === info.entryId))) {
       // Not in the refreshed list yet: ask once more shortly,
       // the highlight effect scrolls when it appears.
       setTimeout(() => void refetch(), 700);
@@ -658,12 +701,18 @@ function Wall() {
               : null
           }
           stats={{
-            fragments: entries.filter((e: Entry) => !e.is_private && e.is_visible).length,
-            qa: questions.filter((q) => q.answer?.trim() && q.is_published).length,
-            reactions: [...reactionsMap.values()].reduce(
-              (sum, r) => sum + r.heart + r.laugh + r.warm,
-              0,
-            ),
+            fragments:
+              wallCounts?.fragments ??
+              entries.filter((e: Entry) => !e.is_private && e.is_visible).length,
+            qa:
+              wallCounts?.qa ??
+              questions.filter((q) => q.answer?.trim() && q.is_published).length,
+            reactions:
+              wallCounts?.reactions ??
+              [...reactionsMap.values()].reduce(
+                (sum, r) => sum + r.heart + r.laugh + r.warm,
+                0,
+              ),
           }}
           reactionsEnabled={reactionsEnabled}
           favouritesOnly={pgFavouritesOnly}
@@ -725,15 +774,16 @@ function Wall() {
             : null
         }
         stats={{
-          fragments: entries.filter(
-            (e: Entry) => !e.is_private && e.is_visible,
-          ).length,
-          sealed: sealed.length,
+          fragments:
+            wallCounts?.fragments ??
+            entries.filter((e: Entry) => !e.is_private && e.is_visible).length,
+          sealed: wallCounts?.sealed ?? sealed.length,
           reactions: reactionsEnabled
-            ? [...reactionsMap.values()].reduce(
+            ? (wallCounts?.reactions ??
+              [...reactionsMap.values()].reduce(
                 (sum, r) => sum + r.heart + r.laugh + r.warm,
                 0,
-              )
+              ))
             : 0,
         }}
         socialLinks={
@@ -920,6 +970,18 @@ function Wall() {
                 }
               />
             )}
+            {isProfileGrid && entriesQuery.hasNextPage && (
+              <div className="mb-10 text-center">
+                <button
+                  type="button"
+                  disabled={entriesQuery.isFetchingNextPage}
+                  onClick={() => void entriesQuery.fetchNextPage()}
+                  className="min-h-11 rounded-full border border-white/25 bg-white/10 px-6 text-sm font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
+                >
+                  {entriesQuery.isFetchingNextPage ? "Loading…" : "Load more"}
+                </button>
+              </div>
+            )}
             {!isProfileGrid && (
               <>
             {latestPoll && showSection(profile.sections, "poll") && (
@@ -960,7 +1022,7 @@ function Wall() {
               </div>
             )}
 
-            {publicFragments.length >= 12 && (
+            {(wallCounts?.fragments ?? publicFragments.length) >= 12 && (
               <div className="glass mx-auto mb-6 flex max-w-xl items-center gap-2 rounded-full p-1.5 pl-4">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 <input
@@ -1127,6 +1189,20 @@ function Wall() {
               </div>
               )
             )}
+            {entriesQuery.hasNextPage && (
+              <div className="mb-14 text-center">
+                <button
+                  type="button"
+                  disabled={entriesQuery.isFetchingNextPage}
+                  onClick={() => void entriesQuery.fetchNextPage()}
+                  className="min-h-11 rounded-full border border-border bg-card px-6 text-sm font-medium text-card-foreground transition hover:bg-secondary disabled:opacity-60"
+                >
+                  {entriesQuery.isFetchingNextPage
+                    ? "Loading…"
+                    : "Load more fragments"}
+                </button>
+              </div>
+            )}
 
               </>
             )}
@@ -1197,15 +1273,31 @@ function Wall() {
             </div>
           </div>
         ) : (
-          <QASection
-            questions={questions}
-            isOwner={isOwner}
-            ownerName={ownerName}
-            editMode={editMode}
-            wallUsername={profile.username}
-            wallTheme={profile.theme}
-            customTheme={parseCustomTheme(profile.custom_theme)}
-          />
+          <>
+            <QASection
+              questions={questions}
+              isOwner={isOwner}
+              ownerName={ownerName}
+              editMode={editMode}
+              wallUsername={profile.username}
+              wallTheme={profile.theme}
+              customTheme={parseCustomTheme(profile.custom_theme)}
+            />
+            {questionsQuery.hasNextPage && (
+              <div className="mb-14 text-center">
+                <button
+                  type="button"
+                  disabled={questionsQuery.isFetchingNextPage}
+                  onClick={() => void questionsQuery.fetchNextPage()}
+                  className="min-h-11 rounded-full border border-border bg-card px-6 text-sm font-medium text-card-foreground transition hover:bg-secondary disabled:opacity-60"
+                >
+                  {questionsQuery.isFetchingNextPage
+                    ? "Loading…"
+                    : "Load more questions"}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </main>
 
