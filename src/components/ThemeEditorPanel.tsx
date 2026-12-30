@@ -305,16 +305,15 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         </p>
       )}
 
-      {draftTheme === "timeline" && (
+      {(draftTheme === "timeline" || draftTheme === "profile-grid") && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
-          <p className="text-sm font-medium">Timeline pictures</p>
+          <p className="text-sm font-medium">{draftTheme === "timeline" ? "Timeline pictures" : "Profile picture"}</p>
           <p className="text-xs text-muted-foreground">
-            Timeline is a profile feed, so it gets a banner and a
-            profile picture. They show on Timeline only — every
-            other theme stays picture-free, and your pictures
-            wait here if you switch away and back.
+            {draftTheme === "timeline"
+              ? "Timeline is a profile feed, so it gets a banner and a profile picture. They show on Timeline and Profile Grid only, and wait here if you switch away and back."
+              : "Profile Grid is a profile page, so it gets a round profile picture, the same one Timeline uses. It shows on those two themes only and waits here if you switch away and back."}
           </p>
-          {timelineUrls.banner ? (
+          {draftTheme === "timeline" && timelineUrls.banner ? (
             <img
               src={timelineUrls.banner}
               alt="Your Timeline banner"
@@ -325,10 +324,11 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
             {timelineUrls.avatar ? (
               <img
                 src={timelineUrls.avatar}
-                alt="Your Timeline profile picture"
+                alt="Your profile picture"
                 className="h-12 w-12 rounded-full object-cover"
               />
             ) : null}
+            {draftTheme === "timeline" && (
             <Button
               variant="secondary"
               disabled={timelineBusy !== null}
@@ -341,7 +341,8 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                   ? "Change banner"
                   : "Add a banner"}
             </Button>
-            {timelineUrls.banner ? (
+            )}
+            {draftTheme === "timeline" && timelineUrls.banner ? (
               <Button
                 variant="ghost"
                 disabled={timelineBusy !== null}

@@ -262,6 +262,23 @@ export const THEMES: ThemeDef[] = [
     card: { bg: ["#ffffff", "#f7f9f9", "#eff3f4"], ink: "#0f1419", muted: "#536471", accent: "#1d9bf0", letter: "#ffffff", letterInk: "#0f1419" },
   },
   {
+    // Profile Grid (30 Dec 2026): dark profile page, round
+    // picture, real counts, one favourites highlight and the
+    // wall as a three-across grid of tappable tiles. Approved
+    // from preview v5; layout in components/ProfileGridWall.tsx,
+    // finish in profile-grid.css. No platform logo or name.
+    name: "profile-grid",
+    fullLook: true,
+    label: "Profile Grid",
+    blurb: "Dark profile, picture, grid of fragments",
+    category: "New",
+    font: "inter",
+    cardStyle: "minimal",
+    decorations: [],
+    defaults: { bg: "#000000", accent: "#0095f6", secondary: "#262626", card: "#121212", ink: "#f5f5f5" },
+    card: { bg: ["#f7779b", "#6a4fd8", "#14967f"], ink: "#ffffff", muted: "#a8a8a8", accent: "#0095f6", letter: "#121212", letterInk: "#f5f5f5" },
+  },
+  {
     // Retro Arcade (29 Dec 2026): neon cabinet, pixel type, high
     // score cards. Third preview batch; finish in
     // full-themes-batch3.css.

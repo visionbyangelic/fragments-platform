@@ -2,6 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Hero } from "@/components/Hero";
+import {
+  ProfileGridBody,
+  ProfileGridHeader,
+  ProfileGridNav,
+  type ProfileGridTab,
+} from "@/components/ProfileGridWall";
 import { SubmissionForm, type SentInfo } from "@/components/SubmissionForm";
 import { FragmentCard } from "@/components/FragmentCard";
 import { QASection } from "@/components/QASection";
@@ -171,6 +177,8 @@ function Wall() {
   const [serendipityOpen, setSerendipityOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [tab, setTab] = useState<"board" | "ama" | "leaderboard">("board");
+  const [pgTab, setPgTab] = useState<ProfileGridTab>("grid");
+  const [pgFavouritesOnly, setPgFavouritesOnly] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   // Visitor search, only offered on walls with enough fragments
   // to need it. It filters what is already loaded, so live
@@ -450,6 +458,8 @@ function Wall() {
   }
 
   const isOwner = myProfile?.id === profile.id;
+  const isProfileGrid = profile.theme === "profile-grid";
+  const reactionsEnabled = profile.reactions_enabled ?? true;
   const ownerName = profile.display_name.trim() || profile.username;
 
   if (profile.suspended && !isOwner && !myProfile?.is_platform_admin) {
@@ -531,6 +541,7 @@ function Wall() {
 
   function scrollToForm() {
     setTab("board");
+    setPgTab("grid");
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
   }
 
@@ -632,6 +643,59 @@ function Wall() {
       )}
 
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
+      {isProfileGrid ? (
+        <ProfileGridHeader
+          displayName={profile.display_name}
+          username={profile.username}
+          isOwner={isOwner}
+          bio={profile.bio}
+          customPrompt={profile.custom_prompt}
+          currentlyLabel={profile.currently_label}
+          currentlyText={profile.currently_text}
+          avatarUrl={
+            profile.timeline_avatar_url && isWallpaperUrl(profile.timeline_avatar_url)
+              ? profile.timeline_avatar_url
+              : null
+          }
+          stats={{
+            fragments: entries.filter((e: Entry) => !e.is_private && e.is_visible).length,
+            qa: questions.filter((q) => q.answer?.trim() && q.is_published).length,
+            reactions: [...reactionsMap.values()].reduce(
+              (sum, r) => sum + r.heart + r.laugh + r.warm,
+              0,
+            ),
+          }}
+          reactionsEnabled={reactionsEnabled}
+          favouritesOnly={pgFavouritesOnly}
+          onToggleFavourites={() => {
+            setPgFavouritesOnly(!pgFavouritesOnly);
+            setPgTab("grid");
+          }}
+          onBegin={scrollToForm}
+          onSerendipity={() => setSerendipityOpen(true)}
+          onShare={shareWall}
+          onCopyLink={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                `${window.location.origin}/${profile.username}`,
+              );
+              toast.success("Wall link copied");
+            } catch {
+              toast.error("Copy failed, long-press the link instead");
+            }
+          }}
+          onReport={() => setReportOpen(true)}
+          themeControl={
+            isOwner ? (
+              <WallThemeControl
+                profile={profile}
+                onSaved={() => refetchProfile()}
+                onPreviewDecorations={setPreviewDecorations}
+              />
+            ) : undefined
+          }
+        />
+      ) : (
       <Hero
         displayName={profile.display_name}
         username={profile.username}
@@ -665,10 +729,12 @@ function Wall() {
             (e: Entry) => !e.is_private && e.is_visible,
           ).length,
           sealed: sealed.length,
-          reactions: [...reactionsMap.values()].reduce(
-            (sum, r) => sum + r.heart + r.laugh + r.warm,
-            0,
-          ),
+          reactions: reactionsEnabled
+            ? [...reactionsMap.values()].reduce(
+                (sum, r) => sum + r.heart + r.laugh + r.warm,
+                0,
+              )
+            : 0,
         }}
         socialLinks={
           showSection(profile.sections, "social")
@@ -685,6 +751,7 @@ function Wall() {
           ) : undefined
         }
       />
+      )}
       {/* Past this line the hero has scrolled away, which is when
           the sticky leave-a-fragment pill earns its place. */}
       <div ref={sentinelRef} aria-hidden className="h-px" />
@@ -721,8 +788,8 @@ function Wall() {
         </div>
       )}
 
-      <main ref={fragmentsRef} className="mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7">
-        {isOwner && (
+      <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
+        {isOwner && !isProfileGrid && (
           <div className="mb-4 flex items-center justify-end gap-2">
             <Link
               to="/gate"
@@ -738,7 +805,7 @@ function Wall() {
             </button>
           </div>
         )}
-        <div className="mb-6 flex justify-center">
+        <div className={isProfileGrid ? "hidden" : "mb-6 flex justify-center"}>
           <div
             role="tablist"
             aria-label="Wall sections"
@@ -794,6 +861,67 @@ function Wall() {
 
         {effectiveTab === "board" ? (
           <>
+            {isProfileGrid && (
+              <ProfileGridBody
+                tab={pgTab}
+                onTab={setPgTab}
+                entries={shownFragments}
+                sealed={showSection(profile.sections, "sealed") ? sealed : []}
+                answeredQuestions={
+                  qaOn
+                    ? questions.filter((q) => q.answer?.trim() && q.is_published)
+                    : []
+                }
+                poll={showSection(profile.sections, "poll") ? latestPoll : null}
+                quiz={showSection(profile.sections, "quiz") ? activeQuiz : null}
+                reactionsMap={reactionsMap}
+                repliesMap={repliesMap}
+                reactionsEnabled={reactionsEnabled}
+                favouritesOnly={pgFavouritesOnly}
+                isOwner={isOwner}
+                ownerName={ownerName}
+                onReacted={() => {
+                  refetchReactions();
+                  refetchReplies();
+                }}
+                onChanged={() => void refetch()}
+                qaNode={
+                  <QASection
+                    questions={questions}
+                    isOwner={isOwner}
+                    ownerName={ownerName}
+                    editMode={editMode}
+                    wallUsername={profile.username}
+                    wallTheme={profile.theme}
+                    customTheme={parseCustomTheme(profile.custom_theme)}
+                  />
+                }
+                pollNode={
+                  latestPoll ? (
+                    <PollCard poll={latestPoll} visitorId={getVisitorId()} />
+                  ) : null
+                }
+                quizNode={
+                  activeQuiz ? (
+                    <QuizCard
+                      quiz={activeQuiz}
+                      visitorId={getVisitorId()}
+                      wallUsername={profile.username}
+                      ownerName={profile.display_name}
+                      wallTheme={wallThemeName}
+                      customTheme={parseCustomTheme(profile.custom_theme)}
+                      isOwner={isOwner}
+                      onShowLeaderboard={() => {
+                        refetchQuizSummary();
+                        setTab("leaderboard");
+                      }}
+                    />
+                  ) : null
+                }
+              />
+            )}
+            {!isProfileGrid && (
+              <>
             {latestPoll && showSection(profile.sections, "poll") && (
               <div className="mx-auto mb-6 max-w-2xl">
                 <PollCard poll={latestPoll} visitorId={getVisitorId()} />
@@ -982,6 +1110,7 @@ function Wall() {
                     editMode={editMode}
                     ownerName={ownerName}
                     reactions={reactionsMap.get(entry.id)}
+                    reactionsEnabled={reactionsEnabled}
                     reply={repliesMap.get(entry.id) ?? null}
                     onReacted={() => {
                       refetchReactions();
@@ -999,6 +1128,8 @@ function Wall() {
               )
             )}
 
+              </>
+            )}
             {capsules.length > 0 && (
               <CapsuleSection
                 capsules={capsules}
@@ -1204,6 +1335,7 @@ function Wall() {
           )}
         </div>
       </footer>
+      {isProfileGrid && <div aria-hidden className="h-20" />}
 
       <Dialog open={reportOpen} onOpenChange={setReportOpen}>
         <DialogContent className="glass border-none sm:max-w-md">
@@ -1242,7 +1374,7 @@ function Wall() {
           the left. Dismissible for the session; the footer band
           remains as backup. Signed-in visitors go to their own
           wall, the owner never sees it. */}
-      {!isOwner && !previewMode && !createDismissed && (
+      {!isOwner && !previewMode && !createDismissed && !isProfileGrid && (
         <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-30 flex items-center overflow-hidden rounded-full border border-border bg-card text-card-foreground shadow-lg sm:bottom-6 sm:right-6">
           {myProfile ? (
             <Link
@@ -1295,7 +1427,7 @@ function Wall() {
           shifting its centre right on that theme, respects the
           safe area, and hides near the form and footer (the
           observer above), so it never covers their actions. */}
-      {profile.wall_open && !isOwner && !previewMode && (
+      {profile.wall_open && !isOwner && !previewMode && !isProfileGrid && (
         <button
           type="button"
           onClick={scrollToForm}
@@ -1317,6 +1449,22 @@ function Wall() {
           <PenLine className="h-4 w-4" aria-hidden />
           Leave a fragment
         </button>
+      )}
+      {isProfileGrid && (
+        <ProfileGridNav
+          isOwner={isOwner}
+          myUsername={myProfile?.username ?? null}
+          createTheme={carriedTheme(wallThemeName)}
+          onWall={() => {
+            setPgTab("grid");
+            scrollToFragments();
+          }}
+          onBegin={scrollToForm}
+          onQa={() => {
+            setPgTab("qa");
+            scrollToFragments();
+          }}
+        />
       )}
     </div>
   );

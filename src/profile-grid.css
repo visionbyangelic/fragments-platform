@@ -1,0 +1,72 @@
+/* Profile Grid finish (30 Dec 2026): dark profile page,
+   round picture, counts, one favourites highlight, wall as
+   a three-across grid. Layout lives in
+   components/ProfileGridWall.tsx; this file paints the
+   page black on returning phones too, where stored theme
+   colours can outrank the variable block. */
+
+html[data-theme="profile-grid"]:not(.has-wallpaper) body,
+html[data-theme="profile-grid"] .wall-page {
+  background: #000;
+  color: #f5f5f5;
+}
+
+[data-theme="profile-grid"] .wall-page header > div:first-child {
+  background: none;
+}
+
+.pg-avatar-fallback {
+  background: linear-gradient(135deg, #f7779b, #8b3fa8 60%, #4a3f78);
+}
+
+.pg-note-bubble {
+  position: absolute;
+  top: -2px;
+  left: -4px;
+  z-index: 2;
+  max-width: 150px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 14px;
+  background: #262626;
+  color: #d6d6d6;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.pg-highlight {
+  background: linear-gradient(135deg, #f7779b, #d81b60);
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #363636;
+}
+
+.pg-highlight-on {
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #f5f5f5;
+}
+
+.pg-tile {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Owner card-style pick bends the tiles too. */
+html[data-override-card-style="rounded"] .wall-page .pg-tile {
+  border-radius: 0.75rem;
+}
+html[data-override-card-style="floating"] .wall-page .pg-tile {
+  border-radius: 1.25rem;
+}
+html[data-override-card-style="paper"] .wall-page .pg-tile,
+html[data-override-card-style="polaroid"] .wall-page .pg-tile,
+html[data-override-card-style="minimal"] .wall-page .pg-tile {
+  border-radius: 0;
+}
+
+/* Display name sits beside the picture at profile size,
+   not hero size: the shared wall scale rule would blow it
+   up to 32px and push the counts off the row. */
+html[data-theme="profile-grid"] .wall-page header.pg-header h1 {
+  font-size: 17px;
+  line-height: 1.25;
+}

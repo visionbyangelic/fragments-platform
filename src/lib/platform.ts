@@ -36,6 +36,10 @@ export type Profile = {
       (migration 010 not applied), so the wall behaves as before. */
   approve_mode: boolean;
   email_notifications: boolean;
+  /** Owner switch (migration 016): false hides reaction
+      buttons and counts on the wall. Data is kept. True
+      before the migration, exactly as walls behaved. */
+  reactions_enabled: boolean;
   /** Newsletter consent (migration 015): explicit opt-in,
       default off, with the moment it was given. Owner-only;
       never in the public profile columns. False/null before
@@ -153,11 +157,13 @@ const PUBLIC_PROFILE_COLUMNS =
 const PUBLIC_PROFILE_COLUMNS_WITH_APPROVE = `${PUBLIC_PROFILE_COLUMNS}, approve_mode`;
 const PUBLIC_PROFILE_COLUMNS_FULL = `${PUBLIC_PROFILE_COLUMNS_WITH_APPROVE}, tagline, about, rules, currently_label, currently_text`;
 const PUBLIC_PROFILE_COLUMNS_TIMELINE = `${PUBLIC_PROFILE_COLUMNS_FULL}, timeline_banner_url, timeline_avatar_url`;
+const PUBLIC_PROFILE_COLUMNS_REACTIONS = `${PUBLIC_PROFILE_COLUMNS_TIMELINE}, reactions_enabled`;
 
 function asProfile(row: Record<string, unknown> | null): Profile | null {
   if (!row) return null;
   return {
     email_notifications: true,
+    reactions_enabled: true,
     newsletter_opt_in: false,
     newsletter_opt_in_at: null,
     approve_mode: false,
@@ -180,6 +186,7 @@ export async function fetchProfileByUsername(username: string): Promise<Profile 
   // the columns that have always existed, and its error, if it
   // still fails, is the real one and surfaces honestly.
   for (const columns of [
+    PUBLIC_PROFILE_COLUMNS_REACTIONS,
     PUBLIC_PROFILE_COLUMNS_TIMELINE,
     PUBLIC_PROFILE_COLUMNS_FULL,
     PUBLIC_PROFILE_COLUMNS_WITH_APPROVE,
@@ -258,7 +265,7 @@ export async function updateProfile(
   patch: Partial<
     Pick<
       Profile,
-      "display_name" | "tagline" | "about" | "rules" | "currently_label" | "currently_text" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "timeline_banner_url" | "timeline_avatar_url" | "wall_open" | "approve_mode" | "email_notifications" | "newsletter_opt_in" | "newsletter_opt_in_at" | "custom_prompt" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id"
+      "display_name" | "tagline" | "about" | "rules" | "currently_label" | "currently_text" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "timeline_banner_url" | "timeline_avatar_url" | "wall_open" | "approve_mode" | "email_notifications" | "newsletter_opt_in" | "newsletter_opt_in_at" | "custom_prompt" | "reactions_enabled" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id"
     >
   >, // custom_prompt is the owner's ask line, shown to every visitor.
 ): Promise<void> {

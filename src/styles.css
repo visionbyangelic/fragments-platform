@@ -6,6 +6,7 @@
 @import "./cute-themes-finish.css";
 @import "./full-themes-finish.css";
 @import "./full-themes-batch3.css";
+@import "./profile-grid.css";
 @import "./theme-overrides-finish.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -768,6 +769,60 @@
 }
 
 /* Timeline: white feed, near-black ink, blue accent, Inter throughout. Third preview batch; flat feed finish in full-themes-batch3.css. */
+[data-theme="profile-grid"] {
+  color-scheme: dark;
+  --radius: 0.75rem;
+  --card-radius: var(--radius);
+  --font-serif: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --wall-pattern-size: auto;
+  --background: #000000;
+  --foreground: #f5f5f5;
+  --card: #121212;
+  --card-foreground: #f5f5f5;
+  --popover: #1c1c1c;
+  --popover-foreground: #f5f5f5;
+  --primary: #0095f6;
+  --primary-foreground: #ffffff;
+  --secondary: #262626;
+  --secondary-foreground: #f5f5f5;
+  --muted: #262626;
+  --muted-foreground: #a8a8a8;
+  --accent: #0095f6;
+  --accent-foreground: #ffffff;
+  --destructive: #ff3040;
+  --destructive-foreground: #ffffff;
+  --border: #262626;
+  --input: #363636;
+  --ring: #0095f6;
+  --sidebar: #000000;
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: #0095f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: #262626;
+  --sidebar-ring: #0095f6;
+  --frag-blush: #f7779b;
+  --frag-lavender: #6a4fd8;
+  --frag-sky: #14967f;
+  --frag-mint: #7fb069;
+  --frag-peach: #f59e4c;
+  --frag-lilac: #8b3fa8;
+  --frag-accent: #0095f6;
+  --frag-muted: #363636;
+  --frag-foreground: #ffffff;
+  --gradient-aura: none;
+  --gradient-sanctuary: linear-gradient(#000, #000);
+  --letter-pink: #262626;
+  --letter-blue: #262626;
+  --letter-foreground: #f5f5f5;
+  --glass-bg: #121212;
+  --glass-border: #262626;
+  --shadow-soft: none;
+  --shadow-glow: none;
+}
+
 [data-theme="timeline"] {
   color-scheme: light;
   --radius: 1rem;

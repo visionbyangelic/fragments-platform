@@ -512,6 +512,7 @@ function GatePage() {
   const [approveMode, setApproveMode] = useState(false);
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
+  const [reactionsEnabled, setReactionsEnabled] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
   // Profile richness (migration 012): tagline, about, rules and
   // the currently line. They save on their own button so a wall
@@ -563,6 +564,7 @@ function GatePage() {
       setApproveMode(profile.approve_mode ?? false);
       setEmailNotifications(profile.email_notifications ?? true);
       setNewsletterOptIn(profile.newsletter_opt_in ?? false);
+      setReactionsEnabled(profile.reactions_enabled ?? true);
       setCustomPrompt(profile.custom_prompt ?? "");
       setTagline(profile.tagline ?? "");
       setAbout(profile.about ?? "");
@@ -949,6 +951,26 @@ function GatePage() {
       refreshProfile(session);
     } catch {
       setNewsletterOptIn(!value);
+      toast.error("That switch needs the database update first. Nothing changed");
+    }
+  }
+
+  // Reactions switch saves at once, on its own, so a wall
+  // that has not applied migration 016 yet only fails this
+  // switch. Turning reactions off hides buttons and counts;
+  // the reactions themselves stay stored.
+  async function toggleReactionsEnabled(value: boolean) {
+    setReactionsEnabled(value);
+    try {
+      await updateProfile(profile!.id, { reactions_enabled: value });
+      toast.success(
+        value
+          ? "Reactions are on. Visitors can react to your fragments"
+          : "Reactions are off. Buttons and counts are hidden, nothing is deleted",
+      );
+      refreshProfile(session);
+    } catch {
+      setReactionsEnabled(!value);
       toast.error("That switch needs the database update first. Nothing changed");
     }
   }
@@ -1833,6 +1855,23 @@ function GatePage() {
                 </p>
               </div>
               <Switch id="approve-mode" checked={approveMode} onCheckedChange={toggleApproveMode} />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label htmlFor="reactions-enabled">Reactions</Label>
+                <p className="text-xs text-muted-foreground">
+                  Let visitors react to fragments with a heart, laugh
+                  or warmth. Turn it off and the buttons and counts
+                  hide everywhere on your wall. Reactions already
+                  given are kept and come back if you turn it on.
+                  This switch saves right away.
+                </p>
+              </div>
+              <Switch
+                id="reactions-enabled"
+                checked={reactionsEnabled}
+                onCheckedChange={toggleReactionsEnabled}
+              />
             </div>
             <div className="flex items-center justify-between gap-4">
               <div>

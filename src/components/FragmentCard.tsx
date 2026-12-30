@@ -45,6 +45,9 @@ interface Props {
   ownerName?: string;
   /** Reactions for this fragment, fetched by the parent for the whole list. */
   reactions?: ReactionCounts;
+  /** Owner switch: false hides reaction buttons and counts.
+      Existing reactions stay stored and return when on. */
+  reactionsEnabled?: boolean;
   /** The owner's public reply, if one was written. */
   reply?: string | null;
   /** After a reaction or reply changes, so the parent refetches. */
@@ -91,7 +94,7 @@ function fragmentDate(createdAt: string): string {
   });
 }
 
-function ReactionRow({
+export function ReactionRow({
   entryId,
   reactions,
   onReacted,
@@ -366,6 +369,7 @@ export function FragmentCard({
   editMode,
   ownerName,
   reactions,
+  reactionsEnabled = true,
   reply,
   onReacted,
   featured,
@@ -539,7 +543,9 @@ export function FragmentCard({
             </div>
           )}
 
-          <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
+          {reactionsEnabled && (
+            <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
+          )}
 
           {/* Shareable as an image — public fragments only. A private
               or hidden fragment never gets the button, so nothing
@@ -708,7 +714,11 @@ export function FragmentCard({
               </p>
             )}
             <div className="mt-[22px] flex flex-nowrap items-center justify-between gap-3 [&>*:first-child]:mt-0 [&>*:first-child]:flex-nowrap [&>*:first-child_button]:bg-[rgba(20,26,34,0.88)] [&>*:first-child_button]:text-white">
-              <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
+              {reactionsEnabled ? (
+                <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
+              ) : (
+                <span />
+              )}
               {/* Share lives inside the open note too, so it is never
                   half-hidden behind the modal. Same public-only rule. */}
               {wallUsername && !entry.is_private && entry.is_visible && (
