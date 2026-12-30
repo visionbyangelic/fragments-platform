@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { fetchRandomEntry, colorStyle, type Entry } from "@/lib/entries";
-import { RefreshCw, X } from "lucide-react";
+import { RefreshCw, Sparkles, X } from "lucide-react";
 
 interface Props {
   open: boolean;
@@ -75,7 +75,7 @@ export function SerendipityModal({ open, onOpenChange, profileId }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-lg overflow-hidden border-none bg-transparent p-0 shadow-none [&>button]:hidden">
+      <DialogContent className="max-h-[85dvh] w-[calc(100vw-2.5rem)] max-w-lg overflow-visible border-none bg-transparent p-0 shadow-none [&>button]:hidden">
         <DialogTitle className="sr-only">Surprise me</DialogTitle>
         <DialogDescription className="sr-only">
           A random fragment from this wall
@@ -83,7 +83,8 @@ export function SerendipityModal({ open, onOpenChange, profileId }: Props) {
         <div className="relative">
           <button
             onClick={() => handleOpenChange(false)}
-            className="absolute right-3 top-3 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-card/80 text-foreground/70 backdrop-blur transition hover:bg-card"
+            aria-label="Close Surprise me"
+            className="absolute right-3 top-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/30 bg-card text-foreground shadow-md transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <X className="h-5 w-5" />
             <span className="sr-only">Close</span>
@@ -93,11 +94,26 @@ export function SerendipityModal({ open, onOpenChange, profileId }: Props) {
             <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-accent/15 to-secondary/20 blur-3xl" />
           </div>
 
-          <div className="glass max-h-[calc(85dvh-3rem)] overflow-y-auto custom-scrollbar rounded-3xl p-5 pt-14 sm:p-8 sm:pt-14">
+          <div
+            className="glass max-h-[85dvh] overflow-y-auto custom-scrollbar rounded-3xl border border-primary/25 p-5 shadow-2xl sm:p-8"
+            style={{
+              background:
+                "linear-gradient(150deg, color-mix(in oklch, var(--primary) 26%, var(--card)), var(--card) 55%, color-mix(in oklch, var(--accent) 24%, var(--card)))",
+            }}
+          >
+            <div className="mb-5 text-center">
+              <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 sm:h-16 sm:w-16">
+                <Sparkles className="h-6 w-6 text-primary sm:h-8 sm:w-8" aria-hidden />
+              </div>
+              <div className="serendipity-title font-serif text-gradient">Surprise me</div>
+              <p className="mt-1 text-base text-foreground/70">
+                A random fragment from the archive
+              </p>
+            </div>
             {item ? (
               <div className="animate-unfold">
                 <div
-                  className="max-h-[52dvh] overflow-y-auto custom-scrollbar rounded-[var(--card-radius)] p-5 sm:p-6"
+                  className="max-h-[52dvh] overflow-y-auto custom-scrollbar rounded-[var(--card-radius)] p-5 shadow-lg ring-1 ring-black/5 sm:p-6"
                   style={colorStyle(item.color)}
                 >
                   <p className="serendipity-body whitespace-pre-wrap break-words">{item.message}</p>
