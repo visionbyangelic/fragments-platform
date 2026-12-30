@@ -199,7 +199,7 @@ function FragmentShareButton({
         onAction={async (theme, action, style) =>
           (await import("@/lib/share-card")).shareFragmentCard(input, { theme, size: "compact", customTheme, action, style })
         }
-        linkUrl={`https://www.myfragment.link/${wallUsername}#fragment-${entryId}`}
+        linkUrl={`https://www.myfragment.link/${wallUsername}?fragment=${entryId}`}
         linkTitle={`A fragment for ${ownerName}`}
         linkText={`Leave ${ownerName} a fragment, signed or anonymous.`}
           />

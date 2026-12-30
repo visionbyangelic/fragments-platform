@@ -30,6 +30,8 @@ import { Route as ApiOgRouteImport } from './routes/api/og'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
 import { Route as ApiCronDailyDigestRouteImport } from './routes/api/cron.daily-digest'
 import { Route as ApiOgUsernameRouteImport } from './routes/api/og.$username'
+import { Route as ApiOgFragmentUsernameIdRouteImport } from './routes/api/og.fragment.$username.$id'
+import { Route as ApiOgQaUsernameIdRouteImport } from './routes/api/og.qa.$username.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -136,6 +138,16 @@ const ApiOgUsernameRoute = ApiOgUsernameRouteImport.update({
   path: '/$username',
   getParentRoute: () => ApiOgRoute,
 } as any)
+const ApiOgFragmentUsernameIdRoute = ApiOgFragmentUsernameIdRouteImport.update({
+  id: '/fragment/$username/$id',
+  path: '/fragment/$username/$id',
+  getParentRoute: () => ApiOgRoute,
+} as any)
+const ApiOgQaUsernameIdRoute = ApiOgQaUsernameIdRouteImport.update({
+  id: '/qa/$username/$id',
+  path: '/qa/$username/$id',
+  getParentRoute: () => ApiOgRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -159,6 +171,8 @@ export interface FileRoutesByFullPath {
   '/api/signup': typeof ApiSignupRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
+  '/api/og/fragment/$username/$id': typeof ApiOgFragmentUsernameIdRoute
+  '/api/og/qa/$username/$id': typeof ApiOgQaUsernameIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,6 +196,8 @@ export interface FileRoutesByTo {
   '/api/signup': typeof ApiSignupRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
+  '/api/og/fragment/$username/$id': typeof ApiOgFragmentUsernameIdRoute
+  '/api/og/qa/$username/$id': typeof ApiOgQaUsernameIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -206,6 +222,8 @@ export interface FileRoutesById {
   '/api/signup': typeof ApiSignupRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
+  '/api/og/fragment/$username/$id': typeof ApiOgFragmentUsernameIdRoute
+  '/api/og/qa/$username/$id': typeof ApiOgQaUsernameIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -231,6 +249,8 @@ export interface FileRouteTypes {
     | '/api/signup'
     | '/api/cron/daily-digest'
     | '/api/og/$username'
+    | '/api/og/fragment/$username/$id'
+    | '/api/og/qa/$username/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -254,6 +274,8 @@ export interface FileRouteTypes {
     | '/api/signup'
     | '/api/cron/daily-digest'
     | '/api/og/$username'
+    | '/api/og/fragment/$username/$id'
+    | '/api/og/qa/$username/$id'
   id:
     | '__root__'
     | '/'
@@ -277,6 +299,8 @@ export interface FileRouteTypes {
     | '/api/signup'
     | '/api/cron/daily-digest'
     | '/api/og/$username'
+    | '/api/og/fragment/$username/$id'
+    | '/api/og/qa/$username/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -451,15 +475,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgUsernameRouteImport
       parentRoute: typeof ApiOgRoute
     }
+    '/api/og/fragment/$username/$id': {
+      id: '/api/og/fragment/$username/$id'
+      path: '/fragment/$username/$id'
+      fullPath: '/api/og/fragment/$username/$id'
+      preLoaderRoute: typeof ApiOgFragmentUsernameIdRouteImport
+      parentRoute: typeof ApiOgRoute
+    }
+    '/api/og/qa/$username/$id': {
+      id: '/api/og/qa/$username/$id'
+      path: '/qa/$username/$id'
+      fullPath: '/api/og/qa/$username/$id'
+      preLoaderRoute: typeof ApiOgQaUsernameIdRouteImport
+      parentRoute: typeof ApiOgRoute
+    }
   }
 }
 
 interface ApiOgRouteChildren {
   ApiOgUsernameRoute: typeof ApiOgUsernameRoute
+  ApiOgFragmentUsernameIdRoute: typeof ApiOgFragmentUsernameIdRoute
+  ApiOgQaUsernameIdRoute: typeof ApiOgQaUsernameIdRoute
 }
 
 const ApiOgRouteChildren: ApiOgRouteChildren = {
   ApiOgUsernameRoute: ApiOgUsernameRoute,
+  ApiOgFragmentUsernameIdRoute: ApiOgFragmentUsernameIdRoute,
+  ApiOgQaUsernameIdRoute: ApiOgQaUsernameIdRoute,
 }
 
 const ApiOgRouteWithChildren = ApiOgRoute._addFileChildren(ApiOgRouteChildren)

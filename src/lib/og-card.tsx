@@ -327,6 +327,207 @@ function WallCard({
   );
 }
 
+export interface OgNote {
+  kind: "fragment" | "qa";
+  ownerName: string;
+  username: string;
+  senderName: string | null;
+  text: string;
+  answer: string | null;
+  avatarUrl?: string | null;
+}
+
+function clip(text: string, limit: number): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= limit) return flat;
+  return `${flat.slice(0, limit - 1).replace(/\s+\S*$/, "")}…`;
+}
+
+// A shared fragment or Q&A link shows the note itself: the
+// words big on a white card over the yellow paper, who sent
+// it, whose wall it lives on, and the pocket with the link.
+function NoteCard({ note, avatarUrl }: { note: OgNote; avatarUrl: string | null }) {
+  const isQa = note.kind === "qa";
+  const sender = note.senderName?.trim() || "Anonymous";
+  const body = clip(note.text, isQa && note.answer ? 150 : 300);
+  const answer = note.answer ? clip(note.answer, 170) : null;
+  const bodySize =
+    body.length <= 60 ? 64 : body.length <= 120 ? 54 : body.length <= 200 ? 46 : 40;
+  const link = `myfragment.link/${note.username}`;
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        position: "relative",
+        backgroundColor: PAPER,
+        color: INK,
+        fontFamily: "Bricolage Grotesque",
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          left: 70,
+          top: 44,
+          display: "flex",
+          alignItems: "center",
+          gap: 18,
+        }}
+      >
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            width={64}
+            height={64}
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 999,
+              objectFit: "cover",
+              border: `4px solid ${POCKET}`,
+            }}
+          />
+        ) : null}
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", fontSize: 34, fontWeight: 800, letterSpacing: -1 }}>
+            {isQa ? `Asked on ${note.ownerName}'s wall` : `A fragment for ${note.ownerName}`}
+          </div>
+          <div style={{ display: "flex", fontSize: 26, color: POCKET, fontWeight: 800 }}>
+            @{note.username} · Fragments
+          </div>
+        </div>
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 70,
+          right: 70,
+          top: 150,
+          height: 330,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          padding: "36px 48px",
+          boxSizing: "border-box",
+          backgroundColor: "#ffffff",
+          borderRadius: 24,
+          transform: "rotate(-1deg)",
+          boxShadow: "0 18px 40px rgba(42,20,48,0.18)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            fontFamily: "Gochi Hand",
+            fontSize: bodySize,
+            lineHeight: 1.18,
+          }}
+        >
+          {body}
+        </div>
+        {answer ? (
+          <div
+            style={{
+              display: "flex",
+              marginTop: 22,
+              paddingTop: 20,
+              borderTop: `3px dashed ${PINK}`,
+              fontSize: 36,
+              fontWeight: 800,
+              lineHeight: 1.2,
+              color: POCKET,
+            }}
+          >
+            {note.ownerName}: {answer}
+          </div>
+        ) : null}
+        <div
+          style={{
+            display: "flex",
+            marginTop: 24,
+            fontSize: 30,
+            fontWeight: 800,
+            color: "#7a5a6e",
+          }}
+        >
+          — {sender}
+        </div>
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 30,
+          right: 30,
+          top: 516,
+          height: 150,
+          display: "flex",
+          backgroundColor: POCKET,
+          borderRadius: "34px 34px 0 0",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: 14,
+            right: 14,
+            top: 14,
+            height: 150,
+            display: "flex",
+            border: "3px dashed rgba(255,255,255,0.78)",
+            borderRadius: "26px 26px 0 0",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 42,
+            display: "flex",
+            justifyContent: "center",
+            color: "#ffffff",
+            fontSize: 40,
+            fontWeight: 800,
+            letterSpacing: -1,
+          }}
+        >
+          {link}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export async function ogNoteImageResponse(note: OgNote): Promise<Response> {
+  const [heavy, hand] = await Promise.all([
+    loadFont("Bricolage Grotesque", 800),
+    loadFont("Gochi Hand", 400),
+  ]);
+  const fonts = [
+    ...(heavy
+      ? [{ name: "Bricolage Grotesque", data: heavy, weight: 800 as const, style: "normal" as const }]
+      : []),
+    ...(hand
+      ? [{ name: "Gochi Hand", data: hand, weight: 400 as const, style: "normal" as const }]
+      : []),
+  ];
+  const avatarUrl = await imageDataUri(note.avatarUrl);
+  return new ImageResponse(<NoteCard note={note} avatarUrl={avatarUrl} />, {
+    width: 1200,
+    height: 630,
+    fonts: fonts.length ? fonts : undefined,
+    headers: {
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+    },
+  });
+}
+
 export async function ogImageResponse(wall?: OgWall): Promise<Response> {
   const [heavy, hand] = await Promise.all([
     loadFont("Bricolage Grotesque", 800),

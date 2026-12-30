@@ -43,6 +43,13 @@ import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
 import { carriedTheme } from "@/lib/pending-wall";
 import { OG_IMAGE_VERSION, profileJsonLd, seoHead } from "@/lib/seo";
+import {
+  SHARE_ID_RE,
+  fetchPublicFragment,
+  fetchPublicQuestion,
+  noteExcerpt,
+  type PublicNote,
+} from "@/lib/public-share";
 import { applyWallpaperForTheme, clearWallpaperImage, isAvatarUrl, isWallpaperUrl } from "@/lib/wallpaper";
 import type { Decoration } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
@@ -68,8 +75,25 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/$username")({
-  validateSearch: (search: Record<string, unknown>): { preview?: number } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { preview?: number; fragment?: string; qa?: string } => ({
     preview: search.preview === undefined ? undefined : 1,
+    // A shared note link: /<username>?fragment=<id> or
+    // ?qa=<id>. The page stays the owner's wall; the share
+    // thumbnail and meta show the note itself.
+    fragment:
+      typeof search.fragment === "string" && SHARE_ID_RE.test(search.fragment)
+        ? search.fragment
+        : undefined,
+    qa:
+      typeof search.qa === "string" && SHARE_ID_RE.test(search.qa)
+        ? search.qa
+        : undefined,
+  }),
+  loaderDeps: ({ search }) => ({
+    fragment: search.fragment,
+    qa: search.qa,
   }),
   // The loader exists for the share preview: a shared wall link
   // should say whose wall it is. It reads only the public profile
@@ -77,7 +101,7 @@ export const Route = createFileRoute("/$username")({
   // failure falls back to the handle alone so the wall itself
   // still loads exactly as before. The wall component keeps its
   // own query for everything else.
-  loader: async ({ params }) => {
+  loader: async ({ params, deps }) => {
     // The server paint is a head start, never a gate. If the
     // database is slow, five seconds is the whole budget:
     // past it the loader returns nothing and the wall loads
@@ -94,11 +118,21 @@ export const Route = createFileRoute("/$username")({
       // over quietly. Only public columns and the anonymous
       // entries view are read here, so nothing owner-only can
       // leak into the page; the owner refetches once signed in.
-      const [firstPage, counts] = await Promise.all([
+      const [firstPage, counts, sharedNote] = await Promise.all([
         fetchEntriesPage(profile.id, {
           featuredId: profile.featured_entry_id ?? null,
         }).catch(() => null),
         fetchWallCounts(profile.id).catch(() => null),
+        // The shared note behind ?fragment= / ?qa=, public
+        // views only, so the thumbnail meta can show the note
+        // itself. A private or missing note is simply null and
+        // the wall card takes over.
+        (deps.fragment
+          ? fetchPublicFragment(profile.username, deps.fragment)
+          : deps.qa
+            ? fetchPublicQuestion(profile.username, deps.qa)
+            : Promise.resolve(null)
+        ).catch(() => null) as Promise<PublicNote | null>,
       ]);
       return {
         username: profile.username,
@@ -107,6 +141,7 @@ export const Route = createFileRoute("/$username")({
         profile,
         firstPage,
         counts,
+        sharedNote,
       };
     } catch {
       return null;
@@ -167,15 +202,40 @@ export const Route = createFileRoute("/$username")({
       ? `try{var r=document.documentElement;r.setAttribute('data-theme',${JSON.stringify(paintTheme)});r.setAttribute('data-card-style',${JSON.stringify(paintOverrides?.cardStyle ?? themeDef(paintTheme)?.cardStyle ?? "rounded")});${paintOverrides?.font ? `r.setAttribute('data-override-font',${JSON.stringify(paintOverrides.font)});` : "r.removeAttribute('data-override-font');"}${paintOverrides?.cardStyle ? `r.setAttribute('data-override-card-style',${JSON.stringify(paintOverrides.cardStyle)});` : "r.removeAttribute('data-override-card-style');"}${paintOverrides?.decorations ? `r.setAttribute('data-override-decorations',${JSON.stringify(paintOverrides.decorations.join(" "))});` : "r.removeAttribute('data-override-decorations');"}${paintOverrides?.colors && Object.keys(paintOverrides.colors).length ? `r.setAttribute('data-override-colors',${JSON.stringify(Object.keys(paintOverrides.colors).join(" "))});` : "r.removeAttribute('data-override-colors');"}var v=${JSON.stringify(paintVars)};for(var k in v)r.style.setProperty(k,v[k]);${paintScheme ? `r.style.colorScheme=${JSON.stringify(paintScheme)};` : ""}}catch(e){}`
       : null;
     const avatar = loaderData?.profile.timeline_avatar_url;
+    // A shared note link previews the note itself: its words in
+    // the thumbnail and description, and tapping lands on this
+    // wall at that note. Only public notes reach loaderData.
+    const note = loaderData?.sharedNote ?? null;
+    const noteSender = note?.senderName?.trim() || "Anonymous";
     const seo = seoHead({
-      title,
-      ogTitle: `Leave ${name} a fragment.`,
-      ogDescription: `Signed or anonymous, sealed notes, polls, questions. Leave ${name} a fragment on their wall.`,
-      description,
-      path: `/${handle.toLowerCase()}`,
-      type: "profile",
-      image: `https://www.myfragment.link/api/og/${handle.toLowerCase()}?v=${OG_IMAGE_VERSION}`,
-      imageAlt: `Leave a message for ${name} on Fragments`,
+      title: note
+        ? note.kind === "qa"
+          ? `${noteExcerpt(note.text, 70)} · ${name} on Fragments`
+          : `A fragment for ${name} · Fragments`
+        : title,
+      ogTitle: note
+        ? note.kind === "qa"
+          ? `Asked on ${name}'s wall`
+          : `A fragment for ${name}`
+        : `Leave ${name} a fragment.`,
+      ogDescription: note
+        ? note.kind === "qa"
+          ? `“${noteExcerpt(note.text, 110)}”${note.answer ? ` ${name}: “${noteExcerpt(note.answer, 60)}”` : ""} Tap to see it on ${name}'s wall.`
+          : `“${noteExcerpt(note.text, 120)}” — ${noteSender}. Tap to see it on ${name}'s wall.`
+        : `Signed or anonymous, sealed notes, polls, questions. Leave ${name} a fragment on their wall.`,
+      description: note ? noteExcerpt(note.text) : description,
+      path: note
+        ? `/${handle.toLowerCase()}?${note.kind === "qa" ? "qa" : "fragment"}=${note.id}`
+        : `/${handle.toLowerCase()}`,
+      type: note ? "article" : "profile",
+      image: note
+        ? `https://www.myfragment.link/api/og/${note.kind === "qa" ? "qa" : "fragment"}/${handle.toLowerCase()}/${note.id}?v=${OG_IMAGE_VERSION}`
+        : `https://www.myfragment.link/api/og/${handle.toLowerCase()}?v=${OG_IMAGE_VERSION}`,
+      imageAlt: note
+        ? note.kind === "qa"
+          ? `A question asked on ${name}'s wall: ${noteExcerpt(note.text, 100)}`
+          : `A fragment for ${name}: ${noteExcerpt(note.text, 100)}`
+        : `Leave a message for ${name} on Fragments`,
       keywords: `${name}, @${handle}, anonymous messages, ask me anything, Fragments wall`,
       noindex: preview,
       jsonLd: loaderData
@@ -231,6 +291,7 @@ function SealedCard({ entry, index }: { entry: SealedEntry; index: number }) {
 
 function Wall() {
   const { username } = Route.useParams();
+  const { fragment: sharedFragmentId, qa: sharedQaId } = Route.useSearch();
   const loaderData = Route.useLoaderData();
   const {
     profile: myProfile,
@@ -567,22 +628,44 @@ function Wall() {
     document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [activeQuiz]);
 
-  // A fragment permalink (.../username#fragment-<id>) lands on
-  // that fragment and rings it, the same ring a fresh send gets.
-  // Only public fragments carry a permalink, and a private or
+  // A shared note link (.../username?fragment=<id> or ?qa=<id>,
+  // older #fragment-<id> links too) lands on that note on the
+  // owner's wall and rings it, the same ring a fresh send gets.
+  // Only public notes carry a share link, and a private or
   // hidden id in a link simply finds nothing to ring.
   const permalinkForRef = useRef<string | null>(null);
   useEffect(() => {
-    const match = window.location.hash.match(/^#fragment-([0-9a-f-]{36})$/i);
-    if (!match) return;
-    const id = match[1];
+    const hashId = window.location.hash.match(/^#fragment-([0-9a-f-]{36})$/i)?.[1];
+    const id = sharedFragmentId ?? hashId;
+    if (!id) return;
     if (permalinkForRef.current === id) return;
     if (!entries.some((e: Entry) => e.id === id && !e.is_private && e.is_visible)) return;
     permalinkForRef.current = id;
+    setTab("board");
     setFragmentSearch("");
     scrolledForRef.current = null;
     setHighlightId(id);
-  }, [entries]);
+  }, [entries, sharedFragmentId]);
+
+  // A shared Q&A link opens the Q&A tab on the owner's wall,
+  // scrolls to that question and rings it.
+  const qaLinkForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!sharedQaId) return;
+    if (qaLinkForRef.current === sharedQaId) return;
+    if (!questions.some((q) => q.id === sharedQaId && q.is_published)) return;
+    qaLinkForRef.current = sharedQaId;
+    setTab("ama");
+    const timer = setTimeout(() => {
+      const el = document.querySelector(`[data-qa-id="${sharedQaId}"]`);
+      if (!el) return;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      el.classList.add("fragment-just-sent");
+      setTimeout(() => el.classList.remove("fragment-just-sent"), 3600);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [questions, sharedQaId]);
 
   // The sticky leave-a-fragment pill, for long walls on a phone:
   // it appears once the hero has scrolled away, and steps aside

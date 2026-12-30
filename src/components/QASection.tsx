@@ -74,7 +74,7 @@ function ShareCardButton({
         onAction={async (theme, action, style) =>
           (await import("@/lib/share-card")).shareAnswerCard(input, { theme, size: "compact", customTheme, action, style })
         }
-        linkUrl={`https://www.myfragment.link/${wallUsername}`}
+        linkUrl={`https://www.myfragment.link/${wallUsername}?qa=${question.id}`}
         linkTitle={`Ask ${ownerName} anything`}
         linkText={`Ask ${ownerName} a question, signed or anonymous.`}
           />
@@ -261,7 +261,7 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
             </div>
           ) : (
             visibleQuestions.map((q, idx) => (
-              <article key={q.id} className="relative">
+              <article key={q.id} data-qa-id={q.id} className="relative rounded-[var(--card-radius)]">
                 {/* Question card - glass style */}
                 <div className="qa-card frag-card glass w-full rounded-[var(--card-radius)] p-5 text-center sm:p-6">
                   <div className="mb-3 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-muted-foreground">
