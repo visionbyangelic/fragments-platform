@@ -169,7 +169,10 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       await updateProfile(profile.id, {
         [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]: url,
       });
-      if (previous) await deleteWallpaperByUrl(previous);
+      // Profile pictures are never deleted. Replacing one only
+      // points the profile at the new compressed picture; the
+      // old stored file is left exactly as it was.
+      if (kind === "banner" && previous) await deleteWallpaperByUrl(previous);
       setTimelineUrls((u) => ({ ...u, [kind]: url }));
       toast.success(
         kind === "banner" ? "Banner set — open your wall to see it" : "Profile picture set",
@@ -194,7 +197,9 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       await updateProfile(profile.id, {
         [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]: null,
       });
-      await deleteWallpaperByUrl(previous);
+      // Removing a profile picture only clears it from the
+      // profile. The stored picture itself is not deleted.
+      if (kind === "banner") await deleteWallpaperByUrl(previous);
       setTimelineUrls((u) => ({ ...u, [kind]: null }));
       toast.success(kind === "banner" ? "Banner removed" : "Profile picture removed");
       refreshProfile(session);
@@ -503,7 +508,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           <input
             ref={avatarFileRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
             className="hidden"
             onChange={(e) => {
               handleTimelineFile("avatar", e.target.files?.[0]);

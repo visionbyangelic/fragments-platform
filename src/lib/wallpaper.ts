@@ -8,14 +8,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { LEGACY_THEMES, THEMES } from "@/lib/themes";
 
 const BUCKET = "wallpapers";
+const AVATAR_BUCKET = "avatars";
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB before shrinking
 const MAX_EDGE_PX = 1600; // wallpaper longest side after shrinking
 const SMALL_ENOUGH_BYTES = 1.5 * 1024 * 1024;
 // Profile pictures render at most about 120px on a wall and
 // banners about 600px wide, so storing them at wallpaper size
-// wastes free-tier storage and visitor data. 512 and 1200 keep
-// them sharp on retina screens with room to spare.
-const AVATAR_MAX_EDGE_PX = 512;
+// wastes free-tier storage and visitor data. A square 384px
+// profile picture stays sharp on retina screens; the byte cap
+// below is the real storage guard.
+const AVATAR_MAX_EDGE_PX = 384;
+const AVATAR_MAX_BYTES = 60_000;
+const MAX_IMAGE_PIXELS = 40_000_000;
 const BANNER_MAX_EDGE_PX = 1200;
 
 /** Only our own storage URLs ever become a background. Parsed,
@@ -42,7 +46,8 @@ export function isWallpaperUrl(url: string): boolean {
   return (
     parsed.protocol === "https:" &&
     parsed.origin === project.origin &&
-    parsed.pathname.startsWith(`/storage/v1/object/public/${BUCKET}/`) &&
+    (parsed.pathname.startsWith(`/storage/v1/object/public/${BUCKET}/`) ||
+      parsed.pathname.startsWith(`/storage/v1/object/public/${AVATAR_BUCKET}/`)) &&
     /\.(jpe?g|png|webp|gif)$/i.test(parsed.pathname)
   );
 }
@@ -169,9 +174,9 @@ async function loadImage(file: File): Promise<HTMLImageElement> {
 // A phone photo is far bigger than a wall needs, and visitors
 // pay for every byte on mobile data — so a picture is shrunk to
 // its slot's longest side before upload: wallpaper 1600px,
-// banner 1200px, profile picture 512px. Avatar and banner
-// always land as JPEG at quality 0.82 (a 512px picture is
-// typically 30-60 KB, a 1200px banner 120-250 KB); wallpaper
+// banner 1200px. Banners land as JPEG at quality 0.82
+// (typically 120-250 KB); profile pictures have their own
+// stricter path below; wallpaper
 // keeps its format and a small one goes up exactly as it is.
 async function prepareWallpaper(
   file: File,
@@ -193,6 +198,9 @@ async function prepareWallpaper(
     throw new Error("That picture could not be read — try a JPG or PNG.");
   }
   const longEdge = Math.max(img.naturalWidth, img.naturalHeight);
+  if (img.naturalWidth * img.naturalHeight > MAX_IMAGE_PIXELS) {
+    throw new Error("That picture is too large — pick a smaller one.");
+  }
   if (
     !forceJpeg &&
     longEdge <= maxEdge &&
@@ -226,6 +234,66 @@ async function prepareWallpaper(
   return { blob, ext: outType === "image/png" ? "png" : "jpg" };
 }
 
+
+/** Profile pictures get the strictest treatment: centre-cropped
+    square (the round frame never shows the corners), at most
+    384px, re-encoded as JPEG so EXIF/GPS metadata never reaches
+    storage, and quality stepped down until the file is at most
+    60 KB. A very noisy picture drops to 320px, then 256px,
+    rather than storing a heavy file. */
+async function prepareAvatar(file: File): Promise<Blob> {
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+    throw new Error("That file is not a picture.");
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error("That picture is over 10 MB — pick a smaller one.");
+  }
+  let img: HTMLImageElement;
+  try {
+    img = await loadImage(file);
+  } catch {
+    throw new Error("That picture could not be read — try a JPG or PNG.");
+  }
+  if (img.naturalWidth * img.naturalHeight > MAX_IMAGE_PIXELS) {
+    throw new Error("That picture is too large — pick a smaller one.");
+  }
+  const crop = Math.min(img.naturalWidth, img.naturalHeight);
+  const sx = Math.round((img.naturalWidth - crop) / 2);
+  const sy = Math.round((img.naturalHeight - crop) / 2);
+  const attempts: Array<[number, number]> = [
+    [AVATAR_MAX_EDGE_PX, 0.82],
+    [AVATAR_MAX_EDGE_PX, 0.74],
+    [AVATAR_MAX_EDGE_PX, 0.66],
+    [AVATAR_MAX_EDGE_PX, 0.58],
+    [320, 0.72],
+    [320, 0.6],
+    [256, 0.68],
+    [256, 0.52],
+  ];
+  let smallest: Blob | null = null;
+  for (const [edge, quality] of attempts) {
+    const size = Math.min(edge, crop);
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("That picture could not be read — try a JPG or PNG.");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, crop, crop, 0, 0, size, size);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", quality),
+    );
+    if (!blob) continue;
+    if (!smallest || blob.size < smallest.size) smallest = blob;
+    if (blob.size <= AVATAR_MAX_BYTES) return blob;
+  }
+  if (smallest && smallest.size <= AVATAR_MAX_BYTES) return smallest;
+  throw new Error("That picture could not be made small enough — try another one.");
+}
+
 /** Uploads the picture into the owner's own storage folder and
     returns its public URL, ready to save on the profile. */
 export async function uploadWallpaper(
@@ -251,11 +319,17 @@ function wallpaperPathFromUrl(url: string): string | null {
   const marker = `/storage/v1/object/public/${BUCKET}/`;
   const i = url.indexOf(marker);
   if (i < 0) return null;
-  return decodeURIComponent(url.slice(i + marker.length));
+  const path = decodeURIComponent(url.slice(i + marker.length));
+  // Older profile pictures live in this bucket too. They are
+  // deliberately excluded: adding, replacing or removing a
+  // profile picture never deletes the stored picture.
+  if (path.includes("/timeline-avatar-")) return null;
+  return path;
 }
 
-/** Deletes a wallpaper file by its public URL. Best effort — a
-    leftover file is harmless, the wall no longer points at it. */
+/** Deletes a wallpaper or banner file by its public URL. Best
+    effort — a leftover file is harmless, the wall no longer
+    points at it. Profile pictures are never deleted here. */
 export async function deleteWallpaperByUrl(url: string): Promise<void> {
   const path = wallpaperPathFromUrl(url);
   if (!path) return;
@@ -266,9 +340,10 @@ export async function deleteWallpaperByUrl(url: string): Promise<void> {
   }
 }
 
-/** Timeline's banner and profile picture ride the same
-    bucket, shrinking and owner folder as wallpaper. The
-    kind names the file so the two never collide. */
+/** Timeline's banner uses the wallpapers bucket. A profile
+    picture is compressed under its byte cap and stored in the
+    avatars bucket. Both use the owner's folder, and the kind
+    names the file so the two never collide. */
 export async function uploadTimelineImage(
   file: File,
   authUserId: string,
@@ -277,18 +352,19 @@ export async function uploadTimelineImage(
   if (!authUserId) {
     throw new Error("Sign in again — your account could not be confirmed.");
   }
-  const { blob, ext } = await prepareWallpaper(
-    file,
-    kind === "avatar" ? AVATAR_MAX_EDGE_PX : BANNER_MAX_EDGE_PX,
-    true,
-  );
-  const path = `${authUserId}/timeline-${kind}-${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
-    contentType: blob.type || "image/jpeg",
+  const bucket = kind === "avatar" ? AVATAR_BUCKET : BUCKET;
+  const prepared =
+    kind === "avatar"
+      ? { blob: await prepareAvatar(file), ext: "jpg" }
+      : await prepareWallpaper(file, BANNER_MAX_EDGE_PX, true);
+  const path = `${authUserId}/timeline-${kind}-${Date.now()}.${prepared.ext}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, prepared.blob, {
+    contentType: prepared.blob.type || "image/jpeg",
+    cacheControl: "31536000",
     upsert: false,
   });
   if (error) {
     throw new Error("The upload did not go through — check your connection and try again.");
   }
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
