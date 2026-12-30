@@ -1,17 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, LegalSection } from "@/components/LegalPage";
+import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy · Fragments" },
-      {
-        name: "description",
-        content:
-          "What Fragments records, what anonymous really means here, and how to get your things deleted.",
-      },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Privacy · Fragments",
+      description:
+        "What Fragments records, what anonymous really means here, and how to get your things deleted.",
+      path: "/privacy",
+      type: "article",
+    }),
   component: PrivacyPage,
 });
 

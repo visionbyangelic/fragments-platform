@@ -21,7 +21,9 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiLoginRouteImport } from './routes/api/login'
 import { Route as ApiNotifyRouteImport } from './routes/api/notify'
+import { Route as ApiOgRouteImport } from './routes/api/og'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
+import { Route as ApiOgUsernameRouteImport } from './routes/api/og.$username'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -83,10 +85,20 @@ const ApiNotifyRoute = ApiNotifyRouteImport.update({
   path: '/api/notify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOgRoute = ApiOgRouteImport.update({
+  id: '/api/og',
+  path: '/api/og',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSignupRoute = ApiSignupRouteImport.update({
   id: '/api/signup',
   path: '/api/signup',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOgUsernameRoute = ApiOgUsernameRouteImport.update({
+  id: '/$username',
+  path: '/$username',
+  getParentRoute: () => ApiOgRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -102,7 +114,9 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
+  '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/api/og/$username': typeof ApiOgUsernameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -117,7 +131,9 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
+  '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/api/og/$username': typeof ApiOgUsernameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -133,7 +149,9 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
+  '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/api/og/$username': typeof ApiOgUsernameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -150,7 +168,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/login'
     | '/api/notify'
+    | '/api/og'
     | '/api/signup'
+    | '/api/og/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -165,7 +185,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/login'
     | '/api/notify'
+    | '/api/og'
     | '/api/signup'
+    | '/api/og/$username'
   id:
     | '__root__'
     | '/'
@@ -180,7 +202,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/login'
     | '/api/notify'
+    | '/api/og'
     | '/api/signup'
+    | '/api/og/$username'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -196,6 +220,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiLoginRoute: typeof ApiLoginRoute
   ApiNotifyRoute: typeof ApiNotifyRoute
+  ApiOgRoute: typeof ApiOgRouteWithChildren
   ApiSignupRoute: typeof ApiSignupRoute
 }
 
@@ -285,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNotifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og': {
+      id: '/api/og'
+      path: '/api/og'
+      fullPath: '/api/og'
+      preLoaderRoute: typeof ApiOgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/signup': {
       id: '/api/signup'
       path: '/api/signup'
@@ -292,8 +324,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/$username': {
+      id: '/api/og/$username'
+      path: '/$username'
+      fullPath: '/api/og/$username'
+      preLoaderRoute: typeof ApiOgUsernameRouteImport
+      parentRoute: typeof ApiOgRoute
+    }
   }
 }
+
+interface ApiOgRouteChildren {
+  ApiOgUsernameRoute: typeof ApiOgUsernameRoute
+}
+
+const ApiOgRouteChildren: ApiOgRouteChildren = {
+  ApiOgUsernameRoute: ApiOgUsernameRoute,
+}
+
+const ApiOgRouteWithChildren = ApiOgRoute._addFileChildren(ApiOgRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -308,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiLoginRoute: ApiLoginRoute,
   ApiNotifyRoute: ApiNotifyRoute,
+  ApiOgRoute: ApiOgRouteWithChildren,
   ApiSignupRoute: ApiSignupRoute,
 }
 export const routeTree = rootRouteImport

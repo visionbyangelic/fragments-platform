@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { seoHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,13 @@ import { KeyRound } from "lucide-react";
 // recovery session in the URL hash; the client picks it up on load,
 // and once the session is there the owner sets a new password.
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({
-    meta: [
-      { title: "Set a new password · Fragments" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Set a new password · Fragments",
+      description: "Set a new password for your Fragments account.",
+      path: "/reset-password",
+      noindex: true,
+    }),
   component: ResetPasswordPage,
 });
 

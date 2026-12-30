@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLayoutEffect, useState, type CSSProperties } from "react";
 import { readOwnWallHint, useSession } from "@/hooks/use-session";
+import { seoHead, SITE_DESCRIPTION, websiteJsonLd } from "@/lib/seo";
 import {
   DesignNote,
   DesignStyle,
@@ -15,16 +16,15 @@ import {
 } from "@/components/CuteAuth";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Fragments: one link for everything people want to tell you" },
-      {
-        name: "description",
-        content:
-          "Share one link. People leave messages signed or anonymous, ask questions, vote in polls, take quizzes and seal notes for later. No account needed to write. You choose what goes public.",
-      },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Fragments: one link for everything people want to tell you",
+      description: SITE_DESCRIPTION,
+      path: "/",
+      keywords:
+        "anonymous messages, message wall, ask me anything, anonymous questions, polls, quizzes, sealed notes, personal link",
+      jsonLd: websiteJsonLd,
+    }),
   component: Landing,
 });
 

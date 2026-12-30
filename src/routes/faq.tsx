@@ -1,17 +1,33 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage, LegalSection } from "@/components/LegalPage";
+import { faqJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/faq")({
-  head: () => ({
-    meta: [
-      { title: "FAQ · Fragments" },
-      {
-        name: "description",
-        content:
-          "Anonymous fragments, approve-first, private and sealed notes, and how a wall works.",
-      },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "FAQ · Fragments",
+      description:
+        "How a Fragments wall works: anonymous messages, approve-first, private and sealed notes, polls, quizzes and deleting your wall.",
+      path: "/faq",
+      keywords: "Fragments FAQ, anonymous messages, message wall, sealed notes",
+      jsonLd: faqJsonLd([
+        {
+          question: "What is a wall?",
+          answer:
+            "One link, like myfragment.link/you. People leave notes, memories, questions, poll votes, quiz plays and sealed messages. Nobody needs an account to write on your wall.",
+        },
+        {
+          question: "Is anonymous really anonymous?",
+          answer:
+            "Your name is hidden from the wall owner and every visitor when you choose to send anonymously.",
+        },
+        {
+          question: "Can I change how my wall looks?",
+          answer:
+            "Yes. Pick a theme from your gate. Visitors see the look you chose and cannot change it.",
+        },
+      ]),
+    }),
   component: FaqPage,
 });
 

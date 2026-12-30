@@ -1,12 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { SITE_URL } from "@/lib/seo";
 
-const BASE_URL = "https://myfragment.link";
+// Public pages plus public walls. Walls are public by design;
+// suspended walls stay out, and private account pages never
+// appear here. If the wall read fails, the static pages still
+// ship rather than the whole sitemap failing.
 
 interface SitemapEntry {
   path: string;
-  changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
-  priority?: string;
+  lastmod?: string;
+  changefreq: "daily" | "weekly" | "monthly";
+  priority: string;
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 export const Route = createFileRoute("/sitemap.xml")({
@@ -15,33 +30,59 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
-          { path: "/signup", changefreq: "monthly", priority: "0.8" },
-          { path: "/login", changefreq: "monthly", priority: "0.5" },
+          { path: "/faq", changefreq: "monthly", priority: "0.7" },
+          { path: "/privacy", changefreq: "monthly", priority: "0.4" },
+          { path: "/terms", changefreq: "monthly", priority: "0.4" },
         ];
-
-        const urls = entries.map((e) =>
+        try {
+          const sb = supabase as unknown as {
+            from: (table: string) => any;
+          };
+          const { data, error } = await sb
+            .from("profiles")
+            .select("username, created_at")
+            .eq("suspended", false)
+            .order("created_at", { ascending: true })
+            .limit(10000);
+          if (!error && Array.isArray(data)) {
+            for (const row of data) {
+              if (typeof row?.username !== "string") continue;
+              entries.push({
+                path: `/${row.username.toLowerCase()}`,
+                lastmod:
+                  typeof row.created_at === "string"
+                    ? row.created_at.slice(0, 10)
+                    : undefined,
+                changefreq: "daily",
+                priority: "0.8",
+              });
+            }
+          }
+        } catch {
+          // Static sitemap is still useful.
+        }
+        const urls = entries.map((entry) =>
           [
-            `  <url>`,
-            `    <loc>${BASE_URL}${e.path}</loc>`,
-            e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
-            e.priority ? `    <priority>${e.priority}</priority>` : null,
-            `  </url>`,
+            "  <url>",
+            `    <loc>${escapeXml(`${SITE_URL}${entry.path}`)}</loc>`,
+            entry.lastmod ? `    <lastmod>${entry.lastmod}</lastmod>` : null,
+            `    <changefreq>${entry.changefreq}</changefreq>`,
+            `    <priority>${entry.priority}</priority>`,
+            "  </url>",
           ]
             .filter(Boolean)
             .join("\n"),
         );
-
         const xml = [
-          `<?xml version="1.0" encoding="UTF-8"?>`,
-          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
           ...urls,
-          `</urlset>`,
+          "</urlset>",
         ].join("\n");
-
         return new Response(xml, {
           headers: {
-            "Content-Type": "application/xml",
-            "Cache-Control": "public, max-age=3600",
+            "Content-Type": "application/xml; charset=utf-8",
+            "Cache-Control": "public, max-age=3600, s-maxage=3600",
           },
         });
       },

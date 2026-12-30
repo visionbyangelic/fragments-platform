@@ -195,7 +195,7 @@ export function ProfileGridHeader({
             {avatarUrl ? (
               <img
                 src={avatarUrl}
-                alt=""
+                alt={`${name} profile picture`}
                 className="h-[86px] w-[86px] rounded-full object-cover"
               />
             ) : (

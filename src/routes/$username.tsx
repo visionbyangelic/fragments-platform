@@ -40,6 +40,7 @@ import { buildCustomThemeVars, parseCustomTheme } from "@/lib/custom-theme";
 import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
 import { carriedTheme } from "@/lib/pending-wall";
+import { profileJsonLd, seoHead } from "@/lib/seo";
 import { applyWallpaperForTheme, clearWallpaperImage, isWallpaperUrl } from "@/lib/wallpaper";
 import type { Decoration } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,9 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/$username")({
+  validateSearch: (search: Record<string, unknown>): { preview?: number } => ({
+    preview: search.preview === undefined ? undefined : 1,
+  }),
   // The loader exists for the share preview: a shared wall link
   // should say whose wall it is. It reads only the public profile
   // fields (name, handle, bio), never anything private, and any
@@ -112,16 +116,23 @@ export const Route = createFileRoute("/$username")({
     ]);
   },
   staleTime: 60_000,
-  head: ({ params, loaderData }) => {
+  head: ({ params, loaderData, match }) => {
     const handle = loaderData?.username ?? params.username;
     const name = loaderData?.displayName ?? `@${params.username}`;
     const title = loaderData
       ? `${name} (@${handle}) · Fragments`
       : `@${params.username} · Fragments`;
+    const rawDescription =
+      loaderData?.bio ||
+      loaderData?.profile.tagline?.trim() ||
+      `Leave a message for ${name} on Fragments. Send a fragment, memory or question, signed or anonymous. No account needed.`;
     const description =
-      loaderData?.bio?.slice(0, 160) ||
-      `Leave a little something for ${name} on Fragments. A fragment, a memory, a question. Signed or anonymous.`;
-    const url = `https://myfragment.link/${handle}`;
+      rawDescription.length > 155
+        ? `${rawDescription.slice(0, 152).replace(/\s+\S*$/, "")}…`
+        : rawDescription;
+    const preview = Boolean(
+      (match.search as { preview?: number } | undefined)?.preview,
+    );
     // Paint this wall's exact theme from the first frame.
     // The root boot script can only guess from what this
     // browser remembers, and a wrong guess painted the
@@ -154,30 +165,39 @@ export const Route = createFileRoute("/$username")({
     const paintScript = paintTheme
       ? `try{var r=document.documentElement;r.setAttribute('data-theme',${JSON.stringify(paintTheme)});r.setAttribute('data-card-style',${JSON.stringify(paintOverrides?.cardStyle ?? themeDef(paintTheme)?.cardStyle ?? "rounded")});${paintOverrides?.font ? `r.setAttribute('data-override-font',${JSON.stringify(paintOverrides.font)});` : "r.removeAttribute('data-override-font');"}${paintOverrides?.cardStyle ? `r.setAttribute('data-override-card-style',${JSON.stringify(paintOverrides.cardStyle)});` : "r.removeAttribute('data-override-card-style');"}${paintOverrides?.decorations ? `r.setAttribute('data-override-decorations',${JSON.stringify(paintOverrides.decorations.join(" "))});` : "r.removeAttribute('data-override-decorations');"}${paintOverrides?.colors && Object.keys(paintOverrides.colors).length ? `r.setAttribute('data-override-colors',${JSON.stringify(Object.keys(paintOverrides.colors).join(" "))});` : "r.removeAttribute('data-override-colors');"}var v=${JSON.stringify(paintVars)};for(var k in v)r.style.setProperty(k,v[k]);${paintScheme ? `r.style.colorScheme=${JSON.stringify(paintScheme)};` : ""}}catch(e){}`
       : null;
+    const avatar = loaderData?.profile.timeline_avatar_url;
+    const seo = seoHead({
+      title,
+      ogTitle: `Leave a message for ${name}`,
+      description,
+      path: `/${handle.toLowerCase()}`,
+      type: "profile",
+      image: `https://www.myfragment.link/api/og/${handle.toLowerCase()}`,
+      imageAlt: `Leave a message for ${name} on Fragments`,
+      keywords: `${name}, @${handle}, anonymous messages, ask me anything, Fragments wall`,
+      noindex: preview,
+      jsonLd: loaderData
+        ? profileJsonLd({
+            name,
+            username: handle,
+            description,
+            image:
+              avatar && avatar.startsWith("https://") ? avatar : null,
+            sameAs: parseSocialLinks(loaderData.profile.social_links).map(
+              (link) => link.url,
+            ),
+          })
+        : undefined,
+    });
     return {
-      ...(paintScript ? { scripts: [{ children: paintScript }] } : {}),
       meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: `Leave a message for ${name}` },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
-        { property: "og:site_name", content: "Fragments" },
-        { property: "og:url", content: url },
-        {
-          property: "og:image",
-          content: "https://myfragment.link/og-image.png",
-        },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
-        { property: "og:image:alt", content: "Leave a message on Fragments" },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: `Leave a message for ${name}` },
-        { name: "twitter:description", content: description },
-        {
-          name: "twitter:image",
-          content: "https://myfragment.link/og-image.png",
-        },
+        ...seo.meta,
+        { property: "profile:username", content: handle },
+      ],
+      links: seo.links,
+      scripts: [
+        ...seo.scripts,
+        ...(paintScript ? [{ children: paintScript }] : []),
       ],
     };
   },

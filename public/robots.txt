@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /gate
+Disallow: /login
+Disallow: /signup
+Disallow: /reset-password
+Allow: /api/og
+Allow: /api/og/
+Disallow: /api/
+Disallow: /*?preview=
 
-Sitemap: https://myfragment.link/sitemap.xml
+Sitemap: https://www.myfragment.link/sitemap.xml

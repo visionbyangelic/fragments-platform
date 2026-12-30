@@ -1,17 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, LegalSection } from "@/components/LegalPage";
+import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms · Fragments" },
-      {
-        name: "description",
-        content:
-          "The simple rules of Fragments: your wall, your words, and what is not welcome here.",
-      },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Terms · Fragments",
+      description:
+        "The simple rules of Fragments: your wall, your words, and what is not welcome here.",
+      path: "/terms",
+      type: "article",
+    }),
   component: TermsPage,
 });
 

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { seoHead } from "@/lib/seo";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/hooks/use-session";
@@ -99,12 +100,13 @@ const notify = {
 };
 
 export const Route = createFileRoute("/gate")({
-  head: () => ({
-    meta: [
-      { title: "Your gate · Fragments" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Your gate · Fragments",
+      description: "Manage your Fragments wall.",
+      path: "/gate",
+      noindex: true,
+    }),
   component: GatePage,
 });
 

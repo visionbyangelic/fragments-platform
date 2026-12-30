@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { seoHead } from "@/lib/seo";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -31,9 +32,13 @@ export const Route = createFileRoute("/signup")({
   validateSearch: (search: Record<string, unknown>): { theme?: string } => ({
     theme: typeof search.theme === "string" ? search.theme : undefined,
   }),
-  head: () => ({
-    meta: [{ title: "Claim your link · Fragments" }, { name: "robots", content: "noindex" }],
-  }),
+  head: () =>
+    seoHead({
+      title: "Create your wall · Fragments",
+      description: "Create your Fragments wall with a username and password, or continue with Google.",
+      path: "/signup",
+      noindex: true,
+    }),
   component: SignupPage,
 });
 

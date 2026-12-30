@@ -128,35 +128,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Fragments — your corner of the internet" },
+      { title: "Fragments: one link for everything people want to tell you" },
       {
         name: "description",
         content:
-          "Your own wall on the internet. Friends leave fragments, kind words and questions; you read, answer and keep the ones you love.",
+          "Create your own wall with one link. Friends leave messages signed or anonymous, ask questions, vote in polls, take quizzes and seal notes for later.",
       },
       { name: "author", content: "Fragments" },
-      { property: "og:title", content: "Fragments — your corner of the internet" },
-      {
-        property: "og:description",
-        content:
-          "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "Fragments" },
-      { property: "og:url", content: "https://myfragment.link" },
-      { property: "og:image", content: "https://myfragment.link/og-image.png" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Leave a message on Fragments" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Fragments — your corner of the internet" },
-      {
-        name: "twitter:description",
-        content:
-          "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
-      },
-      { name: "twitter:image", content: "https://myfragment.link/og-image.png" },
-      { name: "theme-color", content: "#e75480" },
+      { name: "application-name", content: "Fragments" },
+      { name: "theme-color", content: "#a91458" },
+      { name: "color-scheme", content: "light dark" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Fragments" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
     ],
     scripts: [
       {
@@ -176,6 +161,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { rel: "icon", href: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { rel: "icon", href: "/icon-512.png", type: "image/png", sizes: "512x512" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       {

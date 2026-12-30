@@ -180,10 +180,10 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
               )}
             </div>
           ) : timelineBannerUrl.startsWith("preset:") ? null : (
-            <img src={timelineBannerUrl} alt="" className="timeline-cover" />
+            <img src={timelineBannerUrl} alt={`${name} wall cover`} className="timeline-cover" />
           ))}
         {timelineAvatarUrl && (
-          <img src={timelineAvatarUrl} alt="" className="timeline-avatar" />
+          <img src={timelineAvatarUrl} alt={`${name} profile picture`} className="timeline-avatar" />
         )}
         {isTimeline && (
           <div className="timeline-profile-actions">
@@ -238,9 +238,9 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
           >
             {about?.trim() && (
               <section className="frag-card glass rounded-[var(--card-radius)] p-4">
-                <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
                   About
-                </h3>
+                </h2>
                 <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">
                   {about.trim()}
                 </p>
@@ -248,9 +248,9 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
             )}
             {rules?.trim() && (
               <section className="frag-card glass rounded-[var(--card-radius)] p-4">
-                <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
                   Rules of this wall
-                </h3>
+                </h2>
                 <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">
                   {rules.trim()}
                 </p>
