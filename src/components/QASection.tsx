@@ -17,11 +17,8 @@ import {
 } from "@/lib/questions";
 import { CircleCheck as CheckCircle2, MessageCircleQuestionMark as MessageCircleQuestion, Send, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  renderAnswerCardPreview,
-  shareAnswerCard,
-} from "@/lib/share-card";
-import { CUSTOM_THEME_NAME, THEMES, themeLabel } from "@/lib/themes";
+import { renderAnswerCardPreview, shareAnswerCard, shareCardThemes } from "@/lib/share-card";
+import { CUSTOM_THEME_NAME, themeDef, themeLabel } from "@/lib/themes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SenderMark } from "@/components/SenderMark";
 import { undoableDelete } from "@/lib/undoable-delete";
@@ -36,6 +33,9 @@ interface Props {
   wallTheme: string;
   /** The wall's own colours when its theme is Custom. */
   customTheme?: CustomTheme | null;
+  /** Previewing the wall: sending is off, so the ask-a-question
+      invitation is hidden with the send box. */
+  previewMode?: boolean;
 }
 
 function ShareCardButton({
@@ -176,7 +176,7 @@ function ShareCardButton({
                   }}
                 />
               )}
-              {THEMES.map((t) => (
+              {shareCardThemes(wallTheme).map((t) => (
                 <button
                   key={t.name}
                   type="button"
@@ -200,7 +200,7 @@ function ShareCardButton({
               {themeLabel(theme)} ·{" "}
               {theme === CUSTOM_THEME_NAME
                 ? "Your colours, your wall"
-                : (THEMES.find((t) => t.name === theme)?.blurb ?? "")}
+                : (themeDef(theme)?.blurb ?? "")}
             </p>
           </div>
 
@@ -364,7 +364,7 @@ function QuestionAdminControls({
   );
 }
 
-export function QASection({ questions, isOwner, ownerName, editMode, wallUsername, wallTheme, customTheme }: Props) {
+export function QASection({ questions, isOwner, ownerName, editMode, wallUsername, wallTheme, customTheme, previewMode = false }: Props) {
   // Cards being deleted, hidden from the screen while their undo
   // toast runs. The row itself is only unpublished until then.
   const [goneIds, setGoneIds] = useState<ReadonlySet<string>>(new Set());
@@ -384,7 +384,7 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-foreground/75">
           Questions people have left on this wall, with {ownerName}&rsquo;s answers.
-          Want to ask one? Leave a fragment and flip on “ask a question”.
+          {!previewMode && <> Want to ask one? Leave a fragment and flip on “ask a question”.</>}
         </p>
         {isOwner && (
           <p className="mt-4 text-sm font-medium text-primary">

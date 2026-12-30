@@ -3180,3 +3180,18 @@ html[data-theme] .wall-page .wall-tabs .wall-tab:focus-visible {
   overflow-wrap: anywhere;
   line-height: 1.25;
 }
+
+/* First-paint holds (30 Dec 2026). The server cannot know
+   who is signed in, so a wall paints as a visitor sees it.
+   When the boot script in __root recognises this browser's
+   remembered own wall it sets data-owner-pending, and the
+   visitor-only controls hold invisible, keeping their
+   space, until the session check settles and the wall
+   clears the attribute. data-preview does the same for
+   the send entries on a ?preview=1 wall. Visibility, not
+   display, so nothing shifts when the hold lifts. */
+html[data-owner-pending="1"] .visitor-only,
+html[data-preview="1"] .preview-hide {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

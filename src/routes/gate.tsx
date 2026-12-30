@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/hooks/use-session";
 import {
@@ -45,7 +45,6 @@ import {
   createCollection,
   deleteCollection,
   fetchAllCollectionItems,
-  fetchCollectionEntryIds,
   fetchCollections,
   removeFromCollection,
   type Collection,
@@ -88,6 +87,16 @@ import {
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { toast } from "sonner";
 import { Copy, Lock, Share2, ShieldCheck, Home, Inbox, Palette, User, Plus, Hourglass, Mail, BarChart3, Gamepad2, Trophy } from "lucide-react";
+
+// Toasts dedupe by kind and message: tapping Share, Keep or a
+// switch five times replaces the one toast instead of stacking
+// five copies of it. Different messages still stack normally.
+const notify = {
+  success: (message: string) =>
+    toast.success(message, { id: `gate-success:${message}` }),
+  error: (message: string) =>
+    toast.error(message, { id: `gate-error:${message}` }),
+};
 
 export const Route = createFileRoute("/gate")({
   head: () => ({
@@ -196,11 +205,11 @@ function ClaimWallForm({
     e.preventDefault();
     const name = normalizeUsername(username);
     if (!USERNAME_RE.test(name)) {
-      toast.error("Pick a username with 3 to 20 letters, numbers or underscores");
+      notify.error("Pick a username with 3 to 20 letters, numbers or underscores");
       return;
     }
     if (isReservedUsername(name)) {
-      toast.error("That name belongs to Fragments — pick another one");
+      notify.error("That name belongs to Fragments — pick another one");
       return;
     }
     setBusy(true);
@@ -220,18 +229,18 @@ function ClaimWallForm({
             newsletter_opt_in_at: new Date().toISOString(),
           });
         } catch {
-          toast.error(
+          notify.error(
             "Your wall is claimed, but the newsletter signup could not save yet. You can turn it on in your gate.",
           );
         }
       }
       if (isThemeName(created.theme)) setTheme(created.theme);
       clearPendingProfile();
-      toast.success("Your wall is live");
+      notify.success("Your wall is live");
       onClaimed();
       navigate({ to: "/$username", params: { username: name } });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not claim that name");
+      notify.error(err instanceof Error ? err.message : "Could not claim that name");
     } finally {
       setBusy(false);
     }
@@ -385,6 +394,9 @@ function SealedRow({
     <div className="glass flex items-center gap-4 rounded-3xl p-5">
       <Lock className="h-5 w-5 shrink-0 text-primary" aria-hidden />
       <div className="min-w-0 flex-1">
+        <p className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
+          <Lock className="h-3 w-3" aria-hidden /> Sealed · private until it opens
+        </p>
         <p className="font-medium">Sealed until {opens}</p>
         <p className="text-sm text-muted-foreground">
           from {entry.name?.trim() ? entry.name : "Anonymous"}. Even you cannot
@@ -464,10 +476,10 @@ function PlatformSection() {
   async function toggleSuspend(p: Profile) {
     try {
       await updateProfile(p.id, { suspended: !p.suspended });
-      toast.success(p.suspended ? `@${p.username} restored` : `@${p.username} suspended`);
+      notify.success(p.suspended ? `@${p.username} restored` : `@${p.username} suspended`);
       queryClient.invalidateQueries({ queryKey: ["all-profiles"] });
     } catch {
-      toast.error("Could not update that wall");
+      notify.error("Could not update that wall");
     }
   }
 
@@ -537,6 +549,44 @@ function PlatformSection() {
   );
 }
 
+// Where the owner left the gate: tab, inbox tab and each
+// tab's scroll place, kept for this browsing session so a
+// reload (or a trip to the wall and back) returns them to
+// where they were instead of dumping them on Home at the
+// top. Session storage, not local: a fresh visit tomorrow
+// still starts on Home.
+type GateTab = "home" | "inbox" | "themes" | "profile" | "platform";
+type InboxTab = "fragments" | "questions" | "memory";
+const GATE_PLACE_KEY = "fragments-gate-place";
+
+interface GatePlace {
+  tab: GateTab;
+  inboxTab: InboxTab;
+  scroll: Partial<Record<GateTab, number>>;
+}
+
+function readGatePlace(): GatePlace {
+  const fallback: GatePlace = { tab: "home", inboxTab: "fragments", scroll: {} };
+  try {
+    const raw = JSON.parse(
+      sessionStorage.getItem(GATE_PLACE_KEY) ?? "null",
+    ) as Partial<GatePlace> | null;
+    if (!raw || typeof raw !== "object") return fallback;
+    const tabs: GateTab[] = ["home", "inbox", "themes", "profile", "platform"];
+    const inboxTabs: InboxTab[] = ["fragments", "questions", "memory"];
+    return {
+      tab: tabs.includes(raw.tab as GateTab) ? (raw.tab as GateTab) : "home",
+      inboxTab: inboxTabs.includes(raw.inboxTab as InboxTab)
+        ? (raw.inboxTab as InboxTab)
+        : "fragments",
+      scroll:
+        raw.scroll && typeof raw.scroll === "object" ? raw.scroll : {},
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 function GatePage() {
   const navigate = useNavigate();
   const {
@@ -553,8 +603,24 @@ function GatePage() {
     signOut,
   } = useSession();
   const { setTheme } = useTheme();
-  const [tab, setTab] = useState<"home" | "inbox" | "themes" | "profile" | "platform">("home");
-  const [inboxTab, setInboxTab] = useState<"fragments" | "questions" | "memory">("fragments");
+  // Restored place. The server paint is the loading screen
+  // either way, so reading session storage here cannot
+  // mismatch it; the tab only renders once the profile
+  // lands, by which time this is simply where they were.
+  const [place] = useState<GatePlace>(() =>
+    typeof window === "undefined"
+      ? { tab: "home", inboxTab: "fragments", scroll: {} }
+      : readGatePlace(),
+  );
+  const [tab, setTab] = useState<GateTab>(place.tab);
+  const [inboxTab, setInboxTab] = useState<InboxTab>(place.inboxTab);
+  const mainRef = useRef<HTMLElement>(null);
+  const gateScrollRef = useRef<Partial<Record<GateTab, number>>>({
+    ...place.scroll,
+  });
+  const scrollSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restoringScrollRef = useRef(false);
+  const userScrolledForRef = useRef<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
@@ -581,7 +647,7 @@ function GatePage() {
   const [savingExtras, setSavingExtras] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
-  const [memoryFilter, setMemoryFilter] = useState<"all" | "favourites" | string>("all");
+  const [memoryFilter, setMemoryFilter] = useState<string>("kept");
   const [newCollectionName, setNewCollectionName] = useState("");
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   // When this owner last looked at their inbox, for the unread
@@ -747,14 +813,6 @@ function GatePage() {
     queryFn: () => fetchReplies(entryIds).catch(() => new Map()),
     enabled: !!profileId && entryIds.length > 0,
   });
-  const { data: memoryEntryIds = [] } = useQuery({
-    queryKey: ["collection-items", memoryFilter],
-    queryFn: () =>
-      memoryFilter !== "all" && memoryFilter !== "favourites"
-        ? fetchCollectionEntryIds(memoryFilter).catch(() => [] as string[])
-        : Promise.resolve([] as string[]),
-    enabled: memoryFilter !== "all" && memoryFilter !== "favourites",
-  });
   const { data: allCollectionItems = new Map<string, string[]>(), refetch: refetchAllCollectionItems } = useQuery({
     queryKey: ["all-collection-items", profileId],
     queryFn: () => fetchAllCollectionItems(profileId!).catch(() => new Map()),
@@ -851,7 +909,85 @@ function GatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, profileId, entries, sealed, questions]);
 
-  if (loading || !initialised) {
+  // Keep the place current, and put the scroll back where
+  // it was. Saving is debounced; restoring retries as the
+  // lists load and the page grows tall enough to hold the
+  // saved place, but never once the owner has scrolled
+  // themselves on this tab.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        GATE_PLACE_KEY,
+        JSON.stringify({ tab, inboxTab, scroll: gateScrollRef.current }),
+      );
+    } catch {
+      /* storage is a convenience, never a blocker */
+    }
+  }, [tab, inboxTab]);
+
+  useEffect(() => {
+    if (tab === "platform" && profile && !profile.is_platform_admin) {
+      setTab("home");
+    }
+  }, [tab, profile]);
+
+  const placeKey = `${tab}:${inboxTab}`;
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main || !profile) return;
+    const saved = gateScrollRef.current[tab] ?? 0;
+    if (saved <= 0) {
+      if (main.scrollTop !== 0 && userScrolledForRef.current !== placeKey) {
+        restoringScrollRef.current = true;
+        main.scrollTop = 0;
+        requestAnimationFrame(() => {
+          restoringScrollRef.current = false;
+        });
+      }
+      return;
+    }
+    if (userScrolledForRef.current === placeKey) return;
+    if (Math.abs(main.scrollTop - saved) > 4) {
+      restoringScrollRef.current = true;
+      main.scrollTop = saved;
+      requestAnimationFrame(() => {
+        restoringScrollRef.current = false;
+      });
+    }
+  }, [
+    placeKey,
+    tab,
+    profile,
+    entries.length,
+    sealed.length,
+    questions.length,
+    collections.length,
+  ]);
+
+  function rememberGateScroll() {
+    const main = mainRef.current;
+    if (!main) return;
+    gateScrollRef.current[tab] = main.scrollTop;
+    if (!restoringScrollRef.current) {
+      userScrolledForRef.current = placeKey;
+    }
+    if (scrollSaveTimer.current) clearTimeout(scrollSaveTimer.current);
+    scrollSaveTimer.current = setTimeout(() => {
+      try {
+        sessionStorage.setItem(
+          GATE_PLACE_KEY,
+          JSON.stringify({ tab, inboxTab, scroll: gateScrollRef.current }),
+        );
+      } catch {
+        /* storage is a convenience, never a blocker */
+      }
+    }, 150);
+  }
+
+  // A wall already on screen stays on screen through any
+  // re-check; the loading and error screens are only for a
+  // gate that has not opened yet.
+  if ((loading || !initialised) && !profile) {
     return (
       <div
         role="status"
@@ -865,7 +1001,7 @@ function GatePage() {
       </div>
     );
   }
-  if (loadError && profileStatus !== "found") {
+  if (loadError && profileStatus !== "found" && !profile) {
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] touch-pan-y items-center justify-center overflow-y-auto overscroll-contain bg-background px-6 py-6 text-foreground">
         <div className="max-w-sm text-center">
@@ -929,6 +1065,40 @@ function GatePage() {
 
   const wallUrl = `${window.location.origin}/${profile.username}`;
   const ownerName = profile.display_name.trim() || profile.username;
+  // Username-only accounts have a hidden internal address that
+  // receives no mail, so anything emailed is off for them until
+  // they add a real address in the Account section below.
+  const hasRealEmail = Boolean(visibleEmail(user?.email));
+  // One share button everywhere: the phone's share sheet when
+  // there is one, a copy when there is not. The label and icon
+  // say which of the two the tap will do.
+  const ShareIcon = canNativeShare() ? Share2 : Copy;
+  const shareButtonLabel = canNativeShare() ? "Share my link" : "Copy link";
+  const socialSaved: Record<string, string> = {};
+  for (const l of parseSocialLinks(profile.social_links)) socialSaved[l.platform] = l.url;
+  const draftEntries = (draft: Record<string, string>) =>
+    JSON.stringify(
+      Object.entries(draft)
+        .filter(([, v]) => v.trim())
+        .sort(([a], [b]) => a.localeCompare(b)),
+    );
+  const settingsDirty =
+    displayName !== profile.display_name ||
+    bio !== (profile.bio ?? "") ||
+    draftEntries(socialDraft) !== draftEntries(socialSaved) ||
+    (["poll", "quiz", "guestbook", "qa", "social", "sealed"] as const).some(
+      (key) => showSection(sections, key) !== showSection(profile.sections ?? {}, key),
+    ) ||
+    qotd !== (profile.qotd ?? "") ||
+    customPrompt !== (profile.custom_prompt ?? "") ||
+    wallOpen !== profile.wall_open ||
+    (hasRealEmail && emailNotifications !== (profile.email_notifications ?? true));
+  const extrasDirty =
+    tagline !== (profile.tagline ?? "") ||
+    about !== (profile.about ?? "") ||
+    rules !== (profile.rules ?? "") ||
+    currentlyLabel !== (profile.currently_label ?? "") ||
+    currentlyText !== (profile.currently_text ?? "");
   const unanswered = questions.filter((q) => !q.answer).length;
   const activePoll = polls.find((p) => !p.closed && (!p.expires_at || new Date(p.expires_at) > new Date())) ?? null;
 
@@ -938,7 +1108,7 @@ function GatePage() {
       if (!url.trim()) continue;
       const clean = validateSocialUrl(platform as SocialLink["platform"], url);
       if (!clean) {
-        toast.error(`That ${platform} entry does not look right — type just your username, or a full link to ${platform}`);
+        notify.error(`That ${platform} entry does not look right — type just your username, or a full link to ${platform}`);
         return;
       }
       links.push({ platform: platform as SocialLink["platform"], url: clean });
@@ -952,33 +1122,26 @@ function GatePage() {
         sections,
         qotd: qotd.trim() || null,
         wall_open: wallOpen,
-        email_notifications: emailNotifications,
+        // No real address, no emailed notifications, whatever
+        // an older saved value says.
+        email_notifications: hasRealEmail ? emailNotifications : false,
         custom_prompt: customPrompt.trim() || null,
       });
-      toast.success("Settings saved");
+      notify.success("Settings saved");
       refreshProfile(session);
     } catch {
-      toast.error("Could not save settings");
+      notify.error("Could not save settings");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(wallUrl);
-      toast.success("Your link is copied");
-    } catch {
-      toast.error("Copy failed, long-press the link instead");
     }
   }
 
   async function shareLink() {
     try {
       const done = await shareOrCopyLink(wallUrl, `${ownerName} on Fragments`);
-      if (done === "copied") toast.success("Your link is copied");
+      if (done === "copied") notify.success("Your link is copied");
     } catch {
-      toast.error("Copy failed, long-press the link instead");
+      notify.error("Copy failed, long-press the link instead");
     }
   }
 
@@ -992,10 +1155,10 @@ function GatePage() {
         currently_label: currentlyLabel.trim() || null,
         currently_text: currentlyText.trim() || null,
       });
-      toast.success("Profile extras saved");
+      notify.success("Profile extras saved");
       refreshProfile(session);
     } catch {
-      toast.error("Those extras need the database update first. Nothing changed");
+      notify.error("Those extras need the database update first. Nothing changed");
     } finally {
       setSavingExtras(false);
     }
@@ -1004,9 +1167,9 @@ function GatePage() {
   async function copyQuizLink() {
     try {
       await navigator.clipboard.writeText(`${wallUrl}#quiz`);
-      toast.success("Quiz link copied");
+      notify.success("Quiz link copied");
     } catch {
-      toast.error("Copy failed, long-press the link instead");
+      notify.error("Copy failed, long-press the link instead");
     }
   }
 
@@ -1015,10 +1178,10 @@ function GatePage() {
       await updateProfile(profile!.id, {
         featured_entry_id: profile!.featured_entry_id === entryId ? null : entryId,
       });
-      toast.success(profile!.featured_entry_id === entryId ? "Featured fragment removed" : "Fragment featured on your wall");
+      notify.success(profile!.featured_entry_id === entryId ? "Featured fragment removed" : "Fragment featured on your wall");
       refreshProfile(session);
     } catch {
-      toast.error("Could not change the featured fragment");
+      notify.error("Could not change the featured fragment");
     }
   }
 
@@ -1029,7 +1192,7 @@ function GatePage() {
     setApproveMode(value);
     try {
       await updateProfile(profile!.id, { approve_mode: value });
-      toast.success(
+      notify.success(
         value
           ? "Approve-first is on. New fragments wait here for your okay"
           : "Approve-first is off. New fragments go straight onto your wall",
@@ -1037,7 +1200,7 @@ function GatePage() {
       refreshProfile(session);
     } catch {
       setApproveMode(!value);
-      toast.error("That switch needs the database update first. Nothing changed");
+      notify.error("That switch needs the database update first. Nothing changed");
     }
   }
 
@@ -1051,7 +1214,7 @@ function GatePage() {
         newsletter_opt_in: value,
         newsletter_opt_in_at: value ? new Date().toISOString() : null,
       });
-      toast.success(
+      notify.success(
         value
           ? "You are on the list for Fragments updates"
           : "Newsletter emails are off",
@@ -1059,7 +1222,7 @@ function GatePage() {
       refreshProfile(session);
     } catch {
       setNewsletterOptIn(!value);
-      toast.error("That switch needs the database update first. Nothing changed");
+      notify.error("That switch needs the database update first. Nothing changed");
     }
   }
 
@@ -1069,7 +1232,7 @@ function GatePage() {
   async function addRecoveryEmail() {
     const email = recoveryEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error("That email does not look right");
+      notify.error("That email does not look right");
       return;
     }
     setSavingEmail(true);
@@ -1079,10 +1242,10 @@ function GatePage() {
         { emailRedirectTo: `${window.location.origin}/gate` },
       );
       if (error) throw error;
-      toast.success("Confirmation link sent. Tap it and this email is yours");
+      notify.success("Confirmation link sent. Tap it and this email is yours");
       setRecoveryEmail("");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not add that email");
+      notify.error(err instanceof Error ? err.message : "Could not add that email");
     } finally {
       setSavingEmail(false);
     }
@@ -1096,7 +1259,7 @@ function GatePage() {
     setReactionsEnabled(value);
     try {
       await updateProfile(profile!.id, { reactions_enabled: value });
-      toast.success(
+      notify.success(
         value
           ? "Reactions are on. Visitors can react to your fragments"
           : "Reactions are off. Buttons and counts are hidden, nothing is deleted",
@@ -1104,29 +1267,29 @@ function GatePage() {
       refreshProfile(session);
     } catch {
       setReactionsEnabled(!value);
-      toast.error("That switch needs the database update first. Nothing changed");
+      notify.error("That switch needs the database update first. Nothing changed");
     }
   }
 
   async function approvePending(entryId: string) {
     try {
       await setEntryVisibility(entryId, true);
-      toast.success("Approved. It is on your wall now");
+      notify.success("Approved. It is on your wall now");
       refetch();
       refetchSealed();
     } catch {
-      toast.error("Could not approve that fragment");
+      notify.error("Could not approve that fragment");
     }
   }
 
   async function keepPendingHidden(entryId: string) {
     try {
       await dismissPendingEntry(entryId);
-      toast.success("Kept hidden. It stays in your inbox, off your wall");
+      notify.success("Kept hidden. It stays in your inbox, off your wall");
       refetch();
       refetchSealed();
     } catch {
-      toast.error("Could not update that fragment");
+      notify.error("Could not update that fragment");
     }
   }
 
@@ -1134,10 +1297,10 @@ function GatePage() {
     if (!activePoll) return;
     try {
       await closePoll(activePoll.id);
-      toast.success("Poll closed — the results stay on your wall");
+      notify.success("Poll closed — the results stay on your wall");
       refetchPolls();
     } catch {
-      toast.error("Could not close the poll");
+      notify.error("Could not close the poll");
     }
   }
 
@@ -1145,10 +1308,10 @@ function GatePage() {
     if (!activeQuiz) return;
     try {
       await closeQuiz(activeQuiz.id);
-      toast.success("Quiz closed — the scores stay in your dashboard");
+      notify.success("Quiz closed — the scores stay in your dashboard");
       refetchQuizzes();
     } catch {
-      toast.error("Could not close the quiz");
+      notify.error("Could not close the quiz");
     }
   }
 
@@ -1156,14 +1319,14 @@ function GatePage() {
     if (!activeQuiz) return;
     try {
       await setLeaderboardPublic(activeQuiz.id, value);
-      toast.success(
+      notify.success(
         value
           ? "Leaderboard is public — everyone can see who knows you best"
           : "Leaderboard is private — only you see the scores",
       );
       refetchQuizzes();
     } catch {
-      toast.error("Could not change that");
+      notify.error("Could not change that");
     }
   }
 
@@ -1173,25 +1336,25 @@ function GatePage() {
     if (!activeQuiz) return;
     try {
       await setKillerQuestion(activeQuiz.id, questionId);
-      toast.success(
+      notify.success(
         questionId
           ? "Killer question set — it breaks ties on the board"
           : "Killer question cleared",
       );
       refetchQuizzes();
     } catch {
-      toast.error("Could not change that");
+      notify.error("Could not change that");
     }
   }
 
   async function createCollectionSubmit() {
     try {
       await createCollection(profile!.id, newCollectionName);
-      toast.success("Collection created");
+      notify.success("Collection created");
       setNewCollectionName("");
       refetchCollections();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not create the collection");
+      notify.error(err instanceof Error ? err.message : "Could not create the collection");
     }
   }
 
@@ -1199,10 +1362,10 @@ function GatePage() {
     try {
       if (inIt) await removeFromCollection(collectionId, entryId);
       else await addToCollection(collectionId, entryId);
-      toast.success(inIt ? "Removed from the collection" : "Filed into the collection");
+      notify.success(inIt ? "Removed from the collection" : "Filed into the collection");
       refetchAllCollectionItems();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not change that");
+      notify.error(err instanceof Error ? err.message : "Could not change that");
     }
   }
 
@@ -1244,12 +1407,34 @@ function GatePage() {
   const pendingSealed = sealed.filter((e) => e.pending_approval && e.is_visible === false);
   const waitingCount = pendingEntries.length + pendingSealed.length;
 
+  // The Memory Box holds kept pieces only: starred, or filed
+  // into a collection. It is not a second copy of the inbox.
+  // Private and sealed pieces get their own filters, labelled,
+  // so only-for-you things are findable without mixing into
+  // the kept list unnoticed. Pieces still waiting for approval
+  // stay in their queue, not here.
+  const isCollectionFilter = !["kept", "favourites", "private", "sealed"].includes(memoryFilter);
+  const keptEntries = entries.filter(
+    (e) =>
+      !(e.pending_approval && !e.is_visible) &&
+      (e.is_favorite || collectionsContaining(e.id).length > 0),
+  );
+  const privateEntries = entries.filter(
+    (e) => e.is_private && !(e.pending_approval && !e.is_visible),
+  );
   const memoryEntries = entries.filter((e) => {
+    if (e.pending_approval && !e.is_visible) return false;
     const q = search.trim().toLowerCase();
     if (q && !e.message.toLowerCase().includes(q) && !(e.name ?? "").toLowerCase().includes(q)) return false;
-    if (memoryFilter === "favourites" && !e.is_favorite) return false;
-    if (memoryFilter !== "all" && memoryFilter !== "favourites" && !memoryEntryIds.includes(e.id)) return false;
-    return true;
+    if (memoryFilter === "kept") return e.is_favorite || collectionsContaining(e.id).length > 0;
+    if (memoryFilter === "favourites") return e.is_favorite;
+    if (memoryFilter === "private") return e.is_private;
+    if (memoryFilter === "sealed") return false;
+    return collectionsContaining(e.id).includes(memoryFilter);
+  });
+  const memorySealed = sealed.filter((e) => {
+    const q = search.trim().toLowerCase();
+    return !q || (e.name ?? "").toLowerCase().includes(q);
   });
 
   return (
@@ -1288,7 +1473,11 @@ function GatePage() {
         </div>
       </nav>
 
-      <main className="mx-auto min-h-0 w-full max-w-6xl flex-1 touch-pan-y overflow-y-auto px-5 pb-8 pt-2 [overscroll-behavior:contain] sm:px-6">
+      <main
+        ref={mainRef}
+        onScroll={rememberGateScroll}
+        className="mx-auto min-h-0 w-full max-w-6xl flex-1 touch-pan-y overflow-y-auto px-5 pb-8 pt-2 [overscroll-behavior:contain] sm:px-6"
+      >
         {tab === "home" && (
           <div className="space-y-8">
             <div>
@@ -1333,10 +1522,7 @@ function GatePage() {
                   <p className="mt-1 break-all text-sm text-muted-foreground">{wallUrl}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Button onClick={shareLink} className="min-h-11 rounded-full">
-                      <Share2 className="mr-2 h-4 w-4" /> Share wall
-                    </Button>
-                    <Button variant="secondary" onClick={copyLink} className="min-h-11 rounded-full">
-                      <Copy className="mr-2 h-4 w-4" /> Copy link
+                      <ShareIcon className="mr-2 h-4 w-4" /> {shareButtonLabel}
                     </Button>
                     <Link
                       to="/$username"
@@ -1613,10 +1799,7 @@ function GatePage() {
                     </p>
                     <div className="mt-5 flex flex-wrap justify-center gap-2">
                       <Button onClick={shareLink} className="min-h-11 rounded-full px-6">
-                        <Share2 className="mr-2 h-4 w-4" /> Share my link
-                      </Button>
-                      <Button variant="secondary" onClick={copyLink} className="min-h-11 rounded-full px-6">
-                        <Copy className="mr-2 h-4 w-4" /> Copy link
+                        <ShareIcon className="mr-2 h-4 w-4" /> {shareButtonLabel}
                       </Button>
                     </div>
                     <p className="mt-4 truncate text-xs text-muted-foreground">
@@ -1670,11 +1853,21 @@ function GatePage() {
 
             {inboxTab === "memory" && (
               <div className="space-y-6">
+                <div className="mx-auto max-w-2xl text-center">
+                  <h2 className="font-serif text-2xl">Memory Box</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Only kept pieces live here: fragments you starred
+                    or filed into a collection. Private pieces are
+                    only for you, and sealed pieces stay unreadable
+                    until their day; both sit under their own
+                    labelled filters.
+                  </p>
+                </div>
                 <div className="mx-auto flex max-w-2xl flex-col gap-3 sm:flex-row">
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search your fragments…"
+                    placeholder={memoryFilter === "sealed" ? "Search by sender…" : "Search your fragments…"}
                     className="bg-background/70"
                   />
                   <select
@@ -1683,8 +1876,10 @@ function GatePage() {
                     aria-label="Filter your fragments"
                     className="rounded-full border border-border bg-background/70 px-4 py-2.5 text-sm"
                   >
-                    <option value="all">All fragments</option>
+                    <option value="kept">Kept fragments ({keptEntries.length})</option>
                     <option value="favourites">Favourites</option>
+                    <option value="private">Only for you · private ({privateEntries.length})</option>
+                    <option value="sealed">Sealed ({sealed.length})</option>
                     {collections.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -1708,18 +1903,18 @@ function GatePage() {
                     Create
                   </Button>
                 </div>
-                {collections.length > 0 && memoryFilter !== "all" && memoryFilter !== "favourites" && (
+                {collections.length > 0 && isCollectionFilter && (
                   <div className="text-center">
                     <Button
                       variant="ghost"
                       onClick={async () => {
                         try {
                           await deleteCollection(memoryFilter);
-                          toast.success("Collection deleted");
-                          setMemoryFilter("all");
+                          notify.success("Collection deleted");
+                          setMemoryFilter("kept");
                           refetchCollections();
                         } catch {
-                          toast.error("Could not delete the collection");
+                          notify.error("Could not delete the collection");
                         }
                       }}
                       className="rounded-full text-destructive"
@@ -1728,10 +1923,32 @@ function GatePage() {
                     </Button>
                   </div>
                 )}
-                {memoryEntries.length === 0 ? (
+                {memoryFilter === "sealed" ? (
+                  memorySealed.length === 0 ? (
+                    <p className="text-center text-muted-foreground">
+                      {search.trim()
+                        ? "No sealed fragment from anyone matching that search."
+                        : "Nothing sealed right now. When someone seals a fragment for a future day, it waits here, unreadable until it opens."}
+                    </p>
+                  ) : (
+                    <div className="mx-auto max-w-3xl space-y-3">
+                      {memorySealed.map((entry) => (
+                        <SealedRow
+                          key={entry.id}
+                          entry={entry}
+                          onApprove={() => approvePending(entry.id)}
+                          onKeepHidden={() => keepPendingHidden(entry.id)}
+                        />
+                      ))}
+                    </div>
+                  )
+                ) : memoryEntries.length === 0 ? (
                   <p className="text-center text-muted-foreground">
-                    Nothing saved here yet. Keep a fragment with the star, or
-                    file one into a collection, and it will wait here.
+                    {search.trim()
+                      ? "Nothing here matches that search."
+                      : memoryFilter === "private"
+                        ? "Nothing private yet. Fragments marked only for you wait here, labelled, and never go on your public wall."
+                        : "Nothing kept here yet. Keep a fragment with the star, or file one into a collection, and it will wait here."}
                   </p>
                 ) : (
                   <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
@@ -1777,7 +1994,40 @@ function GatePage() {
         )}
 
         {tab === "profile" && (
-          <div className="glass mx-auto max-w-2xl space-y-6 rounded-4xl p-8">
+          <div className="mx-auto max-w-2xl space-y-6">
+            <nav
+              aria-label="Profile sections"
+              className="glass sticky top-2 z-20 flex gap-1 rounded-full p-1"
+            >
+              {(
+                [
+                  ["gate-profile", "Profile"],
+                  ["gate-wall-settings", "Wall settings"],
+                  ["gate-account", "Account"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById(id)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="flex min-h-11 flex-1 items-center justify-center rounded-full px-2 text-center text-sm font-medium text-foreground/80 transition hover:bg-background/60 hover:text-foreground"
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <section id="gate-profile" className="glass scroll-mt-20 space-y-6 rounded-4xl p-6 sm:p-8">
+              <div>
+                <h2 className="font-serif text-3xl">Profile</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  How your wall introduces you: your name, your words,
+                  and where else to find you.
+                </p>
+              </div>
             <div className="space-y-2">
               <Label htmlFor="settings-name">Display name</Label>
               <Input
@@ -1880,14 +2130,10 @@ function GatePage() {
                 />
                 <p className="text-xs text-muted-foreground">{rules.length}/500</p>
               </div>
-              <Button
-                onClick={saveProfileExtras}
-                disabled={savingExtras}
-                variant="secondary"
-                className="w-full rounded-full"
-              >
-                {savingExtras ? "Saving…" : "Save profile extras"}
-              </Button>
+              <p className="text-xs text-muted-foreground">
+                Profile extras save on their own button in the bar
+                below, separate from the rest of your settings.
+              </p>
             </div>
             <div className="space-y-3">
               <Label>Find me elsewhere</Label>
@@ -1913,6 +2159,15 @@ function GatePage() {
                 </div>
               ))}
             </div>
+            </section>
+            <section id="gate-wall-settings" className="glass scroll-mt-20 space-y-6 rounded-4xl p-6 sm:p-8">
+              <div>
+                <h2 className="font-serif text-3xl">Wall settings</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  What visitors see on your wall, and what they can do
+                  there.
+                </p>
+              </div>
             <div className="space-y-3">
               <Label>Wall sections</Label>
               <p className="text-xs text-muted-foreground">
@@ -2006,6 +2261,15 @@ function GatePage() {
                 onCheckedChange={toggleReactionsEnabled}
               />
             </div>
+            </section>
+            <section id="gate-account" className="glass scroll-mt-20 space-y-6 rounded-4xl p-6 sm:p-8">
+              <div>
+                <h2 className="font-serif text-3xl">Account</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Your sign-in email, and the emails Fragments sends
+                  you.
+                </p>
+              </div>
             <div>
               <Label htmlFor="recovery-email">Recovery email</Label>
               {visibleEmail(user?.email) ? (
@@ -2045,15 +2309,15 @@ function GatePage() {
               <div>
                 <Label htmlFor="email-notifications">Email notifications</Label>
                 <p className="text-xs text-muted-foreground">
-                  Get an email from hello@myfragment.link when someone
-                  leaves a fragment, asks a question, adds to a time
-                  capsule, votes in your poll or plays your quiz
-                  {visibleEmail(user?.email) ? ` — sent to ${visibleEmail(user?.email)}` : ""}.
+                  {hasRealEmail
+                    ? `Get an email from hello@myfragment.link when someone leaves a fragment, asks a question, adds to a time capsule, votes in your poll or plays your quiz — sent to ${visibleEmail(user?.email)}.`
+                    : "Off until you add a real email above. A username-only account has no address these could go to."}
                 </p>
               </div>
               <Switch
                 id="email-notifications"
-                checked={emailNotifications}
+                checked={hasRealEmail && emailNotifications}
+                disabled={!hasRealEmail}
                 onCheckedChange={setEmailNotifications}
               />
             </div>
@@ -2075,9 +2339,32 @@ function GatePage() {
                 onCheckedChange={toggleNewsletterOptIn}
               />
             </div>
-            <Button onClick={saveSettings} disabled={saving} className="w-full rounded-full">
-              {saving ? "Saving…" : "Save settings"}
-            </Button>
+            </section>
+            <div className="glass sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-4xl p-3 shadow-lg">
+              <p aria-live="polite" className="min-w-40 flex-1 px-2 text-xs text-muted-foreground">
+                {settingsDirty || extrasDirty
+                  ? "You have unsaved changes."
+                  : "Everything here is saved."}
+                <span className="block">
+                  Switches marked “saves right away” are already done.
+                </span>
+              </p>
+              <Button
+                onClick={saveProfileExtras}
+                disabled={savingExtras}
+                variant="secondary"
+                className="min-h-11 rounded-full"
+              >
+                {savingExtras ? "Saving…" : "Save profile extras"}
+              </Button>
+              <Button
+                onClick={saveSettings}
+                disabled={saving}
+                className="min-h-11 rounded-full"
+              >
+                {saving ? "Saving…" : "Save settings"}
+              </Button>
+            </div>
           </div>
         )}
 
@@ -2177,17 +2464,8 @@ function GatePage() {
               myfragment.link/{profile.username}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {canNativeShare() && (
-                <Button onClick={shareLink} className="min-h-11 rounded-full px-6">
-                  <Share2 className="mr-2 h-4 w-4" /> Share
-                </Button>
-              )}
-              <Button
-                variant={canNativeShare() ? "secondary" : "default"}
-                onClick={copyLink}
-                className="min-h-11 rounded-full px-6"
-              >
-                <Copy className="mr-2 h-4 w-4" /> Copy link
+              <Button onClick={shareLink} className="min-h-11 rounded-full px-6">
+                <ShareIcon className="mr-2 h-4 w-4" /> {shareButtonLabel}
               </Button>
             </div>
             <p className="mt-3 text-xs font-semibold text-[#8a7a72]">

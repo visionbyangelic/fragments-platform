@@ -23,12 +23,9 @@ import {
 } from "@/lib/quizzes";
 import { fetchProfileByAuthUserId } from "@/lib/platform";
 import { supabase } from "@/integrations/supabase/client";
-import { CUSTOM_THEME_NAME, THEMES } from "@/lib/themes";
+import { CUSTOM_THEME_NAME } from "@/lib/themes";
 import type { CustomTheme } from "@/lib/custom-theme";
-import {
-  renderScoreCardPreview,
-  shareScoreCard,
-} from "@/lib/share-card";
+import { renderScoreCardPreview, shareCardThemes, shareScoreCard } from "@/lib/share-card";
 import { notifyWallOwner } from "@/lib/notify";
 
 // The quiz card on a wall: "How well do you know me?" with a QUIZ
@@ -241,7 +238,7 @@ function ScoreShareButton({
                   }}
                 />
               )}
-              {THEMES.map((t) => (
+              {shareCardThemes(wallTheme).map((t) => (
                 <button
                   key={t.name}
                   type="button"

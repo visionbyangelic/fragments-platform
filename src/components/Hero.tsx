@@ -54,10 +54,10 @@ interface Props {
       theme's own blue cover and gradient circle. */
   timelineBannerUrl?: string | null;
   timelineAvatarUrl?: string | null;
-  /** The theme a visitor carries into signup when they tap
-      create, so their wall is born wearing this wall's look.
-      Null when the look is retired and not offered. */
-  createTheme?: string | null;
+  /** Previewing someone else's wall from the landing page:
+      sending is off, so Leave a fragment is hidden rather
+      than inviting a tap that cannot send. */
+  previewMode?: boolean;
   /** A signed-in visitor's own wall name: the top button
       takes them home to it instead of selling them a second. */
   myUsername?: string | null;
@@ -96,7 +96,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   website: "Website",
 };
 
-export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, createTheme, myUsername, isTimeline = false, onShareProfile }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile }: Props) {
   const name = displayName.trim() || username;
   const statItems = stats
     ? [
@@ -152,15 +152,11 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
             >
               My wall
             </Link>
-          ) : (
-            <Link
-              to="/signup"
-              search={createTheme ? { theme: createTheme } : undefined}
-              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
-            >
-              Create your wall
-            </Link>
-          )}
+          ) : null}
+          {/* No Create your wall up here: the floating pill and
+              the footer band already carry it, and three copies
+              on one wall read as nagging. My wall / Your gate
+              stay because they are wayfinding, not a pitch. */}
           {themeControl}
         </div>
       </nav>
@@ -306,12 +302,14 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           </div>
         )}
         <div className={isTimeline ? "timeline-hero-actions" : "mt-5 flex flex-wrap items-center justify-center gap-2.5"}>
+          {!previewMode && (
           <button
             onClick={onBegin}
-            className={isTimeline ? "timeline-leave inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground transition hover:opacity-90" : "inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"}
+            className={isTimeline ? "preview-hide timeline-leave inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground transition hover:opacity-90" : "preview-hide inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"}
           >
             Leave a fragment
           </button>
+          )}
           {onSerendipity && (
             <button
               type="button"

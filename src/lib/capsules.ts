@@ -88,12 +88,17 @@ export async function contributeToCapsule(input: {
   // not readable by its sender, so asking the database to return
   // the row would fail. The caller hands the id to the notify
   // route, which tells the owner something was sealed away
-  // without ever quoting it.
+  // without ever quoting it. Naming id in the insert needs the
+  // insert (id) grant in migration 019; 009 granted every other
+  // column here and missed this one, which refused the whole
+  // contribution with a column permission error.
   const id = crypto.randomUUID();
   const { error } = await sb.from("capsule_contributions").insert({
     id,
     capsule_id: input.capsule_id,
-    name: input.name?.trim() || null,
+    // The form allows 60 characters, the database caps a name
+    // at 40 (migration 017), same as fragments and questions.
+    name: input.name?.trim().slice(0, 40) || null,
     message: clean,
     sender_username: input.sender_username ?? null,
     sender_visitor_id: input.sender_visitor_id ?? null,

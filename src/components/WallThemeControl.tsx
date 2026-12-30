@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { Check, Palette } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Palette } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useTheme } from "@/context/ThemeContext";
@@ -7,18 +7,15 @@ import { useSession } from "@/hooks/use-session";
 import {
   CUSTOM_THEME_NAME,
   isThemeName,
-  LEGACY_THEMES,
-  THEMES,
   themeDef,
-  type ThemeDef,
+  themeLabel,
   type ThemeName,
 } from "@/lib/themes";
 import {
-  buildCustomThemeVars,
   DEFAULT_CUSTOM_THEME,
   parseCustomTheme,
-  type CustomTheme,
 } from "@/lib/custom-theme";
+import { ThemePicker } from "@/components/ThemePicker";
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { updateProfile, type Profile } from "@/lib/platform";
 import { applyWallpaperForTheme, clearWallpaperImage } from "@/lib/wallpaper";
@@ -43,114 +40,6 @@ interface Props {
   /** Live decoration preview on the wall behind the sheet; null
       means "use the saved decorations". */
   onPreviewDecorations: (d: Decoration[] | null) => void;
-}
-
-// One preset as a quick swatch: the theme's own gradient, its accent
-// dots, and its name in its own font — the whole set reads at a
-// glance, so trying them is fast.
-function PresetChip({
-  t,
-  selected,
-  onPick,
-}: {
-  t: ThemeDef;
-  selected: boolean;
-  onPick: (theme: ThemeName) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onPick(t.name)}
-      aria-pressed={selected}
-      className={`relative overflow-hidden rounded-2xl text-left ring-2 transition ${
-        selected ? "ring-primary" : "ring-transparent hover:ring-border"
-      }`}
-    >
-      <span
-        data-theme={t.name}
-        data-card-style={t.cardStyle}
-        className="block px-2.5 pb-2 pt-3"
-        style={{
-          backgroundImage: "var(--gradient-aura), var(--gradient-sanctuary)",
-          backgroundSize: "var(--wall-pattern-size, auto), auto",
-        }}
-      >
-        <span className="flex items-center gap-1">
-          <span className="h-3 w-3 rounded-full" style={{ background: "var(--primary)" }} />
-          <span className="h-3 w-3 rounded-full" style={{ background: "var(--accent)" }} />
-          <span
-            className="h-3 w-3 rounded-full border"
-            style={{ background: "var(--card)", borderColor: "var(--border)" }}
-          />
-        </span>
-        <span
-          className="mt-2 block font-serif text-sm leading-tight"
-          style={{ color: "var(--foreground)" }}
-        >
-          {t.label}
-        </span>
-      </span>
-      {selected && (
-        <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Check className="h-3 w-3" />
-        </span>
-      )}
-    </button>
-  );
-}
-
-// The owner's own colours, as a chip alongside the presets — picking
-// it goes back to the saved custom look.
-function CustomChip({
-  selected,
-  onPick,
-  customTheme,
-}: {
-  selected: boolean;
-  onPick: (theme: ThemeName) => void;
-  customTheme: CustomTheme;
-}) {
-  const customVars = buildCustomThemeVars(customTheme).vars as CSSProperties;
-  return (
-    <button
-      type="button"
-      onClick={() => onPick(CUSTOM_THEME_NAME)}
-      aria-pressed={selected}
-      className={`relative overflow-hidden rounded-2xl text-left ring-2 transition ${
-        selected ? "ring-primary" : "ring-transparent hover:ring-border"
-      }`}
-    >
-      <span
-        data-theme={CUSTOM_THEME_NAME}
-        className="block px-2.5 pb-2 pt-3"
-        style={{
-          ...customVars,
-          backgroundImage: "var(--gradient-aura), var(--gradient-sanctuary)",
-          backgroundSize: "var(--wall-pattern-size, auto), auto",
-        }}
-      >
-        <span className="flex items-center gap-1">
-          <span className="h-3 w-3 rounded-full" style={{ background: "var(--primary)" }} />
-          <span className="h-3 w-3 rounded-full" style={{ background: "var(--accent)" }} />
-          <span
-            className="h-3 w-3 rounded-full border"
-            style={{ background: "var(--card)", borderColor: "var(--border)" }}
-          />
-        </span>
-        <span
-          className="mt-2 block font-serif text-sm leading-tight"
-          style={{ color: "var(--foreground)" }}
-        >
-          Custom
-        </span>
-      </span>
-      {selected && (
-        <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Check className="h-3 w-3" />
-        </span>
-      )}
-    </button>
-  );
 }
 
 // The wall's theme control, for the owner only. It sits in the wall
@@ -182,11 +71,10 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
   const [picked, setPicked] = useState<ThemeName>(savedTheme);
   const dirty = picked !== savedTheme;
 
-  // Retired lookalikes are hidden from the sheet, except the wall's
-  // own saved theme — an owner on a retired theme still sees it and
-  // can keep it. The gallery is 25 after the 26 Nov 2026 retirement.
-  const visibleThemes = THEMES.filter((t) => !t.retired || t.name === savedTheme);
-  const visibleLegacy = LEGACY_THEMES.filter((t) => !t.retired || t.name === savedTheme);
+  // The sheet and the gate share one picker: twelve layouts,
+  // colour presets under Classic Wall, the Custom editor as
+  // its own row. A wall on a legacy theme (Dusk, say) keeps
+  // it pinned as its current look, exactly as before.
 
   // Trying a preset: the wall wears it at once, with the owner's
   // saved tweaks on top, exactly as saving will keep it. The
@@ -284,8 +172,9 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
           <DrawerHeader className="text-left">
             <DrawerTitle className="font-serif text-2xl">Try a look</DrawerTitle>
             <DrawerDescription>
-              Tap a theme and your whole wall changes right away. Save to
-              keep it, or close to go back to your saved look.
+              Tap a layout and your whole wall changes right away.
+              Classic Wall holds the colour presets. Whatever you
+              tap is only a preview until you save it.
               {savedOverrides
                 ? " Your saved tweaks come with you, and your Custom colours stay saved either way."
                 : ""}
@@ -293,42 +182,57 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
           </DrawerHeader>
 
           <div className="overflow-y-auto px-4 pb-2">
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-              {visibleThemes.map((t) => (
-                <PresetChip key={t.name} t={t} selected={picked === t.name} onPick={preview} />
-              ))}
-            </div>
-
-            <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              More looks
-            </p>
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-              {visibleLegacy.map((t) => (
-                <PresetChip key={t.name} t={t} selected={picked === t.name} onPick={preview} />
-              ))}
-            </div>
-
-            <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Your colours
-            </p>
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-              <CustomChip selected={picked === CUSTOM_THEME_NAME} onPick={preview} customTheme={savedCustom} />
-            </div>
+            <ThemePicker
+              value={picked}
+              savedValue={savedTheme}
+              onChange={preview}
+              customTheme={savedCustom}
+              customHint="Preview your saved custom colours here; edit them in settings."
+            />
           </div>
 
-          <DrawerFooter className="flex-row gap-2 pt-2">
-            <Button
-              onClick={handleSave}
-              disabled={!dirty || saving}
-              className="flex-1 rounded-full"
-            >
-              {saving ? "Saving…" : "Save theme"}
-            </Button>
-            <DrawerClose asChild>
-              <Button variant="secondary" className="rounded-full">
-                Cancel
+          <DrawerFooter className="sticky bottom-0 z-20 border-t border-border bg-background/95 pt-3 backdrop-blur">
+            <p className="text-xs text-muted-foreground" role="status">
+              {dirty ? (
+                <>
+                  <span className="font-semibold text-foreground">
+                    Previewing{" "}
+                    {picked === CUSTOM_THEME_NAME
+                      ? "your custom colours"
+                      : themeLabel(picked)}
+                  </span>
+                  {" — not saved yet. Saved: "}
+                  {savedTheme === CUSTOM_THEME_NAME
+                    ? "your custom colours"
+                    : themeLabel(savedTheme)}
+                  .
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-foreground">
+                    Current:{" "}
+                    {savedTheme === CUSTOM_THEME_NAME
+                      ? "your custom colours"
+                      : themeLabel(savedTheme)}
+                  </span>
+                  {" — this is your saved look."}
+                </>
+              )}
+            </p>
+            <div className="flex flex-row gap-2">
+              <Button
+                onClick={handleSave}
+                disabled={!dirty || saving}
+                className="flex-1 rounded-full"
+              >
+                {saving ? "Saving…" : "Save theme"}
               </Button>
-            </DrawerClose>
+              <DrawerClose asChild>
+                <Button variant="secondary" className="rounded-full">
+                  Cancel
+                </Button>
+              </DrawerClose>
+            </div>
           </DrawerFooter>
 
           <p className="pb-5 text-center text-xs text-muted-foreground">

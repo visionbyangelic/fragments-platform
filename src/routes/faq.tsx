@@ -64,9 +64,16 @@ function FaqPage() {
       <LegalSection heading="How do people find my wall?">
         <p>
           You share your link: WhatsApp status, your bio, a story, wherever
-          your people are. Your gate and your wall both have a share button,
-          and you will get an email when something arrives, unless you turn
-          notifications off.
+          your people are. Your gate and your wall both have a share button.
+        </p>
+        <p>
+          Email alerts need a real email address on your account. If you
+          signed up with a username and password only, there is no inbox to
+          send to, so no email arrives until you add an address in your
+          gate. With an address added and notifications on, you get an
+          email when a fragment or question arrives, someone adds to your
+          time capsule, or a poll vote or quiz play lands. You can turn
+          notifications off in your gate at any time.
         </p>
       </LegalSection>
 
@@ -81,10 +88,27 @@ function FaqPage() {
 
       <LegalSection heading="How do I delete something?">
         <p>
-          Fragments and questions can be deleted from your gate, with a
-          confirm step and a few seconds of undo. To delete your whole wall
-          and account, write to hello@myfragment.link from the email you
-          signed up with.
+          Fragments and questions are deleted from your gate or your wall's
+          edit view. There is a confirm step first. The fragment or
+          question then disappears straight away, and an Undo button stays
+          for about nine seconds. Tap it and the thing comes back exactly
+          as it was. Let it run out, or dismiss it, and the delete is
+          final: it cannot be brought back. If you close or reload the
+          page during those few seconds, it stays hidden in your inbox
+          instead of being deleted, so you can show it again or delete it
+          properly.
+        </p>
+        <p>
+          Time capsules are different: deleting one asks you to confirm,
+          then deletes the capsule and everything sealed inside it for
+          good. There is no undo for a capsule.
+        </p>
+        <p>
+          To delete your whole wall and account, write to
+          hello@myfragment.link from the email address on your account. If
+          you signed up with a username only and have not added an email
+          yet, add one in your gate first, then write from that address,
+          so the request can be tied to your account.
         </p>
       </LegalSection>
 

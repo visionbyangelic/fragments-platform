@@ -19,24 +19,20 @@ import {
 import { toast } from "sonner";
 import {
   PENDING_PROFILE_KEY,
+  carriedTheme,
   clearPendingProfile,
   mergePendingProfile,
-  rememberThemeFromUrl,
+  settleCarriedTheme,
 } from "@/lib/pending-wall";
 
 export const Route = createFileRoute("/signup")({
   // ?theme= carries the look of the wall a visitor fell for,
   // so their own wall is born wearing it.
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { theme?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { theme?: string } => ({
     theme: typeof search.theme === "string" ? search.theme : undefined,
   }),
   head: () => ({
-    meta: [
-      { title: "Claim your link · Fragments" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Claim your link · Fragments" }, { name: "robots", content: "noindex" }],
   }),
   component: SignupPage,
 });
@@ -48,12 +44,23 @@ function SignupPage() {
   const [password, setPassword] = useState("");
   const [passwordAgain, setPasswordAgain] = useState("");
   const [username, setUsername] = useState("");
-  const [usernameState, setUsernameState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
+  const [usernameState, setUsernameState] = useState<
+    "idle" | "checking" | "ok" | "taken" | "invalid" | "reserved"
+  >("idle");
   const [busy, setBusy] = useState(false);
-  // The theme from the wall they came from, if any. Remembered
-  // in localStorage at once, so Google and the confirmation
-  // email both keep it.
-  const [carried] = useState<string | null>(() => rememberThemeFromUrl());
+  // The theme from the wall they came from, if they tapped
+  // create on one: it arrives as ?theme= and is remembered
+  // in localStorage so the Google return keeps it. No
+  // ?theme= means a generic sign-up, which starts in
+  // Timeline; a theme remembered from an earlier journey is
+  // forgotten rather than silently reused. Read from the
+  // route search, which the server sees too, so the first
+  // client render matches the server paint.
+  const { theme: themeParam } = Route.useSearch();
+  const carried = carriedTheme(themeParam);
+  useEffect(() => {
+    settleCarriedTheme(themeParam);
+  }, [themeParam]);
   const submitting = useRef(false);
 
   // Already signed in? Account creation is done; their gate
@@ -155,13 +162,9 @@ function SignupPage() {
       // Read the session back before moving: the gate must
       // open for this new account, not bounce to sign in
       // because the session had not landed yet.
-      const { data: readBack, error: readError } =
-        await supabase.auth.getSession();
+      const { data: readBack, error: readError } = await supabase.auth.getSession();
       if (readError) throw readError;
-      if (
-        !readBack.session ||
-        (set.user && readBack.session.user.id !== set.user.id)
-      ) {
+      if (!readBack.session || (set.user && readBack.session.user.id !== set.user.id)) {
         throw new Error("Account created, but sign in did not stick. Sign in with your wall name.");
       }
       if (data.profile_created) {
@@ -173,9 +176,7 @@ function SignupPage() {
       } else {
         // Rare recovery: account made, wall not. The gate
         // claim form stays as the way back, prefilled.
-        toast.error(
-          "Account created, but your wall needs one more step in your gate.",
-        );
+        toast.error("Account created, but your wall needs one more step in your gate.");
       }
       navigate({ to: "/gate" });
     } catch (err) {
@@ -196,7 +197,9 @@ function SignupPage() {
     const name = normalizeUsername(username);
     if (name) {
       if (!USERNAME_RE.test(name)) {
-        toast.error("Pick a username with 3 to 20 letters, numbers or underscores, or clear it and choose after Google");
+        toast.error(
+          "Pick a username with 3 to 20 letters, numbers or underscores, or clear it and choose after Google",
+        );
         return;
       }
       if (usernameState === "taken") {
@@ -234,7 +237,7 @@ function SignupPage() {
       variant="signup"
       previewName={normalizeUsername(username)}
     >
-      <form onSubmit={handleSubmit} style={{display:"flex",flexDirection:"column",gap:10}}>
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <CuteField
           id="username"
           label="Pick your wall name"
@@ -288,16 +291,19 @@ function SignupPage() {
             autoComplete="new-password"
           />
         </CuteField>
-        <CuteSubmit disabled={busy}>
-          {busy ? "Please wait…" : "Create my wall"}
-        </CuteSubmit>
+        <CuteSubmit disabled={busy}>{busy ? "Please wait…" : "Create my wall"}</CuteSubmit>
       </form>
-      <p style={{margin:0,textAlign:"center",fontSize:14,flexShrink:0}}>
+      <p style={{ margin: 0, textAlign: "center", fontSize: 14, flexShrink: 0 }}>
         Already have a wall?{" "}
         <Link
           to="/login"
           search={carried ? { theme: carried } : undefined}
-          style={{...cuteLinkStyle,display:"inline-block",padding:4,textDecoration:"underline"}}
+          style={{
+            ...cuteLinkStyle,
+            display: "inline-block",
+            padding: 4,
+            textDecoration: "underline",
+          }}
         >
           Sign in
         </Link>

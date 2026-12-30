@@ -8,7 +8,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -38,12 +38,60 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
+  // A first-view failure is often transient: a hydration
+  // mismatch or a chunk that arrived stale, either of which
+  // a plain re-render walks straight past. Showing "This
+  // page didn't load" for that, as the very first thing a
+  // person sees, reads as the site being broken. So the
+  // first failure in a while retries itself once, quietly;
+  // only a failure that survives the retry earns the error
+  // page. The timestamp lives in sessionStorage so a real
+  // crash loop still lands here instead of spinning.
+  const [retrying, setRetrying] = useState(true);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    let shouldRetry = false;
+    try {
+      const key = "fragments-error-retry-at";
+      const last = Number(sessionStorage.getItem(key) ?? 0);
+      if (Date.now() - last > 15_000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        shouldRetry = true;
+      }
+    } catch {
+      /* storage unavailable: show the error page as before */
+    }
+    if (!shouldRetry) {
+      setRetrying(false);
+      return;
+    }
+    const t = setTimeout(() => {
+      router.invalidate();
+      reset();
+    }, 60);
+    return () => clearTimeout(t);
+    // Runs once for this failure; reset/router are stable
+    // enough and re-running would retry in a loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
+
+  if (retrying) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-4"
+      >
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+          Opening Fragments…
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-4">
@@ -91,7 +139,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "Fragments — your corner of the internet" },
       {
         property: "og:description",
-        content: "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
+        content:
+          "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Fragments" },
@@ -104,15 +153,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:title", content: "Fragments — your corner of the internet" },
       {
         name: "twitter:description",
-        content: "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
+        content:
+          "Claim your link, share it anywhere, and collect fragments, kind words and questions from the people who pass through.",
       },
       { name: "twitter:image", content: "https://myfragment.link/og-image.png" },
       { name: "theme-color", content: "#e75480" },
     ],
     scripts: [
       {
+        // Before first paint: the wall's remembered theme, plus
+        // two paint holds. data-owner-pending when the wall in
+        // the address is this browser's remembered own wall, so
+        // visitor-only controls stay hidden until the session
+        // check settles instead of flashing at the owner.
+        // data-preview on a ?preview=1 wall, so the send box
+        // stays hidden until preview mode is on. The wall
+        // clears both once it knows; styles.css holds the
+        // matching .visitor-only / .preview-hide rules.
         children:
-          "try{var ok=['cherry','cloud','moonlight','matcha','love-letter','y2k','lavender','sunshine','dark-academia','ocean','pixel','minimal','custom','dusk','pink-dream','midnight','vintage','lagoon','ember','forest','peach','starry','dreamy-pink-sky','sunset-blaze','noir-gold','desert-dunes','mint-cloud','rosewood','arctic','dreamy-rose','match-day','money-moves','coquette','whimsi','phone-diary','strawberry-lemonade','sakura','tech-terminal','library','reading-room','study-panel','timeline','profile-grid','retro-arcade','aquarium'];var pub=['/','/login','/signup','/reset-password'];var site=pub.indexOf(location.pathname)>=0||location.pathname.split('/').filter(Boolean).length>1;var seg=location.pathname.split('/').filter(Boolean);var t=site?'moonlight':(seg.length===1?localStorage.getItem('fragments-wall-theme:'+decodeURIComponent(seg[0]).toLowerCase()):null)||localStorage.getItem('fragments-theme');document.documentElement.setAttribute('data-theme',ok.indexOf(t)>=0?t:'moonlight');if(t==='custom'){var v=JSON.parse(localStorage.getItem('fragments-custom-vars')||'null');if(v){for(var k in v)document.documentElement.style.setProperty(k,v[k])}}if(!site){var o=JSON.parse(localStorage.getItem('fragments-theme-overrides')||'null');if(o){var ov=JSON.parse(localStorage.getItem('fragments-override-vars')||'null');if(ov){for(var k in ov)document.documentElement.style.setProperty(k,ov[k])}var sc=localStorage.getItem('fragments-override-scheme');if(sc)document.documentElement.style.colorScheme=sc;if(o.cardStyle){document.documentElement.setAttribute('data-card-style',o.cardStyle);document.documentElement.setAttribute('data-override-card-style',o.cardStyle)}if(o.font)document.documentElement.setAttribute('data-override-font',o.font);if(o.decorations)document.documentElement.setAttribute('data-override-decorations',o.decorations.join(' '));if(o.colors)document.documentElement.setAttribute('data-override-colors',Object.keys(o.colors).join(' '))}}}catch(e){document.documentElement.setAttribute('data-theme','moonlight')}",
+          "try{var ok=['cherry','cloud','moonlight','matcha','love-letter','y2k','lavender','sunshine','dark-academia','ocean','pixel','minimal','custom','dusk','pink-dream','midnight','vintage','lagoon','ember','forest','peach','starry','dreamy-pink-sky','sunset-blaze','noir-gold','desert-dunes','mint-cloud','rosewood','arctic','dreamy-rose','match-day','money-moves','coquette','whimsi','phone-diary','strawberry-lemonade','sakura','tech-terminal','library','reading-room','study-panel','timeline','profile-grid','retro-arcade','aquarium'];var pub=['/','/login','/signup','/reset-password'];var site=pub.indexOf(location.pathname)>=0||location.pathname.split('/').filter(Boolean).length>1;var seg=location.pathname.split('/').filter(Boolean);var t=site?'moonlight':(seg.length===1?localStorage.getItem('fragments-wall-theme:'+decodeURIComponent(seg[0]).toLowerCase()):null)||localStorage.getItem('fragments-theme');document.documentElement.setAttribute('data-theme',ok.indexOf(t)>=0?t:'moonlight');if(t==='custom'){var v=JSON.parse(localStorage.getItem('fragments-custom-vars')||'null');if(v){for(var k in v)document.documentElement.style.setProperty(k,v[k])}}if(!site){var o=JSON.parse(localStorage.getItem('fragments-theme-overrides')||'null');if(o){var ov=JSON.parse(localStorage.getItem('fragments-override-vars')||'null');if(ov){for(var k in ov)document.documentElement.style.setProperty(k,ov[k])}var sc=localStorage.getItem('fragments-override-scheme');if(sc)document.documentElement.style.colorScheme=sc;if(o.cardStyle){document.documentElement.setAttribute('data-card-style',o.cardStyle);document.documentElement.setAttribute('data-override-card-style',o.cardStyle)}if(o.font)document.documentElement.setAttribute('data-override-font',o.font);if(o.decorations)document.documentElement.setAttribute('data-override-decorations',o.decorations.join(' '));if(o.colors)document.documentElement.setAttribute('data-override-colors',Object.keys(o.colors).join(' '))}if(seg.length===1&&!site){var own=JSON.parse(localStorage.getItem('fragments-own-wall')||'null');if(own&&own.username&&own.username.toLowerCase()===decodeURIComponent(seg[0]).toLowerCase())document.documentElement.setAttribute('data-owner-pending','1');if(new URLSearchParams(location.search).has('preview'))document.documentElement.setAttribute('data-preview','1')}}catch(e){document.documentElement.setAttribute('data-theme','moonlight')}",
       },
     ],
     links: [
@@ -185,8 +244,7 @@ function SiteThemeGuard() {
   const { setTheme } = useTheme();
   useLayoutEffect(() => {
     const segments = pathname.split("/").filter(Boolean);
-    const isSitePage =
-      SITE_THEME_PATHS.includes(pathname) || segments.length > 1;
+    const isSitePage = SITE_THEME_PATHS.includes(pathname) || segments.length > 1;
     if (!isSitePage) return;
     applyThemeToDocument(DEFAULT_THEME);
     setTheme(DEFAULT_THEME, null, null);

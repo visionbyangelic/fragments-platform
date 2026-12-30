@@ -252,7 +252,7 @@ export const THEMES: ThemeDef[] = [
     // Third preview batch; finish in full-themes-batch3.css.
     name: "timeline",
     fullLook: true,
-    label: "Timeline",
+    label: "Twitter",
     blurb: "White feed, blue cover, flat posts",
     category: "New",
     font: "inter",
@@ -269,7 +269,7 @@ export const THEMES: ThemeDef[] = [
     // finish in profile-grid.css. No platform logo or name.
     name: "profile-grid",
     fullLook: true,
-    label: "Profile Grid",
+    label: "Instagram",
     blurb: "Dark profile, picture, grid of fragments",
     category: "New",
     font: "inter",
@@ -703,6 +703,120 @@ export const LEGACY_THEMES: ThemeDef[] = [
 
 export function themeDef(name: string): ThemeDef | undefined {
   return THEMES.find((t) => t.name === name) ?? LEGACY_THEMES.find((t) => t.name === name);
+}
+
+// The picker, compressed (30 Dec 2026 audit): about twelve
+// LAYOUTS, not thirty-six flat themes. A layout is a wall shape.
+// Eleven layouts are the full looks, each bringing its own
+// colours with it. The twelfth, Classic Wall, is the original
+// wall shape, and every theme that was only ever a colourway of
+// it is now presented as a colour preset under Classic instead
+// of as a rival theme in one long grid.
+//
+// Nothing is renamed or removed. Every theme id above still
+// resolves through themeDef, every saved wall keeps its exact
+// id and rendering, and picking a preset saves that preset's
+// original id. The mapping is derived from fullLook/retired
+// rather than hand-listed, so a theme added later lands in the
+// picker by itself and cannot be silently dropped. Retired
+// colourways stay out of the preset list; the picker adds the
+// wall's own back when that wall is on one, exactly as before.
+// "custom" is deliberately in no layout: it is an editor for
+// the owner's own colours, not a theme.
+export interface ThemeLayout {
+  /** "classic", or the full-look theme's own id. */
+  id: string;
+  label: string;
+  blurb: string;
+  /** The theme this layout saves, or null for Classic, whose
+      saved id is whichever colour preset is picked. */
+  theme: string | null;
+  /** Colour preset ids offered under this layout. A full look
+      has just itself; Classic has every colourway. */
+  presets: string[];
+}
+
+export const CLASSIC_LAYOUT_ID = "classic";
+
+// Removed as separate picker themes at Angelic's approval
+// (30 Dec 2026). Only names that match a real theme here are
+// hidden: Reading Room, Ocean Blue (already retired), Starry
+// Night and Minimal. The other approved names (Feed,
+// Magazine, Guestbook, Blush Diary, Constellation, Mono Ink,
+// Sticky Notes, Bulletin Board) have no theme with that name
+// in this catalogue, so nothing maps to them. In particular
+// Timeline, Profile Grid, Phone Diary and Study Panel are
+// kept: Timeline is the new-wall default. Hidden, never
+// deleted: a wall wearing one keeps rendering, owner keeps
+// it pinned. Legacy Dusk is not listed and is untouched.
+export const PICKER_HIDDEN_THEMES: string[] = [
+  "reading-room",
+  "ocean",
+  "starry",
+  "minimal",
+];
+
+export function isPickerHiddenTheme(name: string): boolean {
+  return PICKER_HIDDEN_THEMES.includes(name);
+}
+
+/** The Classic Wall colour presets, in gallery order. */
+export const CLASSIC_PRESETS: string[] = [...THEMES, ...LEGACY_THEMES]
+  .filter((t) => !t.fullLook && !t.retired && !isPickerHiddenTheme(t.name))
+  .map((t) => t.name);
+
+export const THEME_LAYOUTS: ThemeLayout[] = [
+  {
+    id: CLASSIC_LAYOUT_ID,
+    label: "Classic Wall",
+    blurb: "The original wall, in your pick of colours",
+    theme: null,
+    presets: CLASSIC_PRESETS,
+  },
+  ...THEMES.filter((t) => t.fullLook && !isPickerHiddenTheme(t.name)).map((t) => ({
+    id: t.name,
+    label: t.label,
+    blurb: t.blurb,
+    theme: t.name,
+    presets: [t.name],
+  })),
+];
+
+/** Which layout a saved or previewed theme belongs to. Retired
+    colourways belong to Classic; "custom" belongs to none,
+    because it is the editor, not a layout. */
+export function layoutForTheme(name: string): ThemeLayout | undefined {
+  if (name === CUSTOM_THEME_NAME) return undefined;
+  const def = themeDef(name);
+  if (!def) return undefined;
+  if (def.fullLook)
+    return (
+      THEME_LAYOUTS.find((l) => l.id === def.name) ?? {
+        // Picker-hidden full look: no layout tile, but the
+        // wall wearing it still resolves to its own layout.
+        id: def.name,
+        label: def.label,
+        blurb: def.blurb,
+        theme: def.name,
+        presets: [def.name],
+      }
+    );
+  return THEME_LAYOUTS[0];
+}
+
+export function isClassicPreset(name: string): boolean {
+  const def = themeDef(name);
+  return !!def && !def.fullLook;
+}
+
+/** A legacy theme: one of the older presets. A wall already
+    wearing one keeps it exactly, and its owner keeps seeing
+    it in the picker, pinned as their current look, even
+    though the compressed picker no longer lists every legacy
+    colourway in the main grid. Dusk on /deon is the standing
+    example: leave it, and its owner's access to it, alone. */
+export function isLegacyTheme(name: string): boolean {
+  return LEGACY_THEMES.some((t) => t.name === name);
 }
 
 // A new wall starts in Timeline unless the person arrived

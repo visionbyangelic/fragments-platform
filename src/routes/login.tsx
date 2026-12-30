@@ -11,22 +11,14 @@ import {
   cuteLinkStyle,
 } from "@/components/CuteAuth";
 import { toast } from "sonner";
-import {
-  mergePendingProfile,
-  rememberThemeFromUrl,
-} from "@/lib/pending-wall";
+import { carriedTheme, mergePendingProfile, settleCarriedTheme } from "@/lib/pending-wall";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { theme?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { theme?: string } => ({
     theme: typeof search.theme === "string" ? search.theme : undefined,
   }),
   head: () => ({
-    meta: [
-      { title: "Sign in · Fragments" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Sign in · Fragments" }, { name: "robots", content: "noindex" }],
   }),
   component: LoginPage,
 });
@@ -40,10 +32,20 @@ function LoginPage() {
   const [resetEmail, setResetEmail] = useState("");
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [resendEmail, setResendEmail] = useState("");
-  // A visitor who tapped create on a wall but already has an
-  // account lands here; the theme they loved is remembered in
-  // case this account has not claimed its wall yet.
-  const [carried] = useState<string | null>(() => rememberThemeFromUrl());
+  // Only an explicit ?theme= carries: that is a tap on a
+  // wall's own "Create your wall", passed along when they
+  // bounce between sign-up and sign-in. A plain visit to
+  // /login carries nothing, so the Create link below cannot
+  // dress a new wall in Profile Grid, the site default, or
+  // any other look remembered from an earlier journey; that
+  // wall starts in Timeline instead. Read from the route
+  // search, which the server sees too, so the first client
+  // render matches the server paint.
+  const { theme: themeParam } = Route.useSearch();
+  const carried = carriedTheme(themeParam);
+  useEffect(() => {
+    settleCarriedTheme(themeParam);
+  }, [themeParam]);
   const submitting = useRef(false);
 
   // Already signed in? This page has nothing to ask. Go
@@ -177,10 +179,9 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        resetEmail.trim(),
-        { redirectTo: `${window.location.origin}/reset-password` },
-      );
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
       if (error) throw error;
       toast.success("Check your email for the reset link");
       setForgot(false);
@@ -193,7 +194,7 @@ function LoginPage() {
 
   return (
     <CuteAuthShell title="Your people left you something." variant="login">
-      <form onSubmit={handleSubmit} style={{display:"flex",flexDirection:"column",gap:10}}>
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
         <CuteDivider>or with a password</CuteDivider>
         <CuteField id="login" label="Wall name or email">
@@ -203,7 +204,7 @@ function LoginPage() {
             required
             value={login}
             onChange={(e) => setLogin(e.target.value)}
-            placeholder="angelic"
+            placeholder="your wall name or email"
             style={cuteInputStyle}
             autoComplete="username"
           />
@@ -224,16 +225,27 @@ function LoginPage() {
         <button
           type="button"
           onClick={() => setForgot(true)}
-          style={{...cuteLinkStyle,alignSelf:"flex-end",fontSize:14,padding:"4px 0",background:"none",border:0,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}}
+          style={{
+            ...cuteLinkStyle,
+            alignSelf: "flex-end",
+            fontSize: 14,
+            padding: "4px 0",
+            background: "none",
+            border: 0,
+            cursor: "pointer",
+            fontFamily: "inherit",
+            textDecoration: "underline",
+          }}
         >
           Forgot password?
         </button>
-        <CuteSubmit disabled={busy}>
-          {busy ? "Please wait…" : "Open my wall"}
-        </CuteSubmit>
+        <CuteSubmit disabled={busy}>{busy ? "Please wait…" : "Open my wall"}</CuteSubmit>
       </form>
       {unconfirmed && (
-        <form onSubmit={handleResend} style={{display:"flex",flexDirection:"column",gap:10,flexShrink:0}}>
+        <form
+          onSubmit={handleResend}
+          style={{ display: "flex", flexDirection: "column", gap: 10, flexShrink: 0 }}
+        >
           <p className="text-sm text-white/90">
             Confirm your email first. Check spam, or resend it:
           </p>
@@ -259,10 +271,12 @@ function LoginPage() {
         </form>
       )}
       {forgot && (
-        <form onSubmit={handleForgot} style={{display:"flex",flexDirection:"column",gap:10,flexShrink:0}}>
+        <form
+          onSubmit={handleForgot}
+          style={{ display: "flex", flexDirection: "column", gap: 10, flexShrink: 0 }}
+        >
           <p className="text-center text-xs text-white/85">
-            Signed up with a username only? Add an email in your
-            gate first, then reset here.
+            Signed up with a username only? Add an email in your gate first, then reset here.
           </p>
           <CuteField id="reset-email" label="Email for the reset link">
             <input
@@ -285,12 +299,17 @@ function LoginPage() {
           </button>
         </form>
       )}
-      <p style={{margin:0,textAlign:"center",fontSize:14,flexShrink:0}}>
+      <p style={{ margin: 0, textAlign: "center", fontSize: 14, flexShrink: 0 }}>
         New here?{" "}
         <Link
           to="/signup"
           search={carried ? { theme: carried } : undefined}
-          style={{...cuteLinkStyle,display:"inline-block",padding:4,textDecoration:"underline"}}
+          style={{
+            ...cuteLinkStyle,
+            display: "inline-block",
+            padding: 4,
+            textDecoration: "underline",
+          }}
         >
           Create your wall
         </Link>

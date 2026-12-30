@@ -23,9 +23,7 @@ export interface PendingProfile {
 
 export function readPendingProfile(): PendingProfile {
   try {
-    const raw = JSON.parse(
-      localStorage.getItem(PENDING_PROFILE_KEY) ?? "{}",
-    ) as PendingProfile;
+    const raw = JSON.parse(localStorage.getItem(PENDING_PROFILE_KEY) ?? "{}") as PendingProfile;
     return raw && typeof raw === "object" ? raw : {};
   } catch {
     return {};
@@ -51,6 +49,26 @@ export function clearPendingProfile(): void {
   }
 }
 
+// Signing out forgets the remembered name. The pending slot is
+// read by whoever signs in next on this browser, and a name
+// left behind would prefill their claim form, or worse, be
+// auto-created as their wall. The carried theme is not
+// identity and stays; only the name goes.
+export function clearPendingUsername(): void {
+  try {
+    const pending = readPendingProfile();
+    if (!pending.username && !pending.display_name) return;
+    const { username: _username, display_name: _displayName, ...rest } = pending;
+    if (Object.keys(rest).length === 0) {
+      localStorage.removeItem(PENDING_PROFILE_KEY);
+    } else {
+      localStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(rest));
+    }
+  } catch {
+    /* storage unavailable: nothing remembered to clear */
+  }
+}
+
 // A theme may only be carried if it is a real, currently
 // offered theme. Retired legacy looks stay with the walls
 // already wearing them, "custom" is somebody else's colours,
@@ -62,14 +80,40 @@ export function carriedTheme(value: unknown): string | null {
   return def && !def.retired ? def.name : null;
 }
 
-// Read ?theme= off the current address, remember a valid one
-// for the rest of the journey, and hand it back for display.
-// Called on signup and login, whichever door they took.
-export function rememberThemeFromUrl(): string | null {
-  if (typeof window === "undefined") return null;
-  const fromUrl = carriedTheme(
-    new URLSearchParams(window.location.search).get("theme"),
-  );
-  if (fromUrl) mergePendingProfile({ theme: fromUrl });
-  return fromUrl ?? carriedTheme(readPendingProfile().theme);
+// Forget only the carried theme, keeping any typed name.
+// A theme is a choice made on one wall, in one journey; it
+// must not outlive that journey and dress a later, unrelated
+// sign-up. That is how a generic visit to /login used to
+// offer "Create your wall" still carrying Profile Grid (or
+// the site default) from a wall seen days earlier, and how
+// a plain sign-up could skip the Timeline default.
+export function clearPendingTheme(): void {
+  try {
+    const pending = readPendingProfile();
+    if (!pending.theme) return;
+    const { theme: _theme, ...rest } = pending;
+    if (Object.keys(rest).length === 0) {
+      localStorage.removeItem(PENDING_PROFILE_KEY);
+    } else {
+      localStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(rest));
+    }
+  } catch {
+    /* storage unavailable: nothing remembered to clear */
+  }
+}
+
+// Settle the carried theme for an auth page arrival. Only an
+// explicit ?theme= counts: that is the tap on a wall's own
+// "Create your wall" (or bouncing between sign-in and
+// sign-up inside that same journey, which passes the theme
+// along in the address). Arriving with no theme is a fresh,
+// generic journey, so any theme remembered from an earlier
+// one is forgotten and the new wall will start in Timeline.
+// The remembered copy still exists for the Google return,
+// which lands on /gate with no query param to read.
+export function settleCarriedTheme(explicit: unknown): string | null {
+  const theme = carriedTheme(explicit);
+  if (theme) mergePendingProfile({ theme });
+  else clearPendingTheme();
+  return theme;
 }

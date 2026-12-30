@@ -1,4 +1,10 @@
-import { cardPalette, CUSTOM_THEME_NAME } from "@/lib/themes";
+import {
+  cardPalette,
+  CUSTOM_THEME_NAME,
+  LEGACY_THEMES,
+  THEMES,
+  type ThemeDef,
+} from "@/lib/themes";
 import {
   customCardPalette,
   parseCustomTheme,
@@ -19,6 +25,20 @@ const H = 1350;
 const PAD = 84;
 const SERIF = '"Cormorant Garamond", Georgia, serif';
 const SANS = '"Inter", system-ui, sans-serif';
+
+/** The colours a share card can wear: the same catalogue the
+    theme picker offers: every theme plus
+    the older presets still in the gallery, retired lookalikes
+    hidden. The wall's own theme stays in the list even when
+    retired, exactly as the picker keeps the current theme
+    visible, so a card can always start in the wall's own
+    colours. Custom is handled by the dialogs themselves,
+    since only a custom wall has those colours to offer. */
+export function shareCardThemes(wallTheme: string): ThemeDef[] {
+  return [...THEMES, ...LEGACY_THEMES].filter(
+    (t) => !t.retired || t.name === wallTheme,
+  );
+}
 
 export type CardSize = "story" | "compact";
 

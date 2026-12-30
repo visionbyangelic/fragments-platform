@@ -95,6 +95,12 @@ export async function submitQuestion(input: {
   // Id minted here, not read back: an unpublished question is
   // not readable by its sender, so returning the row would fail.
   const id = crypto.randomUUID();
+  // Only the columns migration 009 grants insert on. Naming
+  // is_published, answer or answered_at here, even as false and
+  // null, is refused with a column permission error, because a
+  // sender must never be able to publish or answer their own
+  // question. The column defaults already say unpublished and
+  // unanswered, so leaving them out stores the same row.
   const { error } = await sb
     .from("questions")
     .insert({
@@ -103,9 +109,6 @@ export async function submitQuestion(input: {
       name: input.is_anonymous ? null : input.name?.trim() || null,
       question: cleanQuestion,
       is_anonymous: input.is_anonymous,
-      is_published: false,
-      answer: null,
-      answered_at: null,
       sender_username: input.sender_username ?? null,
       sender_visitor_id: input.sender_visitor_id ?? null,
     });

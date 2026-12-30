@@ -33,7 +33,7 @@ import { getVisitorId } from "@/lib/visitor";
 import { shareOrCopyLink } from "@/lib/share";
 import { parseSocialLinks, showSection } from "@/lib/social";
 import { fetchProfileByUsername, reportWall, updateProfile, USERNAME_RE } from "@/lib/platform";
-import { useSession } from "@/hooks/use-session";
+import { readOwnWallHint, useSession } from "@/hooks/use-session";
 import { useTheme, applyThemeToDocument } from "@/context/ThemeContext";
 import { CUSTOM_THEME_NAME, isThemeName, themeDef } from "@/lib/themes";
 import { parseCustomTheme } from "@/lib/custom-theme";
@@ -167,7 +167,12 @@ function SealedCard({ entry, index }: { entry: SealedEntry; index: number }) {
 function Wall() {
   const { username } = Route.useParams();
   const loaderData = Route.useLoaderData();
-  const { profile: myProfile } = useSession();
+  const {
+    profile: myProfile,
+    user: sessionUser,
+    initialised: sessionInitialised,
+    profileStatus: sessionProfileStatus,
+  } = useSession();
   const { setTheme } = useTheme();
   const formRef = useRef<HTMLDivElement>(null);
   const fragmentsRef = useRef<HTMLElement>(null);
@@ -176,17 +181,13 @@ function Wall() {
   const footerRef = useRef<HTMLElement>(null);
   const [showPill, setShowPill] = useState(false);
   // Floating create entry dismissed for this browsing session
-  // only; the footer band stays as the quiet backup.
-  const [createDismissed, setCreateDismissed] = useState(() => {
-    try {
-      return (
-        typeof window !== "undefined" &&
-        window.sessionStorage.getItem("fragments-create-dismissed") === "1"
-      );
-    } catch {
-      return false;
-    }
-  });
+  // only; the footer band stays as the quiet backup. Starts
+  // undismissed on server and client alike, then syncs from
+  // storage in a layout effect: reading storage in the state
+  // initializer made the first client render differ from the
+  // server paint, which is a hydration mismatch and could
+  // land the visitor on the error page as their first view.
+  const [createDismissed, setCreateDismissed] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const scrolledForRef = useRef<string | null>(null);
   const themedFor = useRef<string | null>(null);
@@ -210,12 +211,33 @@ function Wall() {
   // Preview mode (the landing page's Preview wall button):
   // the wall renders exactly as itself, but the send box is
   // replaced with a claim invitation, so previewing never
-  // collects a real fragment on the owner's wall.
-  const [previewMode] = useState(
-    () =>
-      typeof window !== "undefined" &&
+  // collects a real fragment on the owner's wall. Same
+  // hydration rule as above: off in the first render on
+  // both sides, synced from the address before paint after
+  // mount, with the boot script holding the send entries
+  // invisible in the server paint meanwhile.
+  const [previewMode, setPreviewMode] = useState(false);
+  // This browser's remembered own wall, for holding the
+  // visitor controls back while the session check settles.
+  const [ownWallHint, setOwnWallHint] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    try {
+      setCreateDismissed(
+        window.sessionStorage.getItem("fragments-create-dismissed") === "1",
+      );
+    } catch {
+      /* storage unavailable: the entry simply stays */
+    }
+    setPreviewMode(
       new URLSearchParams(window.location.search).has("preview"),
-  );
+    );
+    setOwnWallHint(readOwnWallHint()?.username ?? null);
+  }, [username]);
+  // Once preview mode is on, its paint hold has done its
+  // job; the send entries are out of the render entirely.
+  useLayoutEffect(() => {
+    if (previewMode) document.documentElement.removeAttribute("data-preview");
+  }, [previewMode]);
   // Decorations the theme panel is previewing; null means the saved ones.
   const [previewDecorations, setPreviewDecorations] = useState<Decoration[] | null>(null);
 
@@ -373,6 +395,41 @@ function Wall() {
       void refetch();
     }
   }, [profileId, myProfile?.id, refetch]);
+
+  // Owner-pending: this browser remembers this wall as its
+  // own, but the session check has not settled yet. Until it
+  // does, visitor-only controls stay out of the render (and
+  // the boot script already held them invisible in the
+  // server paint), so the owner never watches Create your
+  // wall, Report and the leave pill flash and vanish. The
+  // hint grants nothing: owner actions still wait for the
+  // confirmed profile, and a settled answer either way
+  // lifts the hold at once.
+  const sessionSettled =
+    sessionInitialised &&
+    (!sessionUser ||
+      sessionProfileStatus === "found" ||
+      sessionProfileStatus === "none" ||
+      sessionProfileStatus === "error");
+  const ownerConfirmed = Boolean(
+    profile && myProfile && myProfile.id === profile.id,
+  );
+  const ownerPending = Boolean(
+    profile &&
+      ownWallHint &&
+      ownWallHint.toLowerCase() === profile.username.toLowerCase() &&
+      !ownerConfirmed &&
+      !sessionSettled,
+  );
+  useLayoutEffect(() => {
+    if (ownerPending) {
+      document.documentElement.setAttribute("data-owner-pending", "1");
+    } else {
+      document.documentElement.removeAttribute("data-owner-pending");
+    }
+    return () =>
+      document.documentElement.removeAttribute("data-owner-pending");
+  }, [ownerPending]);
 
   // Theme before paint, not after: a layout effect on the
   // client, a plain effect while rendering on the server.
@@ -588,6 +645,9 @@ function Wall() {
   }
 
   const isOwner = myProfile?.id === profile.id;
+  // Preview only binds visitors: the owner opening their own
+  // wall with ?preview=1 still gets their real wall.
+  const isPreviewVisitor = previewMode && !isOwner;
   const isProfileGrid = profile.theme === "profile-grid";
   const reactionsEnabled = profile.reactions_enabled ?? true;
   const ownerName = profile.display_name.trim() || profile.username;
@@ -752,10 +812,12 @@ function Wall() {
               <span className="study-side-label">Q&amp;A</span>
             </button>
           )}
-          <button type="button" onClick={scrollToForm} aria-label="Leave a fragment">
-            <span className="study-button study-button-pink" aria-hidden />
-            <span className="study-side-label">Leave</span>
-          </button>
+          {!isPreviewVisitor && (
+            <button type="button" onClick={scrollToForm} aria-label="Leave a fragment" className="preview-hide">
+              <span className="study-button study-button-pink" aria-hidden />
+              <span className="study-side-label">Leave</span>
+            </button>
+          )}
           <button type="button" onClick={shareWall} aria-label="Share wall">
             <span className="study-button study-button-teal" aria-hidden />
             <span className="study-side-label">Share</span>
@@ -774,7 +836,7 @@ function Wall() {
         <ProfileGridHeader
           displayName={profile.display_name}
           username={profile.username}
-          isOwner={isOwner}
+          isOwner={isOwner || ownerPending}
           bio={profile.bio}
           customPrompt={profile.custom_prompt}
           currentlyLabel={profile.currently_label}
@@ -818,6 +880,7 @@ function Wall() {
             }
           }}
           onReport={() => setReportOpen(true)}
+          previewMode={isPreviewVisitor}
           themeControl={
             isOwner ? (
               <WallThemeControl
@@ -832,12 +895,12 @@ function Wall() {
       <Hero
         displayName={profile.display_name}
         username={profile.username}
-        isOwner={isOwner}
+        isOwner={isOwner || ownerPending}
         onBegin={scrollToForm}
         onSerendipity={() => setSerendipityOpen(true)}
         isTimeline={isTimeline}
         onShareProfile={shareWall}
-        createTheme={carriedTheme(wallThemeName)}
+        previewMode={isPreviewVisitor}
         myUsername={myProfile?.username ?? null}
         bio={profile.bio}
         tagline={profile.tagline}
@@ -899,9 +962,12 @@ function Wall() {
         profileId={profile.id}
       />
 
-      {previewMode && !isOwner && (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-          <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl px-5 py-4">
+      {isPreviewVisitor && (
+        <div className="visitor-only mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+          {/* Words only here: the create invitation sits where
+              the send box would be, and again in the footer.
+              A third copy in this banner was repetition. */}
+          <div className="glass rounded-3xl px-5 py-4">
             <p className="text-sm">
               <span className="font-semibold">You are previewing a wall.</span>{" "}
               <span className="text-muted-foreground">
@@ -909,17 +975,6 @@ function Wall() {
                 while you look around.
               </span>
             </p>
-            <Link
-              to="/signup"
-              search={
-                carriedTheme(wallThemeName)
-                  ? { theme: wallThemeName }
-                  : undefined
-              }
-              className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-            >
-              Create your wall
-            </Link>
           </div>
         </div>
       )}
@@ -1018,6 +1073,7 @@ function Wall() {
                     wallUsername={profile.username}
                     wallTheme={profile.theme}
                     customTheme={parseCustomTheme(profile.custom_theme)}
+                    previewMode={isPreviewVisitor}
                   />
                 }
                 pollNode={
@@ -1045,14 +1101,21 @@ function Wall() {
               />
             )}
             {isProfileGrid && entriesQuery.hasNextPage && (
-              <div className="mb-10 text-center">
+              <div className="mb-10 px-4 text-center">
+                <p className="mb-3 text-[13px] text-white/70">
+                  Showing {shownFragments.length}
+                  {wallCounts && !pgFavouritesOnly
+                    ? ` of ${wallCounts.fragments}`
+                    : ""}{" "}
+                  fragments. Older ones are below.
+                </p>
                 <button
                   type="button"
                   disabled={entriesQuery.isFetchingNextPage}
                   onClick={() => void entriesQuery.fetchNextPage()}
                   className="min-h-11 rounded-full border border-white/25 bg-white/10 px-6 text-sm font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
                 >
-                  {entriesQuery.isFetchingNextPage ? "Loading…" : "Load more"}
+                  {entriesQuery.isFetchingNextPage ? "Loading…" : "Load more fragments"}
                 </button>
               </div>
             )}
@@ -1096,27 +1159,38 @@ function Wall() {
               </div>
             )}
 
+            {/* Search only earns its place on a wall with many
+                fragments (12 or more); a short wall is quicker
+                to read than to search. The count in the hint
+                says why it appeared. */}
             {!isTimeline && (wallCounts?.fragments ?? publicFragments.length) >= 12 && (
-              <div className="glass mx-auto mb-6 flex max-w-xl items-center gap-2 rounded-full p-1.5 pl-4">
-                <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                <input
-                  type="search"
-                  value={fragmentSearch}
-                  onChange={(e) => setFragmentSearch(e.target.value)}
-                  placeholder="Search these fragments…"
-                  aria-label="Search fragments on this wall"
-                  className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-                />
-                {fragmentSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setFragmentSearch("")}
-                    aria-label="Clear search"
-                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-background/55 backdrop-blur transition hover:bg-background/75"
-                  >
-                    <X className="h-4 w-4" aria-hidden />
-                  </button>
-                )}
+              <div className="mx-auto mb-6 max-w-xl">
+                <div className="glass flex items-center gap-2 rounded-full p-1.5 pl-4">
+                  <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <input
+                    type="search"
+                    value={fragmentSearch}
+                    onChange={(e) => setFragmentSearch(e.target.value)}
+                    placeholder={`Search ${wallCounts?.fragments ?? publicFragments.length} fragments…`}
+                    aria-label="Search fragments on this wall"
+                    className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  {fragmentSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setFragmentSearch("")}
+                      aria-label="Clear search"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-background/55 backdrop-blur transition hover:bg-background/75"
+                    >
+                      <X className="h-4 w-4" aria-hidden />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-center text-xs text-muted-foreground">
+                  {searchQuery
+                    ? `${shownFragments.length} matching ${shownFragments.length === 1 ? "fragment" : "fragments"} shown${entriesQuery.hasNextPage ? ", more below" : ""}. Clear the search to see the whole wall.`
+                    : "Looking for one in particular? Search by a word or a sender's name."}
+                </p>
               </div>
             )}
 
@@ -1193,7 +1267,7 @@ function Wall() {
                   </p>
                 </div>
               ) : (
-                <div className="mb-16 text-center">
+                <div className="visitor-only mb-16 text-center">
                   <p className="font-serif text-2xl leading-snug">
                     Nothing here yet.
                   </p>
@@ -1263,8 +1337,16 @@ function Wall() {
               </div>
               )
             )}
+            {/* Load more only exists past a full page of 50, so
+                a short wall never shows it. The hint says how
+                much of the wall is on screen. */}
             {entriesQuery.hasNextPage && (
               <div className="mb-14 text-center">
+                <p className="mb-3 text-sm text-muted-foreground">
+                  {searchQuery
+                    ? `Showing ${shownFragments.length} matching fragments so far. More matches are below.`
+                    : `Showing ${shownFragments.length}${wallCounts ? ` of ${wallCounts.fragments}` : ""} fragments. Older ones are below.`}
+                </p>
                 <button
                   type="button"
                   disabled={entriesQuery.isFetchingNextPage}
@@ -1291,15 +1373,19 @@ function Wall() {
               />
             )}
 
-            <div ref={formRef} className="mx-auto max-w-2xl scroll-mt-24">
+            <div ref={formRef} className="preview-hide mx-auto max-w-2xl scroll-mt-24">
               <div className="mb-6 text-center">
-                <h2 className="font-serif text-3xl sm:text-4xl text-gradient">Leave a fragment</h2>
-                <p className="mt-3 text-muted-foreground">
-                  {profile.custom_prompt?.trim() ||
-                    `A few words that will live on this wall, seal it for a future day, or flip the switch below and ask ${ownerName} a question instead.`}
-                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl text-gradient">
+                  {isPreviewVisitor ? "Your wall could look like this" : "Leave a fragment"}
+                </h2>
+                {!isPreviewVisitor && (
+                  <p className="mt-3 text-muted-foreground">
+                    {profile.custom_prompt?.trim() ||
+                      `A few words that will live on this wall, seal it for a future day, or flip the switch below and ask ${ownerName} a question instead.`}
+                  </p>
+                )}
               </div>
-              {previewMode && !isOwner ? (
+              {isPreviewVisitor ? (
                 <div className="glass rounded-2xl p-8 text-center">
                   <p className="text-muted-foreground">
                     This is where visitors leave their words. Yours could
@@ -1356,9 +1442,14 @@ function Wall() {
               wallUsername={profile.username}
               wallTheme={profile.theme}
               customTheme={parseCustomTheme(profile.custom_theme)}
+              previewMode={isPreviewVisitor}
             />
             {questionsQuery.hasNextPage && (
               <div className="mb-14 text-center">
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Showing {questions.length} questions so far. Older
+                  ones are below.
+                </p>
                 <button
                   type="button"
                   disabled={questionsQuery.isFetchingNextPage}
@@ -1379,9 +1470,9 @@ function Wall() {
         {/* Short create band for visitors (Angelic, 30 Dec
             2026), then the footer proper kept to two things:
             report this wall, and follow her on X. */}
-        {!isOwner && (
+        {!isOwner && !ownerPending && (
           <div
-            className="glass mx-auto mb-5 max-w-2xl rounded-3xl px-5 py-5"
+            className="visitor-only glass mx-auto mb-5 max-w-2xl rounded-3xl px-5 py-5"
             style={{ color: "var(--card-foreground)" }}
           >
             <div className="font-serif text-xl">
@@ -1420,11 +1511,11 @@ function Wall() {
           </div>
         )}
         <div className="flex flex-wrap justify-center gap-3">
-          {!isOwner && (
+          {!isOwner && !ownerPending && (
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+              className="visitor-only inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
             >
               <Flag className="h-3.5 w-3.5" aria-hidden /> Report wall
             </button>
@@ -1477,8 +1568,8 @@ function Wall() {
           leave pill on phones, clear of the Study Panel rail on
           the left. Dismissible for the session. Signed-in visitors go to their own
           wall, the owner never sees it. */}
-      {!isOwner && !previewMode && !createDismissed && !isProfileGrid && (
-        <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-30 flex items-center overflow-hidden rounded-full border border-border bg-card text-card-foreground shadow-lg sm:bottom-6 sm:right-6">
+      {!isOwner && !ownerPending && !previewMode && !createDismissed && !isProfileGrid && (
+        <div className="visitor-only preview-hide fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-30 flex items-center overflow-hidden rounded-full border border-border bg-card text-card-foreground shadow-lg sm:bottom-6 sm:right-6">
           {myProfile ? (
             <Link
               to="/$username"
@@ -1530,13 +1621,13 @@ function Wall() {
           shifting its centre right on that theme, respects the
           safe area, and hides near the form and footer (the
           observer above), so it never covers their actions. */}
-      {profile.wall_open && !isOwner && !previewMode && !isProfileGrid && (
+      {profile.wall_open && !isOwner && !ownerPending && !previewMode && !isProfileGrid && (
         <button
           type="button"
           onClick={scrollToForm}
           aria-hidden={!showPill}
           tabIndex={showPill ? 0 : -1}
-          className={`fixed z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-lg transition-all duration-300 motion-reduce:transition-none sm:hidden ${
+          className={`visitor-only preview-hide fixed z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-lg transition-all duration-300 motion-reduce:transition-none sm:hidden ${
             showPill
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-3 opacity-0"
@@ -1555,9 +1646,10 @@ function Wall() {
       )}
       {isProfileGrid && (
         <ProfileGridNav
-          isOwner={isOwner}
-          myUsername={myProfile?.username ?? null}
+          isOwner={isOwner || ownerPending}
+          myUsername={myProfile?.username ?? (ownerPending ? profile.username : null)}
           createTheme={carriedTheme(wallThemeName)}
+          previewMode={isPreviewVisitor}
           onWall={() => {
             setPgTab("grid");
             scrollToFragments();

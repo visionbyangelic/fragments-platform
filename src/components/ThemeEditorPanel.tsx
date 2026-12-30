@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTheme } from "@/context/ThemeContext";
 import { useSession } from "@/hooks/use-session";
-import { CUSTOM_THEME_NAME, isThemeName, themeDef, type ThemeName } from "@/lib/themes";
+import { CUSTOM_THEME_NAME, isThemeName, themeDef, themeLabel, type ThemeName } from "@/lib/themes";
 import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
 import { updateProfile, type Profile } from "@/lib/platform";
 import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadTimelineImage, uploadWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
 import { loadAllFonts } from "@/lib/fonts";
 import { COVER_PRESETS, TEXT_COVER_MAX, TEXT_COVER_SWATCHES, coverPresetFromValue, coverStyle, encodeTextCover, textCoverFromValue, type CoverPresetName, type TextCoverSwatchName } from "@/lib/covers";
-import { ThemePicker } from "@/components/ThemePicker";
+import { ThemePicker, ThemeSaveBar } from "@/components/ThemePicker";
 import { ThemeEditor } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -295,14 +295,20 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
 
   return (
     <div className="space-y-6">
-      <ThemePicker value={draftTheme} onChange={setDraftTheme} customTheme={draftCustom} />
+      <ThemePicker
+        value={draftTheme}
+        savedValue={savedTheme}
+        onChange={setDraftTheme}
+        customTheme={draftCustom}
+      />
 
       {draftTheme === CUSTOM_THEME_NAME && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
-          <p className="text-sm font-medium">Your colours</p>
+          <p className="text-sm font-medium">Custom editor — your colours</p>
           <p className="text-xs text-muted-foreground">
-            Pick three colours and the whole wall follows them. The
-            preview changes as you pick.
+            This is an editor, not a preset theme. Pick three colours
+            and the whole wall follows them. The preview changes as
+            you pick, and nothing is saved until Save theme below.
           </p>
           {(
             [
@@ -350,11 +356,11 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
 
       {(draftTheme === "timeline" || draftTheme === "profile-grid") && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
-          <p className="text-sm font-medium">{draftTheme === "timeline" ? "Timeline pictures" : "Profile picture"}</p>
+          <p className="text-sm font-medium">{draftTheme === "timeline" ? "Twitter pictures" : "Profile picture"}</p>
           <p className="text-xs text-muted-foreground">
             {draftTheme === "timeline"
-              ? "Timeline is a profile feed, so it gets a cover and a profile picture. Pick a cover below, upload your own profile picture. They show on Timeline and Profile Grid only, and wait here if you switch away and back."
-              : "Profile Grid is a profile page, so it gets a round profile picture, the same one Timeline uses. It shows on those two themes only and waits here if you switch away and back."}
+              ? "Twitter is a profile feed, so it gets a cover and a profile picture. Pick a cover below, upload your own profile picture. They show on Twitter and Instagram only, and wait here if you switch away and back."
+              : "Instagram is a profile page, so it gets a round profile picture, the same one Twitter uses. It shows on those two themes only and waits here if you switch away and back."}
           </p>
           {draftTheme === "timeline" && (
             <div className="space-y-2">
@@ -610,26 +616,27 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          onClick={handleSave}
-          disabled={!dirty || saving}
-          className="flex-1 rounded-full"
-        >
-          {saving ? "Saving…" : "Save theme"}
-        </Button>
-        <Button variant="secondary" onClick={handleCancel} className="rounded-full">
-          Cancel
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={() => setDraftOverrides(null)}
-          disabled={!draftOverrides}
-          className="rounded-full"
-        >
-          Reset to theme defaults
-        </Button>
-      </div>
+      {/* Sticky, so Save is reachable from anywhere in the
+          picker or the editor, and a preview can never read
+          as already saved. */}
+      <ThemeSaveBar
+        previewLabel={
+          draftTheme === CUSTOM_THEME_NAME
+            ? "your custom colours"
+            : themeLabel(draftTheme)
+        }
+        savedLabel={
+          savedTheme === CUSTOM_THEME_NAME
+            ? "your custom colours"
+            : themeLabel(savedTheme)
+        }
+        dirty={dirty}
+        saving={saving}
+        onSave={handleSave}
+        onCancel={handleCancel}
+        onReset={() => setDraftOverrides(null)}
+        resetDisabled={!draftOverrides}
+      />
     </div>
   );
 }

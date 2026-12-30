@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { CSSProperties } from "react";
-import { useSession } from "@/hooks/use-session";
+import { useLayoutEffect, useState, type CSSProperties } from "react";
+import { readOwnWallHint, useSession } from "@/hooks/use-session";
 import {
   DesignNote,
   DesignStyle,
@@ -45,7 +45,27 @@ const bigButton: CSSProperties = {
 };
 
 function Landing() {
-  const { profile, user, loading } = useSession();
+  const { profile, user, initialised, profileStatus } = useSession();
+  // The remembered own wall, read after mount so the first
+  // client render matches the server paint. It lets the
+  // corner link say "Your wall" before the profile fetch
+  // lands, instead of flashing "Sign in" at a signed-in
+  // owner and then swapping. The session check still has
+  // the last word: a settled signed-out answer wins.
+  const [hintUsername, setHintUsername] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    setHintUsername(readOwnWallHint()?.username ?? null);
+  }, []);
+  const settledSignedOut = initialised && !user;
+  const hintDead =
+    settledSignedOut ||
+    (user && (profileStatus === "none" || profileStatus === "error"));
+  const wallUsername = profile?.username ?? (hintDead ? null : hintUsername);
+  // Unknown is not signed out. Until the session answer is
+  // trustworthy, the corner holds its space empty and the
+  // big button is not yet a link, so neither can flash the
+  // wrong destination at the person looking at it.
+  const authKnown = initialised;
   const createTo = user ? "/gate" : "/signup";
 
   return (
@@ -84,28 +104,30 @@ function Landing() {
             }}
           >
             Fragments
-            {!loading && profile ? (
+            {wallUsername ? (
               <Link
                 to="/$username"
-                params={{ username: profile.username }}
+                params={{ username: wallUsername }}
                 style={{ fontSize: 15, padding: "12px 0", color: INK, textDecoration: "underline" }}
               >
                 Your wall
               </Link>
-            ) : !loading && user ? (
+            ) : user && profileStatus === "none" ? (
               <Link
                 to="/gate"
                 style={{ fontSize: 15, padding: "12px 0", color: INK, textDecoration: "underline" }}
               >
                 Finish setting up
               </Link>
-            ) : (
+            ) : settledSignedOut ? (
               <Link
                 to="/login"
                 style={{ fontSize: 15, padding: "12px 0", color: INK, textDecoration: "underline" }}
               >
                 Sign in
               </Link>
+            ) : (
+              <span aria-hidden style={{ fontSize: 15, padding: "12px 0", minWidth: 58 }} />
             )}
           </div>
           <h1
@@ -158,15 +180,18 @@ function Landing() {
               }}
             >
               <p style={{ margin: "0 0 6px", fontSize: 18, lineHeight: 1.4 }}>
-                One link, your wall. Friends leave kind words and
-                questions. You read, answer and keep the ones you love.
+                One link, your wall. Friends leave kind words and questions. You read, answer and
+                keep the ones you love.
               </p>
-              <Link
-                to={createTo}
-                style={{ ...bigButton, background: PAPER, color: INK }}
-              >
-                Create my wall
-              </Link>
+              {authKnown ? (
+                <Link to={createTo} style={{ ...bigButton, background: PAPER, color: INK }}>
+                  Create my wall
+                </Link>
+              ) : (
+                <span aria-hidden style={{ ...bigButton, background: PAPER, color: INK }}>
+                  Create my wall
+                </span>
+              )}
               {/* Preview mode, so a curious visitor cannot leave a
                   real fragment on Angelic's wall by accident. */}
               <a
@@ -228,11 +253,17 @@ function Landing() {
               fontSize: 13,
             }}
           >
-            <Link to="/privacy" style={{ color: INK }}>Privacy</Link>
+            <Link to="/privacy" style={{ color: INK }}>
+              Privacy
+            </Link>
             {" · "}
-            <Link to="/terms" style={{ color: INK }}>Terms</Link>
+            <Link to="/terms" style={{ color: INK }}>
+              Terms
+            </Link>
             {" · "}
-            <Link to="/faq" style={{ color: INK }}>FAQ</Link>
+            <Link to="/faq" style={{ color: INK }}>
+              FAQ
+            </Link>
           </p>
         </section>
       </main>

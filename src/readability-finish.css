@@ -223,7 +223,24 @@ html[data-theme="timeline"] .wall-page .wall-tabs .wall-tab.is-active {
 
 /* Primary button words always contrast their button, every
    theme and width. With an accent override the override
-   sheet picks black or white against the accent instead. */
-html:not([data-override-colors~="accent"]) .wall-page :is(button, a)[class*="bg-primary"]:not(.wall-tab) {
+   sheet picks black or white against the accent instead.
+   The class match is the whole token on purpose: a substring
+   match also caught bg-primary/15, the pale wash on a picked
+   quiz answer, and painted its words primary-foreground
+   (white on Strawberry Lemonade) over that pale wash. A
+   picked answer keeps its own foreground ink instead. */
+html:not([data-override-colors~="accent"]) .wall-page :is(button, a)[class~="bg-primary"]:not(.wall-tab) {
   color: var(--primary-foreground) !important;
+}
+
+/* The footer create band's button is a primary button, but
+   the theme finishes paint every footer link and button as
+   a quiet pill (white on Timeline), which stripped its
+   primary background and left the white primary words on
+   white. The quiet pill styling stays for Report and
+   Follow; a primary footer button keeps its primary
+   background, so its words contrast it. No !important: an
+   owner's accent override still wins over this. */
+html[data-theme] .wall-page footer :is(a, button)[class~="bg-primary"] {
+  background: var(--primary);
 }

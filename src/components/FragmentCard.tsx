@@ -21,11 +21,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { CUSTOM_THEME_NAME, THEMES, themeLabel } from "@/lib/themes";
-import {
-  renderFragmentCardPreview,
-  shareFragmentCard,
-} from "@/lib/share-card";
+import { CUSTOM_THEME_NAME, themeDef, themeLabel } from "@/lib/themes";
+import { renderFragmentCardPreview, shareCardThemes, shareFragmentCard } from "@/lib/share-card";
 import type { CustomTheme } from "@/lib/custom-theme";
 import {
   REACTION_KINDS,
@@ -114,7 +111,7 @@ export function ReactionRow({
       await toggleReaction(entryId, kind, getVisitorId());
       onReacted?.();
     } catch {
-      toast.error("Could not react");
+      toast.error("Could not react", { id: "fragment-card:Could not react" });
     } finally {
       setBusy(false);
     }
@@ -227,10 +224,10 @@ function FragmentShareButton({
         },
         { theme, size: "compact", customTheme },
       );
-      if (how === "downloaded") toast.success("Card saved. Post it anywhere 🤍");
+      if (how === "downloaded") toast.success("Card saved. Post it anywhere 🤍", { id: "fragment-card:Card saved. Post it anywhere 🤍" });
       setOpen(false);
     } catch {
-      toast.error("Could not make the card");
+      toast.error("Could not make the card", { id: "fragment-card:Could not make the card" });
     } finally {
       setSharing(false);
     }
@@ -298,7 +295,7 @@ function FragmentShareButton({
                   }}
                 />
               )}
-              {THEMES.map((t) => (
+              {shareCardThemes(wallTheme).map((t) => (
                 <button
                   key={t.name}
                   type="button"
@@ -322,7 +319,7 @@ function FragmentShareButton({
               {themeLabel(theme)} ·{" "}
               {theme === CUSTOM_THEME_NAME
                 ? "Your colours, your wall"
-                : (THEMES.find((t) => t.name === theme)?.blurb ?? "")}
+                : (themeDef(theme)?.blurb ?? "")}
             </p>
           </div>
 
@@ -335,9 +332,9 @@ function FragmentShareButton({
                   await navigator.clipboard.writeText(
                     `${window.location.origin}/${wallUsername}#fragment-${entryId}`,
                   );
-                  toast.success("Fragment link copied");
+                  toast.success("Fragment link copied", { id: "fragment-card:Fragment link copied" });
                 } catch {
-                  toast.error("Copy failed, long-press the link instead");
+                  toast.error("Copy failed, long-press the link instead", { id: "fragment-card:Copy failed, long-press the link instead" });
                 }
               }}
               className="mr-auto min-h-11 rounded-full"
@@ -404,20 +401,20 @@ export function FragmentCard({
   async function toggleVisibility() {
     try {
       await setEntryVisibility(entry.id, !entry.is_visible);
-      toast.success(entry.is_visible ? "Fragment hidden" : "Fragment shown");
+      toast.success(entry.is_visible ? "Fragment hidden" : "Fragment shown", { id: "fragment-card:visibility" });
       refreshEntries();
     } catch {
-      toast.error("Could not update fragment");
+      toast.error("Could not update fragment", { id: "fragment-card:Could not update fragment" });
     }
   }
 
   async function toggleFavorite() {
     try {
       await setEntryFavorite(entry.id, !entry.is_favorite);
-      toast.success(entry.is_favorite ? "Removed from favourites" : "Kept as a favourite");
+      toast.success(entry.is_favorite ? "Removed from favourites" : "Kept as a favourite", { id: "fragment-card:favourite" });
       refreshEntries();
     } catch {
-      toast.error("Could not update fragment");
+      toast.error("Could not update fragment", { id: "fragment-card:Could not update fragment" });
     }
   }
 
@@ -450,7 +447,7 @@ export function FragmentCard({
     setReplySaving(true);
     try {
       await saveReply(entry.id, replyText);
-      toast.success("Your reply is public on the wall");
+      toast.success("Your reply is public on the wall", { id: "fragment-card:Your reply is public on the wall" });
       setReplyOpen(false);
       onReacted?.();
     } catch (err) {
@@ -468,7 +465,7 @@ export function FragmentCard({
       setReplyOpen(false);
       onReacted?.();
     } catch {
-      toast.error("Could not remove the reply");
+      toast.error("Could not remove the reply", { id: "fragment-card:Could not remove the reply" });
     } finally {
       setReplySaving(false);
     }

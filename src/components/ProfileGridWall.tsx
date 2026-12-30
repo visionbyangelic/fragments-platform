@@ -56,6 +56,9 @@ interface HeaderProps {
   onCopyLink: () => void;
   onReport: () => void;
   themeControl?: ReactNode;
+  /** Previewing from the landing page: sending is off, so
+      every Leave a fragment entry here is hidden. */
+  previewMode?: boolean;
 }
 
 export function ProfileGridHeader({
@@ -77,6 +80,7 @@ export function ProfileGridHeader({
   onCopyLink,
   onReport,
   themeControl,
+  previewMode = false,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const name = displayName.trim() || username;
@@ -104,14 +108,18 @@ export function ProfileGridHeader({
         </div>
 
         <div className="relative flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBegin}
-            aria-label="Leave a fragment"
-            className="grid h-11 w-11 place-items-center"
-          >
-            <Plus className="h-7 w-7" aria-hidden />
-          </button>
+          {previewMode ? (
+            <span aria-hidden className="h-11 w-11" />
+          ) : (
+            <button
+              type="button"
+              onClick={onBegin}
+              aria-label="Leave a fragment"
+              className="visitor-only preview-hide grid h-11 w-11 place-items-center"
+            >
+              <Plus className="h-7 w-7" aria-hidden />
+            </button>
+          )}
           <p className="absolute left-1/2 -translate-x-1/2 text-[22px] font-bold tracking-tight">
             {username}
           </p>
@@ -239,7 +247,7 @@ export function ProfileGridHeader({
           </p>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className={`mt-4 grid gap-2 ${previewMode && !isOwner ? "grid-cols-1" : "grid-cols-2"}`}>
           {isOwner ? (
             <Link
               to="/gate"
@@ -247,11 +255,11 @@ export function ProfileGridHeader({
             >
               Edit profile
             </Link>
-          ) : (
+          ) : previewMode ? null : (
             <button
               type="button"
               onClick={onBegin}
-              className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition hover:opacity-90"
+              className="visitor-only preview-hide inline-flex min-h-11 items-center justify-center rounded-[10px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition hover:opacity-90"
             >
               Leave a fragment
             </button>
@@ -582,12 +590,14 @@ interface NavProps {
   isOwner: boolean;
   myUsername: string | null;
   createTheme: string | null;
+  /** Previewing: the leave item goes, the rest stays. */
+  previewMode?: boolean;
   onWall: () => void;
   onBegin: () => void;
   onQa: () => void;
 }
 
-export function ProfileGridNav({ isOwner, myUsername, createTheme, onWall, onBegin, onQa }: NavProps) {
+export function ProfileGridNav({ isOwner, myUsername, createTheme, previewMode = false, onWall, onBegin, onQa }: NavProps) {
   const item =
     "flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[12px] text-foreground";
   return (
@@ -595,15 +605,17 @@ export function ProfileGridNav({ isOwner, myUsername, createTheme, onWall, onBeg
       aria-label="Wall"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pb-[env(safe-area-inset-bottom,0px)]"
     >
-      <div className="mx-auto grid max-w-[680px] grid-cols-4">
+      <div className={`mx-auto grid max-w-[680px] ${previewMode ? "grid-cols-3" : "grid-cols-4"}`}>
         <button type="button" onClick={onWall} className={item} aria-label="Wall">
           <Grid3x3 className="h-6 w-6" aria-hidden />
           wall
         </button>
-        <button type="button" onClick={onBegin} className={item} aria-label="Leave a fragment">
-          <Plus className="h-7 w-7" aria-hidden />
-          leave
-        </button>
+        {!previewMode && (
+          <button type="button" onClick={onBegin} className={`${item} preview-hide`} aria-label="Leave a fragment">
+            <Plus className="h-7 w-7" aria-hidden />
+            leave
+          </button>
+        )}
         <button type="button" onClick={onQa} className={item} aria-label="Q&A">
           <MessageCircleQuestion className="h-6 w-6" aria-hidden />
           Q&amp;A
@@ -631,7 +643,7 @@ export function ProfileGridNav({ isOwner, myUsername, createTheme, onWall, onBeg
           <Link
             to="/signup"
             search={createTheme ? { theme: createTheme } : undefined}
-            className={item}
+            className={`${item} visitor-only`}
             aria-label="Create your wall"
           >
             <span className="pg-avatar-fallback grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold text-white">
