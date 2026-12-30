@@ -199,9 +199,22 @@ function WallCard({
   avatarUrl: string | null;
 }) {
   const cleanName = name.replace(/^@/, "").trim() || username;
-  const initial = cleanName.charAt(0).toUpperCase() || "F";
-  const headingSize =
-    cleanName.length <= 8 ? 96 : cleanName.length <= 12 ? 84 : cleanName.length <= 17 ? 72 : 60;
+  const hasAvatar = Boolean(avatarUrl);
+  const headingSize = hasAvatar
+    ? cleanName.length <= 8
+      ? 96
+      : cleanName.length <= 12
+        ? 84
+        : cleanName.length <= 17
+          ? 72
+          : 60
+    : cleanName.length <= 8
+      ? 132
+      : cleanName.length <= 12
+        ? 116
+        : cleanName.length <= 17
+          ? 96
+          : 80;
   const link = `myfragment.link/${username}`;
   const linkSize = link.length <= 24 ? 38 : link.length <= 30 ? 34 : 30;
 
@@ -258,36 +271,14 @@ function WallCard({
               border: `10px solid ${CREAM}`,
             }}
           />
-        ) : (
-          <div
-            style={{
-              position: "absolute",
-              left: 92,
-              top: 132,
-              width: 330,
-              height: 330,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxSizing: "border-box",
-              borderRadius: 999,
-              backgroundColor: PAPER,
-              color: POCKET,
-              border: `10px solid ${CREAM}`,
-              fontSize: 150,
-              fontWeight: 800,
-            }}
-          >
-            {initial}
-          </div>
-        )}
+        ) : null}
 
         <div
           style={{
             position: "absolute",
-            left: 500,
-            top: 164,
-            width: 640,
+            left: hasAvatar ? 500 : 92,
+            top: hasAvatar ? 164 : 126,
+            width: hasAvatar ? 640 : 980,
             display: "flex",
             flexDirection: "column",
             color: "#ffffff",
@@ -304,9 +295,9 @@ function WallCard({
         <div
           style={{
             position: "absolute",
-            left: 500,
+            left: hasAvatar ? 500 : 92,
             top: 442,
-            width: 474,
+            width: hasAvatar ? 474 : 560,
             height: 74,
             display: "flex",
             alignItems: "center",
