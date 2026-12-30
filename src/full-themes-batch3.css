@@ -973,6 +973,34 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   border-radius: 50%;
   background: linear-gradient(140deg, #f4a7c3, #1d9bf0);
 }
+/* The owner's own banner and profile picture, Timeline only
+   (30 Dec 2026). Unset, the blue cover band and gradient
+   circle above stand exactly as designed. */
+[data-theme="timeline"] .wall-page header .timeline-cover {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  max-width: none;
+  height: 128px;
+  object-fit: cover;
+}
+[data-theme="timeline"] .wall-page header .timeline-avatar {
+  position: absolute;
+  top: 86px;
+  left: 20px;
+  z-index: 2;
+  width: 92px;
+  height: 92px;
+  border: 4px solid #ffffff;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff;
+}
+[data-theme="timeline"] .wall-page header > div[class*="max-w-3xl"]:has(.timeline-avatar) h1::before {
+  display: none;
+}
 [data-theme="timeline"] .wall-page header h1::after {
   content: "✓";
   display: inline-grid;

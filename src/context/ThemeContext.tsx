@@ -147,6 +147,21 @@ export function applyThemeToDocument(
   // theme's own default.
   const cardStyle = overrides?.cardStyle ?? themeDef(name)?.cardStyle ?? "rounded";
   root.setAttribute("data-card-style", cardStyle);
+  // Which parts the owner actually changed. The override finish
+  // layer keys off these, so a wall with no overrides wears its
+  // theme exactly as designed, and a changed part wins over
+  // even a full theme's finish CSS (30 Dec 2026).
+  if (overrides?.font) root.setAttribute("data-override-font", overrides.font);
+  else root.removeAttribute("data-override-font");
+  if (overrides?.cardStyle) {
+    root.setAttribute("data-override-card-style", overrides.cardStyle);
+  } else root.removeAttribute("data-override-card-style");
+  if (overrides?.decorations) {
+    root.setAttribute("data-override-decorations", overrides.decorations.join(" "));
+  } else root.removeAttribute("data-override-decorations");
+  const colorKeys = overrides?.colors ? Object.keys(overrides.colors) : [];
+  if (colorKeys.length) root.setAttribute("data-override-colors", colorKeys.join(" "));
+  else root.removeAttribute("data-override-colors");
   if (name === CUSTOM_THEME_NAME) {
     // Custom keeps its fallback block until the colours land; the
     // inline variables then override it.

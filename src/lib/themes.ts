@@ -17,19 +17,15 @@
 // (cherry, rosewood, ocean, pink-dream, dusk, peach, vintage,
 // forest). A retired theme is not deleted: any wall already on one
 // keeps it, and the pickers still show it to that wall's owner.
-export type ThemeCategory =
-  | "New"
-  | "Pastel"
-  | "Kawaii"
-  | "Minimalist"
-  | "Romantic"
-  | "Nature"
-  | "Dark Academia"
-  | "Dreamy"
-  | "Y2K"
-  | "Dark"
-  | "Bold"
-  | "Classic";
+// Five fuller shelves, not twelve thin ones (30 Dec 2026):
+// the old list (Dreamy, Romantic, Pastel, Nature, Y2K, Dark
+// Academia, Kawaii, Minimalist, Dark, Bold, Classic) left
+// several categories holding a single theme, which read as
+// empty on a phone. Soft gathers the romantic/dreamy/pastel
+// walls, Calm the nature and minimal ones, Dark the night
+// walls including the older presets, Bold the loud and
+// playful ones. No theme was removed, only re-shelved.
+export type ThemeCategory = "New" | "Soft" | "Calm" | "Dark" | "Bold";
 
 export type ThemeFont = "cormorant" | "inter" | "baloo" | "caveat" | "vt323" | "great-vibes" | "instrument-serif" | "fredoka" | "archivo" | "zen-maru" | "playfair" | "press-start" | "quicksand";
 
@@ -109,8 +105,7 @@ export interface ThemeDef {
   name: string;
   label: string;
   blurb: string;
-  /** Gallery category. The nine retired presets sit under Classic,
-      below the current presets, so nothing anyone loved is taken away. */
+  /** Gallery category: one of the five fuller shelves. */
   category: ThemeCategory;
   font: ThemeFont;
   cardStyle: CardStyle;
@@ -121,12 +116,15 @@ export interface ThemeDef {
       an audit found seven near-duplicate groups in the gallery. */
   retired?: boolean;
   /** A full look: the theme's finish CSS paints its own
-      background, colours, type and card shape. The owner's
-      wallpaper picture steps aside for it, and the customise
-      editor hides the controls its finish would ignore. This
-      flag is the one list; wallpaper.ts derives its set from
-      it, so a new full theme cannot repeat the 29 Dec bug
-      where the picture painted back over the theme. */
+      background, colours, type and card shape, and the
+      owner's wallpaper picture steps aside for it. The
+      customise editor still offers colours, type, cards and
+      decorations on top: owner overrides win over the finish
+      (theme-overrides-finish.css), and with no overrides the
+      theme looks exactly as designed. This flag is the one
+      list; wallpaper.ts derives its set from it, so a new
+      full theme cannot repeat the 29 Dec bug where the
+      picture painted back over the theme. */
   fullLook?: boolean;
   /** The five editor colours in hex, matching the theme's CSS.
       The customisation editor starts its pickers here, and only
@@ -298,7 +296,7 @@ export const THEMES: ThemeDef[] = [
     retired: true,
     label: "Cherry Blossom",
     blurb: "Blush pink, petals, delicate serif",
-    category: "Romantic",
+    category: "Soft",
     font: "cormorant",
     cardStyle: "paper",
     decorations: ["flowers"],
@@ -309,7 +307,7 @@ export const THEMES: ThemeDef[] = [
     name: "coquette",
     label: "Coquette",
     blurb: "Bows, blush and script — the pretty pink wall",
-    category: "Romantic",
+    category: "Soft",
     font: "great-vibes",
     cardStyle: "rounded",
     decorations: ["bows", "hearts", "sparkles", "flowers"],
@@ -320,7 +318,7 @@ export const THEMES: ThemeDef[] = [
     name: "cloud",
     label: "Cloud Nine",
     blurb: "Soft sky, drifting clouds",
-    category: "Dreamy",
+    category: "Soft",
     font: "baloo",
     cardStyle: "floating",
     decorations: ["clouds"],
@@ -331,7 +329,7 @@ export const THEMES: ThemeDef[] = [
     name: "moonlight",
     label: "Moonlight",
     blurb: "Lavender night, tiny stars",
-    category: "Dreamy",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: ["stars", "sparkles"],
@@ -342,7 +340,7 @@ export const THEMES: ThemeDef[] = [
     name: "matcha",
     label: "Matcha Garden",
     blurb: "Soft green morning",
-    category: "Nature",
+    category: "Calm",
     font: "cormorant",
     cardStyle: "minimal",
     decorations: [],
@@ -353,7 +351,7 @@ export const THEMES: ThemeDef[] = [
     name: "love-letter",
     label: "Love Letter",
     blurb: "Cream paper, dusty rose, handwritten",
-    category: "Romantic",
+    category: "Soft",
     font: "caveat",
     cardStyle: "paper",
     decorations: ["hearts", "bows"],
@@ -364,7 +362,7 @@ export const THEMES: ThemeDef[] = [
     name: "y2k",
     label: "Y2K Dream",
     blurb: "Glossy pink, purple, sparkles",
-    category: "Y2K",
+    category: "Bold",
     font: "baloo",
     cardStyle: "floating",
     decorations: ["stars", "sparkles"],
@@ -375,7 +373,7 @@ export const THEMES: ThemeDef[] = [
     name: "lavender",
     label: "Lavender Dream",
     blurb: "Soft lilac, gentle gradients",
-    category: "Pastel",
+    category: "Soft",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: ["flowers"],
@@ -386,7 +384,7 @@ export const THEMES: ThemeDef[] = [
     name: "sunshine",
     label: "Sunshine",
     blurb: "Butter yellow, daisies, warm orange",
-    category: "Pastel",
+    category: "Soft",
     font: "baloo",
     cardStyle: "rounded",
     decorations: ["daisies"],
@@ -397,7 +395,7 @@ export const THEMES: ThemeDef[] = [
     name: "dark-academia",
     label: "Dark Academia",
     blurb: "Espresso, burgundy, antique gold",
-    category: "Dark Academia",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "paper",
     decorations: [],
@@ -409,7 +407,7 @@ export const THEMES: ThemeDef[] = [
     retired: true,
     label: "Ocean Blue",
     blurb: "Muted blue, seafoam, calm waves",
-    category: "Nature",
+    category: "Calm",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: [],
@@ -420,7 +418,7 @@ export const THEMES: ThemeDef[] = [
     name: "pixel",
     label: "Pixel Love",
     blurb: "Retro pixels, tiny hearts",
-    category: "Kawaii",
+    category: "Bold",
     font: "vt323",
     cardStyle: "minimal",
     decorations: ["hearts", "stars"],
@@ -431,7 +429,7 @@ export const THEMES: ThemeDef[] = [
     name: "minimal",
     label: "Minimal",
     blurb: "Cream, charcoal, clean type",
-    category: "Minimalist",
+    category: "Calm",
     font: "inter",
     cardStyle: "minimal",
     decorations: [],
@@ -442,7 +440,7 @@ export const THEMES: ThemeDef[] = [
     name: "dreamy-pink-sky",
     label: "Dreamy Pink Sky",
     blurb: "Pastel pink sky, clouds, butterflies",
-    category: "Dreamy",
+    category: "Soft",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: ["flowers", "clouds", "butterflies", "bows", "stars", "sparkles"],
@@ -453,7 +451,7 @@ export const THEMES: ThemeDef[] = [
     name: "sunset-blaze",
     label: "Sunset Blaze",
     blurb: "Golden hour, warm and bold",
-    category: "Pastel",
+    category: "Soft",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: ["clouds", "stars", "sparkles"],
@@ -475,7 +473,7 @@ export const THEMES: ThemeDef[] = [
     name: "desert-dunes",
     label: "Desert Dunes",
     blurb: "Warm sand, terracotta, open sky",
-    category: "Nature",
+    category: "Calm",
     font: "caveat",
     cardStyle: "paper",
     decorations: ["flowers", "sparkles"],
@@ -486,7 +484,7 @@ export const THEMES: ThemeDef[] = [
     name: "mint-cloud",
     label: "Mint Cloud",
     blurb: "Fresh mint, soft and clean",
-    category: "Pastel",
+    category: "Soft",
     font: "baloo",
     cardStyle: "floating",
     decorations: ["daisies", "butterflies", "sparkles"],
@@ -498,7 +496,7 @@ export const THEMES: ThemeDef[] = [
     retired: true,
     label: "Rosewood",
     blurb: "Deep wine, soft romance",
-    category: "Romantic",
+    category: "Soft",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: ["flowers", "hearts", "sparkles"],
@@ -509,7 +507,7 @@ export const THEMES: ThemeDef[] = [
     name: "arctic",
     label: "Arctic",
     blurb: "Ice blue, crisp and calm",
-    category: "Minimalist",
+    category: "Calm",
     font: "inter",
     cardStyle: "minimal",
     decorations: ["clouds", "stars", "sparkles"],
@@ -520,7 +518,7 @@ export const THEMES: ThemeDef[] = [
     name: "dreamy-rose",
     label: "Dreamy Rose",
     blurb: "Soft rose, deep plum, quiet romance",
-    category: "Dreamy",
+    category: "Soft",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: ["clouds", "stars", "sparkles", "flowers", "butterflies"],
@@ -553,7 +551,7 @@ export const THEMES: ThemeDef[] = [
     name: "whimsi",
     label: "Whimsi",
     blurb: "Pastel sky, cream cards, playful stickers",
-    category: "Pastel",
+    category: "Soft",
     font: "instrument-serif",
     cardStyle: "rounded",
     decorations: ["hearts", "stars", "sparkles"],
@@ -566,22 +564,16 @@ export const THEME_CATEGORIES: ThemeCategory[] = [
   // New themes lead the gallery, so the freshest walls are the
   // first set anyone sees when they open the picker.
   "New",
-  "Dreamy",
-  "Romantic",
-  "Pastel",
-  "Nature",
-  "Y2K",
-  "Dark Academia",
-  "Kawaii",
-  "Minimalist",
+  "Soft",
+  "Calm",
   "Dark",
   "Bold",
-  "Classic",
 ];
 
-// The nine retired presets (26 Nov 2026). They were never removed —
-// the trial only hid them — and now they sit in the gallery under
-// Classic, below the current presets, so a wall that loved one keeps it.
+// The older presets (26 Nov 2026). They were never removed —
+// the trial only hid the retired ones — and they sit in the
+// gallery on the same shelves as everything else, so a wall
+// that loved one keeps it.
 // Matcha and Cloud Nine are not listed here: they survived the
 // rebuild as new themes with the same names and the same CSS, so a
 // wall on either resolves through THEMES and looks identical.
@@ -591,7 +583,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     retired: true,
     label: "Dusk",
     blurb: "Deep blue violet night",
-    category: "Classic",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: [],
@@ -603,7 +595,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     retired: true,
     label: "Pink Dream",
     blurb: "Soft pink sanctuary",
-    category: "Classic",
+    category: "Soft",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: [],
@@ -614,7 +606,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     name: "midnight",
     label: "Midnight Ink",
     blurb: "Near black, silver moonlight",
-    category: "Classic",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: [],
@@ -626,7 +618,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     retired: true,
     label: "Vintage Letter",
     blurb: "Warm paper and sepia ink",
-    category: "Classic",
+    category: "Calm",
     font: "cormorant",
     cardStyle: "paper",
     decorations: [],
@@ -637,7 +629,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     name: "lagoon",
     label: "Lagoon",
     blurb: "Deep teal, sea glass light",
-    category: "Classic",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: [],
@@ -648,7 +640,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     name: "ember",
     label: "Ember",
     blurb: "Warm sunset, low light",
-    category: "Classic",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: [],
@@ -660,7 +652,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     retired: true,
     label: "Forest Night",
     blurb: "Deep green, after rain",
-    category: "Classic",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: [],
@@ -672,7 +664,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     retired: true,
     label: "Peach Soda",
     blurb: "Fizzy peach, polka dots",
-    category: "Classic",
+    category: "Soft",
     font: "baloo",
     cardStyle: "floating",
     decorations: [],
@@ -683,7 +675,7 @@ export const LEGACY_THEMES: ThemeDef[] = [
     name: "starry",
     label: "Starry Night",
     blurb: "Deep blue, tiny stars",
-    category: "Classic",
+    category: "Dark",
     font: "cormorant",
     cardStyle: "rounded",
     decorations: ["stars"],

@@ -106,6 +106,17 @@ export const OVERRIDE_VAR_KEYS = [
   "--gradient-sanctuary",
   "--gradient-aura",
   "--font-serif",
+  // The owner's picks, named plainly for the override finish
+  // layer (theme-overrides-finish.css). The full themes paint
+  // their own colours and type in finish CSS that never reads
+  // the variables above, so the layer repaints the wall from
+  // these instead, only for the fields the owner changed.
+  "--override-bg",
+  "--override-accent",
+  "--override-secondary",
+  "--override-card",
+  "--override-ink",
+  "--override-font",
 ] as const;
 
 function hexWithAlpha(hex: string, alpha: number): string {
@@ -174,8 +185,14 @@ export function buildOverrideVars(overrides: ThemeOverrides): {
     vars["--gradient-sanctuary"] =
       `linear-gradient(135deg, ${colors.bg}, ${colors.card} 50%, ${colors.bg})`;
   }
+  if (colors.bg) vars["--override-bg"] = colors.bg;
+  if (colors.accent) vars["--override-accent"] = colors.accent;
+  if (colors.secondary) vars["--override-secondary"] = colors.secondary;
+  if (colors.card) vars["--override-card"] = colors.card;
+  if (colors.ink) vars["--override-ink"] = colors.ink;
   if (overrides.font) {
     vars["--font-serif"] = THEME_FONT_STACKS[overrides.font];
+    vars["--override-font"] = THEME_FONT_STACKS[overrides.font];
   }
   return { vars, colorScheme };
 }

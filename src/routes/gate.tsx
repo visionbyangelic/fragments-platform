@@ -71,7 +71,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { PENDING_PROFILE_KEY } from "./signup";
+import {
+  carriedTheme,
+  clearPendingProfile,
+  readPendingProfile,
+} from "@/lib/pending-wall";
 import { WallDecorations } from "@/components/WallDecorations";
 import { CUSTOM_THEME_NAME, isThemeName, themeDef } from "@/lib/themes";
 import {
@@ -106,13 +110,12 @@ function ClaimWallForm({
 }) {
   const { setTheme } = useTheme();
   const navigate = useNavigate();
-  const pending = (() => {
-    try {
-      return JSON.parse(localStorage.getItem(PENDING_PROFILE_KEY) ?? "{}");
-    } catch {
-      return {};
-    }
-  })();
+  const pending = readPendingProfile();
+  // The theme of the wall they fell for before signing up,
+  // carried through Google or email in localStorage. Their
+  // wall is born wearing it; an unknown or retired name in
+  // storage is ignored and the usual random theme stands.
+  const carried = carriedTheme(pending.theme);
   const [username, setUsername] = useState<string>(pending.username ?? "");
   const [displayName, setDisplayName] = useState<string>(
     pending.display_name ?? googleName ?? "",
@@ -120,6 +123,10 @@ function ClaimWallForm({
   const [touched, setTouched] = useState(Boolean(pending.username));
   const [state, setState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
+  // Newsletter consent: explicit, default off, never bundled
+  // into claiming. The address already lives in Auth; this
+  // records permission to use it for updates (30 Dec 2026).
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
 
   // Google gives a name and an email but no wall address, and the
   // address must be unique, so this one step stays. Everything
@@ -194,9 +201,24 @@ function ClaimWallForm({
         username: name,
         display_name: displayName.trim() || googleName?.trim() || name,
         auth_user_id: userId,
+        ...(carried ? { theme: carried } : {}),
       });
+      if (newsletterOptIn) {
+        // Consent saves as its own step, so a database that
+        // has not run migration 015 yet never blocks claiming.
+        try {
+          await updateProfile(created.id, {
+            newsletter_opt_in: true,
+            newsletter_opt_in_at: new Date().toISOString(),
+          });
+        } catch {
+          toast.error(
+            "Your wall is claimed, but the newsletter signup could not save yet. You can turn it on in your gate.",
+          );
+        }
+      }
       if (isThemeName(created.theme)) setTheme(created.theme);
-      localStorage.removeItem(PENDING_PROFILE_KEY);
+      clearPendingProfile();
       toast.success("Your wall is live");
       onClaimed();
       navigate({ to: "/$username", params: { username: name } });
@@ -208,64 +230,94 @@ function ClaimWallForm({
   }
 
   const linkName = normalizeUsername(username);
+  const firstName = googleName?.split(" ")[0];
+  const carriedDef = carried ? themeDef(carried) : undefined;
+  // Warm cream, one card (V1, approved by Angelic 30 Dec 2026
+  // after the pocket-of-notes shell read as mad ugly). The
+  // link preview line explains itself, fields stay prefilled,
+  // one tap still claims. Logic unchanged.
   return (
-    <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-y-auto bg-[#faf3e7] px-4 py-6 text-[#2b2135]">
-      <div className="w-full max-w-sm rounded-[28px] border border-[#e8d9c8] bg-[#fffaf3] p-6 shadow-[0_18px_45px_rgba(122,84,40,0.14)] sm:p-7">
-        <p className="font-serif text-lg italic">Fragments</p>
-        <h1 className="mt-4 font-serif text-[28px] leading-tight">
-          {googleName ? `Welcome, ${googleName.split(" ")[0]}.` : "Almost there."}
+    <div className="min-h-[100dvh] overflow-y-auto bg-[#fdf6ec] px-5 py-7 text-[#3d2c22]">
+      <p className="text-center font-serif text-[20px] font-bold tracking-tight">
+        fragments<span className="text-[#c65d3b]">.</span>
+      </p>
+      <div className="mx-auto mt-8 w-full max-w-[430px] rounded-[28px] bg-white px-6 pb-7 pt-8 shadow-[0_18px_44px_rgba(120,72,40,0.10)]">
+        <h1 className="font-serif text-[31px] font-semibold leading-[1.15] tracking-tight">
+          {firstName ? `Welcome, ${firstName}` : "Welcome"}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#6f5b52]">
-          Your wall needs one address of its own. We picked one for
-          you; change it if you like, then tap once.
+        <p className="mt-2.5 text-[15px] leading-relaxed text-[#8a7466]">
+          One last step. Pick the name people see and the link they tap.
         </p>
-        <form onSubmit={claim} className="mt-5 space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="claim-username" className="text-[13px]">Your link</Label>
-            <div className="flex items-center rounded-2xl border border-[#e0cdb2] bg-white px-3.5 focus-within:border-[#c46a8a]">
-              <span className="shrink-0 text-sm text-[#9a7f72]">myfragment.link/</span>
-              <input
-                id="claim-username"
-                required
-                value={username}
-                onChange={(e) => {
-                  setTouched(true);
-                  setUsername(e.target.value);
-                }}
-                placeholder="yourname"
-                autoCapitalize="none"
-                autoCorrect="off"
-                className="min-h-11 min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none"
-              />
-              {state === "ok" && <span aria-hidden className="shrink-0 text-sm text-[#3f7a4e]">✓</span>}
-            </div>
-            <p className="min-h-4 text-xs text-[#8a6f62]" aria-live="polite">
-              {state === "checking" && "Checking that name…"}
-              {state === "ok" && "That link is yours if you want it."}
-              {state === "taken" && "That username is taken. Try another."}
-              {state === "reserved" && "That name belongs to Fragments — pick another one."}
-              {state === "invalid" && "3 to 20 characters: small letters, numbers, underscores."}
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="claim-display" className="text-[13px]">Name on your wall</Label>
-            <Input
-              id="claim-display"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="How your wall greets people"
-              className="min-h-11 rounded-2xl border-[#e0cdb2] bg-white text-[15px]"
+        <p className="mt-6 overflow-hidden text-ellipsis whitespace-nowrap rounded-2xl bg-[#fdf6ec] px-3.5 py-3.5 text-[12.5px]">
+          <strong className="font-semibold">myfragment.link/{linkName || "yourname"}</strong>
+          {state === "ok" && <span className="font-semibold text-[#4c8a52]">{"  "}✓ available</span>}
+        </p>
+        <form onSubmit={claim}>
+          <label htmlFor="claim-display" className="mt-5 block text-[13px] font-semibold text-[#6b5546]">
+            Name on your wall
+          </label>
+          <input
+            id="claim-display"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="Heaven, Angelic, anything"
+            className="mt-2 w-full rounded-[14px] border-[1.5px] border-[#ead9c8] bg-white px-4 py-3.5 text-[16px] text-[#3d2c22] outline-none placeholder:text-[#b09a88] focus:border-[#c65d3b]"
+          />
+          <label htmlFor="claim-username" className="mt-5 block text-[13px] font-semibold text-[#6b5546]">
+            Your link
+          </label>
+          <div className="mt-2 flex items-center rounded-[14px] border-[1.5px] border-[#ead9c8] bg-white px-4 focus-within:border-[#c65d3b]">
+            <span className="shrink-0 text-[14px] text-[#b09a88]">myfragment.link/</span>
+            <input
+              id="claim-username"
+              required
+              value={username}
+              onChange={(e) => {
+                setTouched(true);
+                setUsername(e.target.value);
+              }}
+              placeholder="yourname"
+              autoCapitalize="none"
+              autoCorrect="off"
+              className="min-w-0 flex-1 bg-transparent py-3.5 pl-0.5 text-[16px] font-semibold text-[#3d2c22] outline-none placeholder:text-[#b09a88]"
             />
+            {state === "ok" && <span aria-hidden className="shrink-0 font-bold text-[#4c8a52]">✓</span>}
           </div>
-          <Button
+          <p className="mt-1.5 min-h-4 text-xs font-medium text-[#8a7466]" aria-live="polite">
+            {state === "checking" && "Checking that name…"}
+            {state === "taken" && "That username is taken. Try another."}
+            {state === "reserved" && "That name belongs to Fragments. Pick another one."}
+            {state === "invalid" && "3 to 20 characters: small letters, numbers, underscores."}
+          </p>
+          {carriedDef && !carriedDef.retired && (
+            <p className="mt-3 text-[13.5px] text-[#8a7466]">
+              <span aria-hidden className="mr-1.5 inline-block h-[9px] w-[9px] rounded-full bg-[#f4a7bb] align-middle" />
+              Your wall starts in {carriedDef.label}
+            </p>
+          )}
+          <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[14px] leading-snug text-[#6b5546]">
+            <input
+              type="checkbox"
+              checked={newsletterOptIn}
+              onChange={(e) => setNewsletterOptIn(e.target.checked)}
+              className="mt-0.5 h-[19px] w-[19px] shrink-0 cursor-pointer appearance-none rounded-[5px] border-[1.5px] border-[#d8c3ae] bg-white checked:border-[#c65d3b] checked:bg-[#c65d3b]"
+            />
+            <span>
+              Email me Fragments updates and the newsletter
+              <span className="mt-0.5 block text-xs text-[#8a7466]">
+                Optional, off unless you tick it. Turn it off any time in your gate.
+              </span>
+            </span>
+          </label>
+          <button
             type="submit"
             disabled={busy || !linkName || state === "checking" || state === "taken" || state === "reserved" || state === "invalid"}
-            className="min-h-12 w-full rounded-full bg-[#c94f7c] text-[15px] font-semibold text-white hover:bg-[#b8436e]"
+            className="mt-7 w-full rounded-full bg-[#c65d3b] py-4 text-[16px] font-semibold text-white transition-opacity disabled:opacity-50"
           >
-            {busy ? "Claiming…" : linkName ? `Claim this link` : "Claim my wall"}
-          </Button>
-          <p className="text-center text-xs text-[#9a7f72]">
-            You can change your theme and words any time in your gate.
+            {busy ? "Claiming…" : "Claim my wall"}
+          </button>
+          <p className="mt-4 text-center text-[13px] text-[#b09a88]">
+            Change the name, link and theme anytime in your gate.
           </p>
         </form>
       </div>
@@ -459,6 +511,7 @@ function GatePage() {
   const [wallOpen, setWallOpen] = useState(true);
   const [approveMode, setApproveMode] = useState(false);
   const [emailNotifications, setEmailNotifications] = useState(true);
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
   // Profile richness (migration 012): tagline, about, rules and
   // the currently line. They save on their own button so a wall
@@ -509,6 +562,7 @@ function GatePage() {
       setWallOpen(profile.wall_open);
       setApproveMode(profile.approve_mode ?? false);
       setEmailNotifications(profile.email_notifications ?? true);
+      setNewsletterOptIn(profile.newsletter_opt_in ?? false);
       setCustomPrompt(profile.custom_prompt ?? "");
       setTagline(profile.tagline ?? "");
       setAbout(profile.about ?? "");
@@ -877,6 +931,28 @@ function GatePage() {
     }
   }
 
+  // Newsletter consent saves the moment it changes, with the
+  // time it was given, so the record is exact. Turning it
+  // off clears both.
+  async function toggleNewsletterOptIn(value: boolean) {
+    setNewsletterOptIn(value);
+    try {
+      await updateProfile(profile!.id, {
+        newsletter_opt_in: value,
+        newsletter_opt_in_at: value ? new Date().toISOString() : null,
+      });
+      toast.success(
+        value
+          ? "You are on the list for Fragments updates"
+          : "Newsletter emails are off",
+      );
+      refreshProfile(session);
+    } catch {
+      setNewsletterOptIn(!value);
+      toast.error("That switch needs the database update first. Nothing changed");
+    }
+  }
+
   async function approvePending(entryId: string) {
     try {
       await setEntryVisibility(entryId, true);
@@ -1022,7 +1098,7 @@ function GatePage() {
   });
 
   return (
-    <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]">
+    <div className="gate-page flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]">
       <WallDecorations decorations={gateDecorations} />
       <div className="relative flex min-h-0 flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-3 px-5 py-3 sm:px-6 sm:py-5">
@@ -1774,6 +1850,24 @@ function GatePage() {
                 onCheckedChange={setEmailNotifications}
               />
             </div>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label htmlFor="newsletter-opt-in">
+                  Fragments updates and newsletter
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Email me Fragments updates and the newsletter
+                  {user?.email ? ` at ${user.email}` : ""}. Off unless
+                  you choose it, and only opted-in addresses are ever
+                  used. This switch saves right away.
+                </p>
+              </div>
+              <Switch
+                id="newsletter-opt-in"
+                checked={newsletterOptIn}
+                onCheckedChange={toggleNewsletterOptIn}
+              />
+            </div>
             <Button onClick={saveSettings} disabled={saving} className="w-full rounded-full">
               {saving ? "Saving…" : "Save settings"}
             </Button>
@@ -1858,10 +1952,10 @@ function GatePage() {
           if (!v) dismissWelcome();
         }}
       >
-        <DialogContent className="glass max-h-[85dvh] overflow-y-auto border-none sm:max-w-md">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[28px] border border-[#e8d9c8] bg-[#fffaf3] text-[#2b2135] shadow-[0_18px_45px_rgba(122,84,40,0.2)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl">
-              Your wall is live — make it yours
+            <DialogTitle className="font-serif text-[26px] leading-tight">
+              Your wall is live. Make it yours.
             </DialogTitle>
             <DialogDescription>
               Your wall was born in a random theme. Take a minute to make
@@ -1870,9 +1964,9 @@ function GatePage() {
               is the moment your wall comes alive.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-3xl border border-border bg-background/50 p-4 text-center">
-            <p className="text-sm font-medium">Share your link</p>
-            <p className="mt-1 truncate text-sm text-muted-foreground">
+          <div className="rounded-[22px] border-2 border-dashed border-[#e0cdb2] bg-white/70 p-4 text-center">
+            <p className="text-[13px] font-bold uppercase tracking-wide text-[#8a7a72]">Your link</p>
+            <p className="mt-1 truncate font-serif text-lg font-semibold">
               myfragment.link/{profile.username}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -1889,7 +1983,7 @@ function GatePage() {
                 <Copy className="mr-2 h-4 w-4" /> Copy link
               </Button>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 text-xs font-semibold text-[#8a7a72]">
               Put it in your bio or on your status. Nobody needs an
               account to leave you a fragment.
             </p>

@@ -300,7 +300,7 @@ export function WallThemeControl({ profile, onSaved, onPreviewDecorations }: Pro
             </div>
 
             <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Classic
+              More looks
             </p>
             <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
               {visibleLegacy.map((t) => (

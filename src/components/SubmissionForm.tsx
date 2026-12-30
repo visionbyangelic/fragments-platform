@@ -11,6 +11,7 @@ import { notifyWallOwner } from "@/lib/notify";
 import { useSession } from "@/hooks/use-session";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { carriedTheme } from "@/lib/pending-wall";
 
 /** What just landed, so the wall can answer the send properly:
     refresh, and scroll to the new fragment only when it is
@@ -74,7 +75,8 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
   // who just left something heartfelt and has no wall of their
   // own gets one gentle invitation, once ever: dismissing it, or
   // simply letting it pass, means it never asks again. The
-  // footer keeps its quiet "Get your own wall" either way.
+  // footer keeps its create-your-own-wall band either way,
+  // and both carry this wall's theme into signup.
   function successToast(message: string) {
     let invite = false;
     try {
@@ -96,8 +98,16 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
       description: "Want a wall of your own, for fragments like this one?",
       duration: 9000,
       action: {
-        label: "Claim my wall",
-        onClick: () => void navigate({ to: "/signup" }),
+        label: "Create my wall",
+        onClick: () => {
+          const theme = carriedTheme(
+            document.documentElement.dataset.theme,
+          );
+          void navigate({
+            to: "/signup",
+            search: theme ? { theme } : undefined,
+          });
+        },
       },
     });
   }

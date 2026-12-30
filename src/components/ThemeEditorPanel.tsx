@@ -6,7 +6,7 @@ import { CUSTOM_THEME_NAME, isThemeName, themeDef, type ThemeName } from "@/lib/
 import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
 import { updateProfile, type Profile } from "@/lib/platform";
-import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
+import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadTimelineImage, uploadWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ThemeEditor } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
@@ -122,6 +122,76 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     }
   }
 
+  // Timeline's banner and profile picture: shown only while
+  // Timeline is the draft theme, saved the moment they are
+  // picked like the wallpaper. They render on Timeline alone;
+  // other themes stay picture-free and the pictures wait.
+  const [timelineBusy, setTimelineBusy] = useState<"banner" | "avatar" | null>(null);
+  const [timelineError, setTimelineError] = useState<string | null>(null);
+  const [timelineUrls, setTimelineUrls] = useState<{
+    banner: string | null;
+    avatar: string | null;
+  }>({ banner: null, avatar: null });
+  useEffect(() => {
+    setTimelineUrls({
+      banner: profile.timeline_banner_url ?? null,
+      avatar: profile.timeline_avatar_url ?? null,
+    });
+  }, [profile.timeline_banner_url, profile.timeline_avatar_url]);
+  const bannerFileRef = useRef<HTMLInputElement>(null);
+  const avatarFileRef = useRef<HTMLInputElement>(null);
+
+  async function handleTimelineFile(kind: "banner" | "avatar", file: File | undefined) {
+    if (!file || timelineBusy) return;
+    if (!profile.auth_user_id) {
+      setTimelineError("Sign in again — your account could not be confirmed.");
+      return;
+    }
+    const previous = timelineUrls[kind];
+    setTimelineBusy(kind);
+    setTimelineError(null);
+    try {
+      const url = await uploadTimelineImage(file, profile.auth_user_id, kind);
+      await updateProfile(profile.id, {
+        [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]: url,
+      });
+      if (previous) await deleteWallpaperByUrl(previous);
+      setTimelineUrls((u) => ({ ...u, [kind]: url }));
+      toast.success(
+        kind === "banner" ? "Banner set — open your wall to see it" : "Profile picture set",
+      );
+      refreshProfile(session);
+      onSaved?.();
+    } catch (e) {
+      setTimelineError(
+        e instanceof Error ? e.message : "That picture could not be used.",
+      );
+    } finally {
+      setTimelineBusy(null);
+    }
+  }
+
+  async function handleRemoveTimeline(kind: "banner" | "avatar") {
+    const previous = timelineUrls[kind];
+    if (!previous || timelineBusy) return;
+    setTimelineBusy(kind);
+    setTimelineError(null);
+    try {
+      await updateProfile(profile.id, {
+        [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]: null,
+      });
+      await deleteWallpaperByUrl(previous);
+      setTimelineUrls((u) => ({ ...u, [kind]: null }));
+      toast.success(kind === "banner" ? "Banner removed" : "Profile picture removed");
+      refreshProfile(session);
+      onSaved?.();
+    } catch {
+      setTimelineError("Could not remove that picture — try again.");
+    } finally {
+      setTimelineBusy(null);
+    }
+  }
+
   const dirty =
     draftTheme !== savedTheme ||
     JSON.stringify(draftCustom) !== JSON.stringify(savedCustom) ||
@@ -233,6 +303,101 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           deleted. Use Reset to theme defaults below if you want
           this theme exactly as it comes.
         </p>
+      )}
+
+      {draftTheme === "timeline" && (
+        <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
+          <p className="text-sm font-medium">Timeline pictures</p>
+          <p className="text-xs text-muted-foreground">
+            Timeline is a profile feed, so it gets a banner and a
+            profile picture. They show on Timeline only — every
+            other theme stays picture-free, and your pictures
+            wait here if you switch away and back.
+          </p>
+          {timelineUrls.banner ? (
+            <img
+              src={timelineUrls.banner}
+              alt="Your Timeline banner"
+              className="aspect-[3/1] w-full rounded-2xl object-cover"
+            />
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {timelineUrls.avatar ? (
+              <img
+                src={timelineUrls.avatar}
+                alt="Your Timeline profile picture"
+                className="h-12 w-12 rounded-full object-cover"
+              />
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={timelineBusy !== null}
+              onClick={() => bannerFileRef.current?.click()}
+              className="rounded-full"
+            >
+              {timelineBusy === "banner"
+                ? "Uploading…"
+                : timelineUrls.banner
+                  ? "Change banner"
+                  : "Add a banner"}
+            </Button>
+            {timelineUrls.banner ? (
+              <Button
+                variant="ghost"
+                disabled={timelineBusy !== null}
+                onClick={() => handleRemoveTimeline("banner")}
+                className="rounded-full"
+              >
+                Remove banner
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={timelineBusy !== null}
+              onClick={() => avatarFileRef.current?.click()}
+              className="rounded-full"
+            >
+              {timelineBusy === "avatar"
+                ? "Uploading…"
+                : timelineUrls.avatar
+                  ? "Change profile picture"
+                  : "Add a profile picture"}
+            </Button>
+            {timelineUrls.avatar ? (
+              <Button
+                variant="ghost"
+                disabled={timelineBusy !== null}
+                onClick={() => handleRemoveTimeline("avatar")}
+                className="rounded-full"
+              >
+                Remove picture
+              </Button>
+            ) : null}
+          </div>
+          <input
+            ref={bannerFileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              handleTimelineFile("banner", e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <input
+            ref={avatarFileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              handleTimelineFile("avatar", e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          {timelineError ? (
+            <p className="text-xs text-destructive">{timelineError}</p>
+          ) : null}
+        </div>
       )}
 
       <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">

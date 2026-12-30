@@ -10,8 +10,18 @@ import {
   cuteInputClass,
 } from "@/components/CuteAuth";
 import { toast } from "sonner";
+import {
+  mergePendingProfile,
+  rememberThemeFromUrl,
+} from "@/lib/pending-wall";
+import { CarriedThemeCard } from "@/components/CarriedTheme";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { theme?: string } => ({
+    theme: typeof search.theme === "string" ? search.theme : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Sign in · Fragments" },
@@ -30,6 +40,10 @@ function LoginPage() {
   const [resetEmail, setResetEmail] = useState("");
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [resendEmail, setResendEmail] = useState("");
+  // A visitor who tapped create on a wall but already has an
+  // account lands here; the theme they loved is remembered in
+  // case this account has not claimed its wall yet.
+  const [carried] = useState<string | null>(() => rememberThemeFromUrl());
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,6 +116,7 @@ function LoginPage() {
   }
 
   async function handleGoogle() {
+    if (carried) mergePendingProfile({ theme: carried });
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -141,6 +156,7 @@ function LoginPage() {
       subtitle="Your fragments missed you."
       tape="your link"
     >
+      <CarriedThemeCard theme={carried} />
       <form onSubmit={handleSubmit}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
         <CuteDivider>or with email or wall name</CuteDivider>
@@ -233,7 +249,9 @@ function LoginPage() {
       )}
       <p className="mt-2 text-center text-sm font-bold text-[#8a7768]">
         New here?{" "}
-        <Link to="/signup" className="font-extrabold text-[var(--auth-accent)] hover:underline">
+        <Link
+          to="/signup"
+          search={carried ? { theme: carried } : undefined} className="font-extrabold text-[var(--auth-accent)] hover:underline">
           Claim your link
         </Link>
       </p>

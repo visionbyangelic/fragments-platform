@@ -6,6 +6,7 @@
 @import "./cute-themes-finish.css";
 @import "./full-themes-finish.css";
 @import "./full-themes-batch3.css";
+@import "./theme-overrides-finish.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -3022,4 +3023,14 @@ html[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"] > div
   html[data-theme="study-panel"] .wall-page main h2 {
     font-size: 1.05rem;
   }
+}
+
+/* Timeline posts keep room for their round sender avatar.
+   The scale pass padding above outranked the theme's own
+   padding-left and clipped the first letters (30 Dec 2026). */
+html[data-theme="timeline"] .wall-page .frag-card:not(.glass) {
+  padding-left: 76px;
+}
+html[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) {
+  padding-left: 86px;
 }

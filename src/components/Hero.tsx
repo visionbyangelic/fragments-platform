@@ -46,6 +46,19 @@ interface Props {
   /** Real counts from what the wall already fetched. Zeroes
       are hidden, and an all-zero row does not render. */
   stats?: { fragments: number; sealed: number; reactions: number };
+  /** Timeline only: the owner's banner and profile picture.
+      The wall passes these only while it wears Timeline, so
+      every other theme stays picture-free. Null keeps the
+      theme's own blue cover and gradient circle. */
+  timelineBannerUrl?: string | null;
+  timelineAvatarUrl?: string | null;
+  /** The theme a visitor carries into signup when they tap
+      create, so their wall is born wearing this wall's look.
+      Null when the look is retired and not offered. */
+  createTheme?: string | null;
+  /** A signed-in visitor's own wall name: the top button
+      takes them home to it instead of selling them a second. */
+  myUsername?: string | null;
 }
 
 const SOCIAL_ICONS: Record<SocialPlatform, typeof Instagram> = {
@@ -76,7 +89,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   website: "Website",
 };
 
-export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, createTheme, myUsername }: Props) {
   const name = displayName.trim() || username;
   const statItems = stats
     ? [
@@ -104,7 +117,16 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
         }}
       />
       <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-4">
-        <Link to="/" className="font-serif text-lg tracking-tight">
+        {/* Home is obvious, not a footer secret (Angelic,
+            30 Dec 2026): just the wordmark top-left on every
+            wall, no house icon, no word home beside it.
+            Tapping it returns to the landing page. Themes
+            dress it in their own type through header nav. */}
+        <Link
+          to="/"
+          aria-label="Fragments home"
+          className="inline-flex min-h-11 items-center font-serif text-lg font-semibold tracking-tight underline-offset-4 transition hover:underline"
+        >
           Fragments
         </Link>
         <div className="flex items-center gap-2">
@@ -115,12 +137,21 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
             >
               Your gate
             </Link>
+          ) : myUsername ? (
+            <Link
+              to="/$username"
+              params={{ username: myUsername }}
+              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
+            >
+              My wall
+            </Link>
           ) : (
             <Link
               to="/signup"
+              search={createTheme ? { theme: createTheme } : undefined}
               className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
             >
-              Get your own wall
+              Create your own wall
             </Link>
           )}
           {themeControl}
@@ -128,6 +159,12 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
       </nav>
 
       <div className="relative z-10 mx-auto max-w-3xl px-4 pb-4 pt-2 text-center sm:px-6 sm:pb-7 sm:pt-8">
+        {timelineBannerUrl && (
+          <img src={timelineBannerUrl} alt="" className="timeline-cover" />
+        )}
+        {timelineAvatarUrl && (
+          <img src={timelineAvatarUrl} alt="" className="timeline-avatar" />
+        )}
         <h1 className="font-serif text-[32px] leading-[1.08] sm:text-5xl">{name}</h1>
         {/* A div, not a p: every full theme styles the handle
             as the hero's first p and the bio as its second, so a

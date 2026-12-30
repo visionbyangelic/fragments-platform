@@ -33,7 +33,8 @@ import { parseCustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
 import { WallThemeControl } from "@/components/WallThemeControl";
-import { applyWallpaperForTheme, clearWallpaperImage } from "@/lib/wallpaper";
+import { carriedTheme } from "@/lib/pending-wall";
+import { applyWallpaperForTheme, clearWallpaperImage, isWallpaperUrl } from "@/lib/wallpaper";
 import type { Decoration } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,6 +54,7 @@ import {
   X,
   MessageCircleQuestionMark as MessageCircleQuestion,
   Share2,
+  Sparkles,
   Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -151,6 +153,18 @@ function Wall() {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const [showPill, setShowPill] = useState(false);
+  // Floating create entry dismissed for this browsing session
+  // only; the footer band stays as the quiet backup.
+  const [createDismissed, setCreateDismissed] = useState(() => {
+    try {
+      return (
+        typeof window !== "undefined" &&
+        window.sessionStorage.getItem("fragments-create-dismissed") === "1"
+      );
+    } catch {
+      return false;
+    }
+  });
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const scrolledForRef = useRef<string | null>(null);
   const themedFor = useRef<string | null>(null);
@@ -624,12 +638,28 @@ function Wall() {
         isOwner={isOwner}
         onBegin={scrollToForm}
         onSerendipity={() => setSerendipityOpen(true)}
+        createTheme={carriedTheme(wallThemeName)}
+        myUsername={myProfile?.username ?? null}
         bio={profile.bio}
         tagline={profile.tagline}
         about={profile.about}
         rules={profile.rules}
         currentlyLabel={profile.currently_label}
         currentlyText={profile.currently_text}
+        timelineBannerUrl={
+          wallThemeName === "timeline" &&
+          profile.timeline_banner_url &&
+          isWallpaperUrl(profile.timeline_banner_url)
+            ? profile.timeline_banner_url
+            : null
+        }
+        timelineAvatarUrl={
+          wallThemeName === "timeline" &&
+          profile.timeline_avatar_url &&
+          isWallpaperUrl(profile.timeline_avatar_url)
+            ? profile.timeline_avatar_url
+            : null
+        }
         stats={{
           fragments: entries.filter(
             (e: Entry) => !e.is_private && e.is_visible,
@@ -678,9 +708,14 @@ function Wall() {
             </p>
             <Link
               to="/signup"
+              search={
+                carriedTheme(wallThemeName)
+                  ? { theme: wallThemeName }
+                  : undefined
+              }
               className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
             >
-              Claim your own
+              Create your own wall
             </Link>
           </div>
         </div>
@@ -991,9 +1026,14 @@ function Wall() {
                   </p>
                   <Link
                     to="/signup"
+                    search={
+                      carriedTheme(wallThemeName)
+                        ? { theme: wallThemeName }
+                        : undefined
+                    }
                     className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition hover:opacity-90"
                   >
-                    Claim your link
+                    Create your own wall
                   </Link>
                 </div>
               ) : profile.wall_open ? (
@@ -1039,7 +1079,61 @@ function Wall() {
       </main>
 
       <footer ref={footerRef} className="shrink-0 border-t border-border px-4 py-3 text-center text-sm text-muted-foreground sm:py-4">
-        <p className="font-serif text-base text-foreground/80">Fragments</p>
+        {/* The way in for a visitor who arrived on a shared
+            link and loved what they saw (Angelic, 30 Dec
+            2026): create your own wall, born wearing this
+            wall's theme. Someone who already has a wall goes
+            to theirs instead. The owner sees none of this. */}
+        {/* Divs, not paragraphs, in the card below: full
+            themes paint footer paragraphs for their own
+            footer bar, and that paint would wash the card's
+            words out. */}
+        {!isOwner && (
+          <div
+            className="glass mx-auto mb-5 max-w-2xl rounded-3xl px-5 py-5"
+            style={{ color: "var(--card-foreground)" }}
+          >
+            <div className="font-serif text-xl">
+              {myProfile
+                ? `This is @${profile.username}'s wall`
+                : "Love this look?"}
+            </div>
+            <div className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed opacity-80">
+              {myProfile
+                ? "Yours is waiting, with your own fragments on it."
+                : carriedTheme(wallThemeName)
+                  ? `Create your own wall and it starts in ${themeDef(wallThemeName)?.label}, just like this one. Notes from your people, signed or anonymous.`
+                  : "Create your own wall for notes from your people, signed or anonymous."}
+            </div>
+            {myProfile ? (
+              <Link
+                to="/$username"
+                params={{ username: myProfile.username }}
+                className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition hover:opacity-90"
+              >
+                Go to my wall
+              </Link>
+            ) : (
+              <Link
+                to="/signup"
+                search={
+                  carriedTheme(wallThemeName)
+                    ? { theme: wallThemeName }
+                    : undefined
+                }
+                className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition hover:opacity-90"
+              >
+                Create your own wall
+              </Link>
+            )}
+          </div>
+        )}
+        <Link
+          to="/"
+          className="font-serif text-base text-foreground/80 transition hover:text-foreground"
+        >
+          Fragments
+        </Link>
         <p className="mt-1">This wall belongs to @{profile.username}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <button
@@ -1049,11 +1143,32 @@ function Wall() {
           >
             <Share2 className="h-3.5 w-3.5" aria-hidden /> Share this wall
           </button>
+          {myProfile && !isOwner ? (
+            <Link
+              to="/$username"
+              params={{ username: myProfile.username }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+            >
+              My wall
+            </Link>
+          ) : !isOwner ? (
+            <Link
+              to="/signup"
+              search={
+                carriedTheme(wallThemeName)
+                  ? { theme: wallThemeName }
+                  : undefined
+              }
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+            >
+              Create your own wall
+            </Link>
+          ) : null}
           <Link
-            to="/signup"
+            to="/"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
           >
-            Get your own wall
+            Fragments
           </Link>
           <button
             onClick={() => setSerendipityOpen(true)}
@@ -1118,6 +1233,61 @@ function Wall() {
         </DialogContent>
       </Dialog>
       </div>
+
+      {/* Floating create entry (Angelic, 30 Dec 2026): nobody
+          scrolls to the footer of a wall with two hundred
+          fragments, so the way in floats where a visitor can
+          always see it. Bottom right, stacked above the sticky
+          leave pill on phones, clear of the Study Panel rail on
+          the left. Dismissible for the session; the footer band
+          remains as backup. Signed-in visitors go to their own
+          wall, the owner never sees it. */}
+      {!isOwner && !previewMode && !createDismissed && (
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-30 flex items-center overflow-hidden rounded-full border border-border bg-card text-card-foreground shadow-lg sm:bottom-6 sm:right-6">
+          {myProfile ? (
+            <Link
+              to="/$username"
+              params={{ username: myProfile.username }}
+              className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 pr-2 text-[13px] font-semibold transition hover:opacity-80"
+            >
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+              My wall
+            </Link>
+          ) : (
+            <Link
+              to="/signup"
+              search={
+                carriedTheme(wallThemeName)
+                  ? { theme: wallThemeName }
+                  : undefined
+              }
+              className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 pr-2 text-[13px] font-semibold transition hover:opacity-80"
+            >
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+              Create your own wall
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-label="Hide create your own wall"
+            onClick={() => {
+              setCreateDismissed(true);
+              try {
+                window.sessionStorage.setItem(
+                  "fragments-create-dismissed",
+                  "1",
+                );
+              } catch {
+                // Session storage can be unavailable; hiding for
+                // this page view still works.
+              }
+            }}
+            className="mr-1 grid h-8 w-8 flex-none place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </div>
+      )}
 
       {/* Sticky leave-a-fragment pill: phones only, visitors
           only, theme primary colours so it belongs on every

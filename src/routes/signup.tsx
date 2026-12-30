@@ -16,8 +16,21 @@ import {
   cuteInputClass,
 } from "@/components/CuteAuth";
 import { toast } from "sonner";
+import {
+  PENDING_PROFILE_KEY,
+  mergePendingProfile,
+  rememberThemeFromUrl,
+} from "@/lib/pending-wall";
+import { CarriedThemeCard } from "@/components/CarriedTheme";
 
 export const Route = createFileRoute("/signup")({
+  // ?theme= carries the look of the wall a visitor fell for,
+  // so their own wall is born wearing it.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { theme?: string } => ({
+    theme: typeof search.theme === "string" ? search.theme : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Claim your link · Fragments" },
@@ -27,7 +40,7 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
-export const PENDING_PROFILE_KEY = "fragments-pending-profile";
+export { PENDING_PROFILE_KEY };
 
 function SignupPage() {
   const navigate = useNavigate();
@@ -39,6 +52,10 @@ function SignupPage() {
   const [confirmSent, setConfirmSent] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  // The theme from the wall they came from, if any. Remembered
+  // in localStorage at once, so Google and the confirmation
+  // email both keep it.
+  const [carried] = useState<string | null>(() => rememberThemeFromUrl());
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -106,13 +123,11 @@ function SignupPage() {
     }
     setBusy(true);
     try {
-      localStorage.setItem(
-        PENDING_PROFILE_KEY,
-        JSON.stringify({
-          username: name,
-          display_name: name,
-        }),
-      );
+      mergePendingProfile({
+        username: name,
+        display_name: name,
+        ...(carried ? { theme: carried } : {}),
+      });
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -151,15 +166,13 @@ function SignupPage() {
         toast.error("That name belongs to Fragments, pick another one");
         return;
       }
-      try {
-        localStorage.setItem(
-          PENDING_PROFILE_KEY,
-          JSON.stringify({ username: name, display_name: name }),
-        );
-      } catch {
-        /* storage is a convenience; the claim form still asks */
-      }
+      mergePendingProfile({
+        username: name,
+        display_name: name,
+        ...(carried ? { theme: carried } : {}),
+      });
     }
+    if (carried) mergePendingProfile({ theme: carried });
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -219,6 +232,7 @@ function SignupPage() {
       subtitle="Notes from your people, all in one place."
       tape="my link"
     >
+      <CarriedThemeCard theme={carried} />
       <form onSubmit={handleSubmit}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
         <CuteDivider>or with email</CuteDivider>
@@ -274,7 +288,9 @@ function SignupPage() {
       </form>
       <p className="mt-[10px] text-center text-sm font-bold text-[#8a7768]">
         Already have a wall?{" "}
-        <Link to="/login" className="font-extrabold text-[var(--auth-accent)] hover:underline">
+        <Link
+          to="/login"
+          search={carried ? { theme: carried } : undefined} className="font-extrabold text-[var(--auth-accent)] hover:underline">
           Sign in
         </Link>
       </p>

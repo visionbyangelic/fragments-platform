@@ -1,0 +1,113 @@
+/* Owner overrides win (30 Dec 2026).
+   The ten full themes paint their own colours, type, card
+   shape and decorations in finish CSS, so the customise
+   editor's controls changed nothing on them and were hidden
+   on 29 Dec. Angelic's ruling the next day: people should
+   heavily customise a theme they like, changing the parts
+   they hate. This layer is imported after every theme
+   finish, and every rule keys off a data-override-*
+   attribute that only exists when the owner actually
+   changed that part (ThemeContext sets them, the boot
+   script restores them). No overrides, no rules: the theme
+   looks exactly as designed. Reset to theme defaults
+   removes the attributes and the designed look returns. */
+
+/* Typography: the owner's font takes the hero, headings,
+   cards and controls. Sizes stay the theme's; only the
+   voice changes. */
+html[data-override-font] .wall-page :is(h1, h2, h3, h4),
+html[data-override-font] .wall-page header :is(p, a, button),
+html[data-override-font] .wall-page .frag-card :is(p, button, h3),
+html[data-override-font] .wall-page main :is(button, input, textarea, select),
+html[data-override-font] .wall-page footer :is(p, a, button) {
+  font-family: var(--override-font) !important;
+}
+
+/* Decorations the owner picked show on every theme,
+   Timeline included: its finish hides the layer outright,
+   which made the decoration toggles a lie there. Picked
+   motifs also wear a touch bigger, so adding one is
+   visible instead of a hunt at the edges. */
+html[data-override-decorations] .wall-page .wall-decorations {
+  /* Above the cards' edges, below nothing interactive: the
+     layer is pointer-events-none, and behind the content
+     the motifs vanished under full-width phone cards. */
+  z-index: 5;
+}
+html[data-override-decorations] .wall-page .wall-decorations .decor {
+  display: block;
+  width: 34px !important;
+  height: 34px !important;
+  opacity: 0.5;
+}
+/* The gate wears the owner's wall look, decorations too.
+   They were rendered there all along but the simple finish
+   hid every decoration layer that was not on a wall page,
+   so the editor preview never showed them. */
+html[data-theme] .gate-page .wall-decorations {
+  display: block;
+}
+
+/* Colours, one field at a time. Each rule only fires for
+   the field the owner changed, and the theme's art (dots,
+   sunburst, scanlines, cover bands) stays: a colour tweak
+   repaints surfaces, it does not strip the design. */
+
+/* Background: the base colour under the theme's pattern. */
+html[data-override-colors~="bg"] .wall-page {
+  background-color: var(--override-bg) !important;
+}
+
+/* Accent: main buttons, links, highlights, decorations. */
+html[data-override-colors~="accent"] .wall-page :is(button, a)[class*="bg-primary"] {
+  background: var(--override-accent) !important;
+  color: var(--primary-foreground) !important;
+}
+html[data-override-colors~="accent"] .wall-page :is(a, span, p)[class*="text-primary"],
+html[data-override-colors~="accent"] .wall-page .wall-decorations .decor {
+  color: var(--override-accent) !important;
+}
+
+/* Secondary: soft surfaces and chips. */
+html[data-override-colors~="secondary"] .wall-page [class*="bg-secondary"] {
+  background: var(--override-secondary) !important;
+}
+
+/* Message cards. */
+html[data-override-colors~="card"] .wall-page .frag-card {
+  background: var(--override-card) !important;
+}
+
+/* Text: hero, headings and card writing. */
+html[data-override-colors~="ink"] .wall-page {
+  color: var(--override-ink);
+}
+html[data-override-colors~="ink"] .wall-page header :is(h1, p),
+html[data-override-colors~="ink"] .wall-page main h2,
+html[data-override-colors~="ink"] .wall-page .frag-card :is(p, h3) {
+  color: var(--override-ink) !important;
+}
+
+/* Card shape: corners, border and shadow follow the
+   owner's pick over the theme's own. Padding stays, so
+   sticker bands and numbered gutters keep their room. */
+html[data-override-card-style="rounded"] .wall-page .frag-card {
+  border-radius: 1.25rem !important;
+}
+html[data-override-card-style="paper"] .wall-page .frag-card {
+  border-radius: 0.375rem !important;
+  box-shadow: none !important;
+}
+html[data-override-card-style="polaroid"] .wall-page .frag-card {
+  border-radius: 0.25rem !important;
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.35) !important;
+}
+html[data-override-card-style="minimal"] .wall-page .frag-card {
+  border-radius: 0.375rem !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+html[data-override-card-style="floating"] .wall-page .frag-card {
+  border-radius: 2rem !important;
+  box-shadow: 0 24px 48px -18px rgb(0 0 0 / 0.3) !important;
+}

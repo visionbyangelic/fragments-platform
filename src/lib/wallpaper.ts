@@ -95,11 +95,10 @@ export function themeOwnsWallpaper(theme: string | null | undefined): boolean {
   return !!theme && FULL_LOOK_THEMES.has(theme);
 }
 
-/** The same ten themes, asked about differently: their finish
-    CSS paints colours, type and card shape itself, so the
-    customise editor's colour, font and card-style controls
-    would change nothing on the wall. The editor hides those
-    controls for these themes instead of pretending. */
+/** The same ten themes, asked about differently. Their finish
+    CSS paints colours, type and card shape itself; owner
+    overrides still win over it through
+    theme-overrides-finish.css (30 Dec 2026). */
 export function isFullLookTheme(theme: string | null | undefined): boolean {
   return themeOwnsWallpaper(theme);
 }
@@ -219,4 +218,27 @@ export async function deleteWallpaperByUrl(url: string): Promise<void> {
   } catch {
     /* ignore */
   }
+}
+
+/** Timeline's banner and profile picture ride the same
+    bucket, shrinking and owner folder as wallpaper. The
+    kind names the file so the two never collide. */
+export async function uploadTimelineImage(
+  file: File,
+  authUserId: string,
+  kind: "banner" | "avatar",
+): Promise<string> {
+  if (!authUserId) {
+    throw new Error("Sign in again — your account could not be confirmed.");
+  }
+  const { blob, ext } = await prepareWallpaper(file);
+  const path = `${authUserId}/timeline-${kind}-${Date.now()}.${ext}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
+    contentType: blob.type || "image/jpeg",
+    upsert: false,
+  });
+  if (error) {
+    throw new Error("The upload did not go through — check your connection and try again.");
+  }
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }

@@ -71,7 +71,11 @@ function PrivacyPage() {
           If you own a wall, we email you when someone leaves a fragment,
           asks a question, adds to a time capsule, votes in your poll or
           plays your quiz. You can turn these off in your gate, under
-          Profile. We do not send marketing email.
+          Profile. Separately, if you tick the newsletter box when you
+          claim your wall, or turn it on in your gate, we may email you
+          Fragments updates and the newsletter. It is off unless you
+          choose it, you can turn it off any time in your gate, and
+          only opted-in addresses are ever used for it.
         </p>
       </LegalSection>
 

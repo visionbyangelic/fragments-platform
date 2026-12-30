@@ -23,12 +23,25 @@ export type Profile = {
       theme's own background. */
   wallpaper_url: string | null;
   wallpaper_text_color: string | null;
+  /** Timeline-only banner and profile picture (migration
+      014), Angelic's one exception to no avatar on a wall.
+      Rendered only while the wall wears Timeline; null
+      before the migration and when unset, so the theme's
+      own cover and circle stand. */
+  timeline_banner_url: string | null;
+  timeline_avatar_url: string | null;
   wall_open: boolean;
   /** Approve-first: new fragments wait hidden until the owner
       approves them. False when the column is not there yet
       (migration 010 not applied), so the wall behaves as before. */
   approve_mode: boolean;
   email_notifications: boolean;
+  /** Newsletter consent (migration 015): explicit opt-in,
+      default off, with the moment it was given. Owner-only;
+      never in the public profile columns. False/null before
+      the migration. */
+  newsletter_opt_in: boolean;
+  newsletter_opt_in_at: string | null;
   custom_prompt: string | null;
   bio: string | null;
   /** Profile richness (migration 012), all optional and all
@@ -139,17 +152,22 @@ const PUBLIC_PROFILE_COLUMNS =
 // exactly how walls behaved before each migration.
 const PUBLIC_PROFILE_COLUMNS_WITH_APPROVE = `${PUBLIC_PROFILE_COLUMNS}, approve_mode`;
 const PUBLIC_PROFILE_COLUMNS_FULL = `${PUBLIC_PROFILE_COLUMNS_WITH_APPROVE}, tagline, about, rules, currently_label, currently_text`;
+const PUBLIC_PROFILE_COLUMNS_TIMELINE = `${PUBLIC_PROFILE_COLUMNS_FULL}, timeline_banner_url, timeline_avatar_url`;
 
 function asProfile(row: Record<string, unknown> | null): Profile | null {
   if (!row) return null;
   return {
     email_notifications: true,
+    newsletter_opt_in: false,
+    newsletter_opt_in_at: null,
     approve_mode: false,
     tagline: null,
     about: null,
     rules: null,
     currently_label: null,
     currently_text: null,
+    timeline_banner_url: null,
+    timeline_avatar_url: null,
     is_platform_admin: false,
     auth_user_id: null,
     ...row,
@@ -162,6 +180,7 @@ export async function fetchProfileByUsername(username: string): Promise<Profile 
   // the columns that have always existed, and its error, if it
   // still fails, is the real one and surfaces honestly.
   for (const columns of [
+    PUBLIC_PROFILE_COLUMNS_TIMELINE,
     PUBLIC_PROFILE_COLUMNS_FULL,
     PUBLIC_PROFILE_COLUMNS_WITH_APPROVE,
   ]) {
@@ -239,7 +258,7 @@ export async function updateProfile(
   patch: Partial<
     Pick<
       Profile,
-      "display_name" | "tagline" | "about" | "rules" | "currently_label" | "currently_text" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "wall_open" | "approve_mode" | "email_notifications" | "custom_prompt" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id"
+      "display_name" | "tagline" | "about" | "rules" | "currently_label" | "currently_text" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "timeline_banner_url" | "timeline_avatar_url" | "wall_open" | "approve_mode" | "email_notifications" | "newsletter_opt_in" | "newsletter_opt_in_at" | "custom_prompt" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id"
     >
   >, // custom_prompt is the owner's ask line, shown to every visitor.
 ): Promise<void> {

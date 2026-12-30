@@ -17,7 +17,6 @@ import {
   type ThemeName,
 } from "@/lib/themes";
 import type { ThemeColors, ThemeOverrides } from "@/lib/theme-overrides";
-import { isFullLookTheme } from "@/lib/wallpaper";
 import { Label } from "@/components/ui/label";
 
 interface Props {
@@ -87,14 +86,13 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
     onChange(Object.keys(out).length ? out : null);
   }
 
-  // The ten full themes paint their own colours, type and card
-  // shape in finish CSS that ignores the override variables, so
-  // those controls would lie here: they repaint the gate preview
-  // and change nothing on the wall. Hide them and say why.
-  // Decorations genuinely work on nine of the ten; Timeline's
-  // finish hides them outright, so its toggles step aside too.
-  const fullLook = isFullLookTheme(theme);
-  const decorationsHidden = theme === "timeline";
+  // Every control works on every theme, the ten full looks
+  // included (30 Dec 2026). Their finish CSS paints colours,
+  // type and card shape itself, so owner overrides repaint
+  // over it through theme-overrides-finish.css, keyed to the
+  // parts actually changed. With nothing changed the theme
+  // looks exactly as designed; Reset returns to that.
+  const fullLook = themeDef(theme)?.fullLook ?? false;
   const themeLabel = themeDef(theme)?.label ?? "This theme";
 
   function toggleDecoration(d: Decoration) {
@@ -108,15 +106,14 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
     <div className="space-y-5">
       {fullLook && (
         <p className="rounded-3xl border border-border bg-background/40 p-4 text-xs leading-relaxed text-muted-foreground">
-          {themeLabel} is a full look: its colours, type and card
-          shape are part of the theme itself, so those controls
-          step aside here instead of pretending to work.{" "}
-          {decorationsHidden
-            ? "Decorations do not show on Timeline either. Anything you saved before stays saved and comes back on other themes."
-            : "Decorations below still work, and anything you saved before stays saved for other themes."}
+          {themeLabel} is a full look, and it is yours to bend:
+          change any colour, the type, the cards or the
+          decorations below and your wall follows. Anything you
+          leave alone stays exactly as the theme designed it,
+          and Reset to theme defaults brings the original back.
         </p>
       )}
-      {showColors && !fullLook && (
+      {showColors && (
         <div className="space-y-3">
           <p className="text-sm font-medium">Colours</p>
           {COLOR_FIELDS.map(({ key, label, blurb }) => (
@@ -141,7 +138,6 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
         </div>
       )}
 
-      {!fullLook && (
       <div className="space-y-3">
         <p className="text-sm font-medium">Typography</p>
         <div className="flex flex-wrap gap-2">
@@ -164,9 +160,6 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
         </div>
       </div>
 
-      )}
-
-      {!decorationsHidden && (
       <div className="space-y-3">
         <p className="text-sm font-medium">Decorations</p>
         <p className="text-xs text-muted-foreground">
@@ -194,9 +187,6 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
         </div>
       </div>
 
-      )}
-
-      {!fullLook && (
       <div className="space-y-3">
         <p className="text-sm font-medium">Message cards</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -221,7 +211,6 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
           })}
         </div>
       </div>
-      )}
     </div>
   );
 }
