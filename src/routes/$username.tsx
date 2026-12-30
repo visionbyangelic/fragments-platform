@@ -667,7 +667,7 @@ function Wall() {
       />
 
       {previewMode && !isOwner && (
-        <div className="mx-auto w-full max-w-6xl px-5 pt-5 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
           <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl px-5 py-4">
             <p className="text-sm">
               <span className="font-semibold">You are previewing a wall.</span>{" "}
@@ -686,7 +686,7 @@ function Wall() {
         </div>
       )}
 
-      <main ref={fragmentsRef} className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-6 sm:py-8">
+      <main ref={fragmentsRef} className="mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7">
         {isOwner && (
           <div className="mb-4 flex items-center justify-end gap-2">
             <Link
@@ -848,7 +848,7 @@ function Wall() {
             )}
 
             {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (
-              <h2 className="mb-6 text-center font-serif text-3xl text-gradient">
+              <h2 className="mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl">
                 Guestbook — signatures from visitors
               </h2>
             )}
@@ -932,7 +932,7 @@ function Wall() {
                   </button>
                 </div>
               ) : (
-              <div className="mb-20 columns-1 gap-5 sm:columns-2 lg:columns-3">
+              <div className="mb-14 columns-1 gap-4 sm:columns-2 lg:columns-3">
                 {!searchQuery &&
                   showSection(profile.sections, "sealed") &&
                   sealed.map((entry, i) => (
@@ -976,8 +976,8 @@ function Wall() {
             )}
 
             <div ref={formRef} className="mx-auto max-w-2xl scroll-mt-24">
-              <div className="mb-8 text-center">
-                <h2 className="font-serif text-4xl text-gradient">Leave a fragment</h2>
+              <div className="mb-6 text-center">
+                <h2 className="font-serif text-3xl sm:text-4xl text-gradient">Leave a fragment</h2>
                 <p className="mt-3 text-muted-foreground">
                   {profile.custom_prompt?.trim() ||
                     `A few words that will live on this wall, seal it for a future day, or flip the switch below and ask ${ownerName} a question instead.`}
@@ -1131,16 +1131,16 @@ function Wall() {
           onClick={scrollToForm}
           aria-hidden={!showPill}
           tabIndex={showPill ? 0 : -1}
-          className={`fixed z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-lg transition-all duration-300 motion-reduce:transition-none sm:hidden ${
+          className={`fixed z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-lg transition-all duration-300 motion-reduce:transition-none sm:hidden ${
             showPill
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-3 opacity-0"
           }`}
           style={{
-            bottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
+            bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
             left:
               wallThemeName === "study-panel"
-                ? "calc(50% + 29px)"
+                ? "calc(50% + 26px)"
                 : "50%",
           }}
         >

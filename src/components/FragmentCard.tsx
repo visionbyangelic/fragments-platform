@@ -117,7 +117,7 @@ function ReactionRow({
   }
 
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
+    <div className="mt-3 flex flex-wrap gap-1.5">
       {REACTION_KINDS.map(({ kind, label, glyph }) => {
         const n = counts[kind];
         const mine = counts.mine.includes(kind);
@@ -233,7 +233,7 @@ function FragmentShareButton({
   }
 
   return (
-    <div className="mt-3 flex justify-end">
+    <div className="mt-1 flex justify-end">
       <Button
         type="button"
         variant="ghost"
@@ -242,7 +242,7 @@ function FragmentShareButton({
           setTheme(wallTheme);
           setOpen(true);
         }}
-        className="min-h-11 rounded-full px-4 text-xs"
+        className="min-h-10 rounded-full px-3 text-xs"
       >
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share as image
@@ -476,12 +476,12 @@ export function FragmentCard({
       <div
         id={!entry.is_private && entry.is_visible ? `fragment-${entry.id}` : undefined}
         data-fragment-id={entry.id}
-        className="mb-5 break-inside-avoid animate-float-up scroll-mt-24"
+        className="mb-3.5 break-inside-avoid sm:mb-4 animate-float-up scroll-mt-24"
         style={{ animationDelay: `${Math.min(index * 60, 600)}ms` }}
       >
         <div
           style={colorStyle(entry.color)}
-          className={`frag-card group relative w-full rounded-[var(--card-radius)] p-6 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
+          className={`frag-card group relative w-full rounded-[var(--card-radius)] p-4 sm:p-5 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
         >
           <button onClick={() => setOpen(true)} className="block w-full text-left">
             {entry.is_private && isOwner && (
@@ -502,11 +502,11 @@ export function FragmentCard({
                 <Pin className="h-3 w-3" aria-hidden /> Featured
               </span>
             )}
-            <p className="font-serif text-xl leading-snug line-clamp-6 whitespace-pre-wrap break-words">
+            <p className="font-serif text-base leading-[1.45] line-clamp-6 sm:text-[17px] whitespace-pre-wrap break-words">
               {entry.message}
             </p>
-            <div className="mt-4 flex items-center justify-between">
-              <p className="text-sm italic opacity-70">
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="min-w-0 text-[13px] italic opacity-70">
                 — {displayName}
                 {fragmentDate(entry.created_at) && (
                   <span className="text-xs not-italic">
@@ -518,7 +518,7 @@ export function FragmentCard({
                 )}
               </p>
               {entry.message.length > 150 && (
-                <span className="text-xs font-medium opacity-50 transition-opacity group-hover:opacity-100">
+                <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium opacity-60 transition-opacity group-hover:opacity-100">
                   Read full note →
                 </span>
               )}

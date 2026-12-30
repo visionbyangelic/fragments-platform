@@ -93,24 +93,73 @@ export const Route = createFileRoute("/gate")({
   component: GatePage,
 });
 
-function ClaimWallForm({ userId, onClaimed }: { userId: string; onClaimed: () => void }) {
+function ClaimWallForm({
+  userId,
+  email,
+  googleName,
+  onClaimed,
+}: {
+  userId: string;
+  email?: string | null;
+  googleName?: string | null;
+  onClaimed: () => void;
+}) {
   const { setTheme } = useTheme();
-  const [username, setUsername] = useState(() => {
+  const navigate = useNavigate();
+  const pending = (() => {
     try {
-      return JSON.parse(localStorage.getItem(PENDING_PROFILE_KEY) ?? "{}").username ?? "";
+      return JSON.parse(localStorage.getItem(PENDING_PROFILE_KEY) ?? "{}");
     } catch {
-      return "";
+      return {};
     }
-  });
-  const [displayName, setDisplayName] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(PENDING_PROFILE_KEY) ?? "{}").display_name ?? "";
-    } catch {
-      return "";
-    }
-  });
+  })();
+  const [username, setUsername] = useState<string>(pending.username ?? "");
+  const [displayName, setDisplayName] = useState<string>(
+    pending.display_name ?? googleName ?? "",
+  );
+  const [touched, setTouched] = useState(Boolean(pending.username));
   const [state, setState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
+
+  // Google gives a name and an email but no wall address, and the
+  // address must be unique, so this one step stays. Everything
+  // else is prefilled: display name from the Google profile, and
+  // a suggested username from the email (or name) that is checked
+  // against taken names, with a number added until one is free.
+  // One tap then claims it; editing either field is optional.
+  useEffect(() => {
+    if (touched || username) return;
+    const slug = (raw: string) =>
+      raw.toLowerCase().replace(/[^a-z0-9_]+/g, "").slice(0, 20);
+    const base =
+      slug((email ?? "").split("@")[0]) ||
+      slug(googleName ?? "") ||
+      "mywall";
+    const root = base.length >= 3 ? base : `${base}wall`.slice(0, 20);
+    let cancelled = false;
+    (async () => {
+      for (let i = 0; i < 20 && !cancelled; i++) {
+        const candidate =
+          i === 0 ? root : `${root.slice(0, 20 - String(i).length)}${i}`;
+        if (!USERNAME_RE.test(candidate) || isReservedUsername(candidate)) continue;
+        try {
+          if (await isUsernameAvailable(candidate)) {
+            if (!cancelled) setUsername(candidate);
+            return;
+          }
+        } catch {
+          if (!cancelled) setUsername(root);
+          return;
+        }
+      }
+      if (!cancelled) setUsername(root);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once on mount; touched/username guard re-entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const name = normalizeUsername(username);
@@ -141,17 +190,16 @@ function ClaimWallForm({ userId, onClaimed }: { userId: string; onClaimed: () =>
     }
     setBusy(true);
     try {
-      // No theme is picked here: the wall is born in a random theme,
-      // and the welcome prompt right after points at the Themes tab.
       const created = await createProfile({
         username: name,
-        display_name: displayName.trim() || name,
+        display_name: displayName.trim() || googleName?.trim() || name,
         auth_user_id: userId,
       });
       if (isThemeName(created.theme)) setTheme(created.theme);
       localStorage.removeItem(PENDING_PROFILE_KEY);
       toast.success("Your wall is live");
       onClaimed();
+      navigate({ to: "/$username", params: { username: name } });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not claim that name");
     } finally {
@@ -159,48 +207,66 @@ function ClaimWallForm({ userId, onClaimed }: { userId: string; onClaimed: () =>
     }
   }
 
+  const linkName = normalizeUsername(username);
   return (
-    <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden px-5 py-4">
-      <div className="glass w-full max-w-sm rounded-4xl p-8">
-        <div className="mb-6 text-center">
-          <ShieldCheck className="mx-auto mb-3 h-8 w-8 text-primary" />
-          <h1 className="font-serif text-3xl">Claim your wall</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            One last step. Choose the name your link will carry.
-          </p>
-        </div>
-        <form onSubmit={claim} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="claim-username">Username</Label>
-            <Input
-              id="claim-username"
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="yourname"
-              className="bg-background/70"
-            />
-            <p className="text-xs text-muted-foreground">
-              {state === "checking" && "Checking…"}
-              {state === "ok" && `Your link will be /${normalizeUsername(username)}`}
-              {state === "taken" && "That username is taken."}
+    <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-y-auto bg-[#faf3e7] px-4 py-6 text-[#2b2135]">
+      <div className="w-full max-w-sm rounded-[28px] border border-[#e8d9c8] bg-[#fffaf3] p-6 shadow-[0_18px_45px_rgba(122,84,40,0.14)] sm:p-7">
+        <p className="font-serif text-lg italic">Fragments</p>
+        <h1 className="mt-4 font-serif text-[28px] leading-tight">
+          {googleName ? `Welcome, ${googleName.split(" ")[0]}.` : "Almost there."}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#6f5b52]">
+          Your wall needs one address of its own. We picked one for
+          you; change it if you like, then tap once.
+        </p>
+        <form onSubmit={claim} className="mt-5 space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="claim-username" className="text-[13px]">Your link</Label>
+            <div className="flex items-center rounded-2xl border border-[#e0cdb2] bg-white px-3.5 focus-within:border-[#c46a8a]">
+              <span className="shrink-0 text-sm text-[#9a7f72]">myfragment.link/</span>
+              <input
+                id="claim-username"
+                required
+                value={username}
+                onChange={(e) => {
+                  setTouched(true);
+                  setUsername(e.target.value);
+                }}
+                placeholder="yourname"
+                autoCapitalize="none"
+                autoCorrect="off"
+                className="min-h-11 min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none"
+              />
+              {state === "ok" && <span aria-hidden className="shrink-0 text-sm text-[#3f7a4e]">✓</span>}
+            </div>
+            <p className="min-h-4 text-xs text-[#8a6f62]" aria-live="polite">
+              {state === "checking" && "Checking that name…"}
+              {state === "ok" && "That link is yours if you want it."}
+              {state === "taken" && "That username is taken. Try another."}
               {state === "reserved" && "That name belongs to Fragments — pick another one."}
               {state === "invalid" && "3 to 20 characters: small letters, numbers, underscores."}
             </p>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="claim-display">Display name</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="claim-display" className="text-[13px]">Name on your wall</Label>
             <Input
               id="claim-display"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="How your wall greets people"
-              className="bg-background/70"
+              className="min-h-11 rounded-2xl border-[#e0cdb2] bg-white text-[15px]"
             />
           </div>
-          <Button type="submit" disabled={busy || state === "taken" || state === "reserved"} className="w-full rounded-full">
-            {busy ? "Please wait…" : "Open my wall"}
+          <Button
+            type="submit"
+            disabled={busy || !linkName || state === "checking" || state === "taken" || state === "reserved" || state === "invalid"}
+            className="min-h-12 w-full rounded-full bg-[#c94f7c] text-[15px] font-semibold text-white hover:bg-[#b8436e]"
+          >
+            {busy ? "Claiming…" : linkName ? `Claim this link` : "Claim my wall"}
           </Button>
+          <p className="text-center text-xs text-[#9a7f72]">
+            You can change your theme and words any time in your gate.
+          </p>
         </form>
       </div>
     </div>
@@ -683,7 +749,18 @@ function GatePage() {
   }
   if (!user) return null;
   if (!profile) {
-    return <ClaimWallForm userId={user.id} onClaimed={() => refreshProfile(session)} />;
+    return (
+      <ClaimWallForm
+        userId={user.id}
+        email={user.email}
+        googleName={
+          (user.user_metadata?.full_name as string | undefined) ??
+          (user.user_metadata?.name as string | undefined) ??
+          null
+        }
+        onClaimed={() => refreshProfile(session)}
+      />
+    );
   }
 
   const wallUrl = `${window.location.origin}/${profile.username}`;

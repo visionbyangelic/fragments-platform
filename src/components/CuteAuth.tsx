@@ -37,7 +37,7 @@ export function CuteAuthShell({
 
   return (
     <div
-      className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden px-4 pb-3 pt-3 [overscroll-behavior:none] sm:items-center sm:justify-center sm:py-6"
+      className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-y-auto overscroll-contain px-4 pb-3 pt-3 [overscroll-behavior:none] sm:items-center sm:justify-center sm:py-6"
       style={
         {
           ...authFont,

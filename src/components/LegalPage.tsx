@@ -17,12 +17,12 @@ export function LegalPage({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-[100dvh] bg-[#fffaf3] text-[#1f1a1c]">
-      <div className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
+    <div className="h-[100dvh] overflow-y-auto overscroll-contain bg-[#fffaf3] text-[#1f1a1c]">
+      <div className="mx-auto w-full max-w-2xl px-5 py-8 sm:py-12">
         <Link to="/" className="font-serif text-xl tracking-tight">
           Fragments
         </Link>
-        <h1 className="mt-8 font-serif text-4xl leading-tight sm:text-5xl">
+        <h1 className="mt-6 font-serif text-3xl leading-tight sm:text-4xl">
           {title}
         </h1>
         <p className="mt-4 text-[15px] leading-relaxed text-[#5c4f4a]">

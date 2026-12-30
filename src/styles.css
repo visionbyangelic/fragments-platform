@@ -2964,3 +2964,62 @@
     font-size: 1.15rem;
   }
 }
+
+/* Wall scale pass (30 Dec 2026). Angelic's phone screenshots of
+   her own wall read zoomed in: oversized hero, tall cards, huge
+   section headings. Themes keep their looks; the shared wall
+   furniture comes down to normal phone-app size. These rules sit
+   after the theme finish imports, so they win on equal ground
+   without touching any theme's colours or art. */
+html[data-theme] .wall-page header h1 {
+  font-size: clamp(2rem, 9vw, 3rem);
+  line-height: 1.08;
+}
+html[data-theme] .wall-page main h2 {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+html[data-theme] .wall-page .frag-card:not(.glass) {
+  padding: 16px;
+}
+html[data-theme] .wall-page .frag-card:not(.glass) > button > p {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+html[data-theme] .wall-page .frag-card:not(.glass) > button > div {
+  margin-top: 10px;
+}
+@media (min-width: 640px) {
+  html[data-theme] .wall-page main h2 {
+    font-size: 1.75rem;
+  }
+  html[data-theme] .wall-page .frag-card:not(.glass) {
+    padding: 18px 20px;
+  }
+  html[data-theme] .wall-page .frag-card:not(.glass) > button > p {
+    font-size: 1.0625rem;
+  }
+}
+/* Study Panel rows keep their numbered gutter at the new scale. */
+html[data-theme="study-panel"] .wall-page .frag-card:not(.glass) {
+  padding-left: 44px;
+}
+/* Phone Diary cards keep room for their sticker band. */
+html[data-theme="phone-diary"] .wall-page .frag-card:not(.glass) {
+  padding: 18px 18px 32px;
+}
+/* Study Panel hero reads left, like its preview: the name and bio
+   already did, but the stats, socials and buttons centred
+   themselves against them and the page looked unaligned. */
+html[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"] > div {
+  justify-content: flex-start;
+  text-align: left;
+}
+html[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"] > div > div {
+  justify-content: flex-start;
+}
+@media (max-width: 639px) {
+  html[data-theme="study-panel"] .wall-page main h2 {
+    font-size: 1.05rem;
+  }
+}

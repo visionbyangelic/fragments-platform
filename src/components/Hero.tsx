@@ -103,22 +103,22 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
         }}
       />
-      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-6 sm:py-5">
-        <Link to="/" className="font-serif text-xl tracking-tight">
+      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-4">
+        <Link to="/" className="font-serif text-lg tracking-tight">
           Fragments
         </Link>
         <div className="flex items-center gap-2">
           {isOwner ? (
             <Link
               to="/gate"
-              className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition hover:bg-secondary"
+              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
             >
               Your gate
             </Link>
           ) : (
             <Link
               to="/signup"
-              className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition hover:bg-secondary"
+              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
             >
               Get your own wall
             </Link>
@@ -127,8 +127,8 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
         </div>
       </nav>
 
-      <div className="relative z-10 mx-auto max-w-3xl px-5 pb-5 pt-3 text-center sm:px-6 sm:pb-8 sm:pt-10">
-        <h1 className="font-serif text-4xl leading-tight sm:text-6xl">{name}</h1>
+      <div className="relative z-10 mx-auto max-w-3xl px-4 pb-4 pt-2 text-center sm:px-6 sm:pb-7 sm:pt-8">
+        <h1 className="font-serif text-[32px] leading-[1.08] sm:text-5xl">{name}</h1>
         {/* A div, not a p: every full theme styles the handle
             as the hero's first p and the bio as its second, so a
             tagline p would steal the handle's clothes and push
@@ -139,14 +139,14 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           </div>
         )}
         <p className="mt-2 text-sm text-muted-foreground">@{username}</p>
-        <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed sm:text-base text-muted-foreground">
           {bio?.trim() ||
             "Leave something behind, signed or anonymous."}
         </p>
         {(currently || statItems.length > 0) && (
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
             {currently && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-card-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-card-foreground">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
                 {currently}
               </span>
@@ -154,7 +154,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
             {statItems.map(([count, label]) => (
               <span
                 key={label as string}
-                className="inline-flex items-baseline gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-card-foreground"
+                className="inline-flex items-baseline gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[11px] text-card-foreground"
               >
                 <span className="font-serif text-sm font-semibold">{count}</span>
                 <span className="opacity-70">{label}</span>
@@ -164,12 +164,12 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
         )}
         {(about?.trim() || rules?.trim()) && (
           <div
-            className={`mx-auto mt-6 grid max-w-2xl gap-3 text-left ${
+            className={`mx-auto mt-4 grid max-w-2xl gap-3 text-left ${
               about?.trim() && rules?.trim() ? "sm:grid-cols-2" : ""
             }`}
           >
             {about?.trim() && (
-              <section className="frag-card glass rounded-[var(--card-radius)] p-5">
+              <section className="frag-card glass rounded-[var(--card-radius)] p-4">
                 <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
                   About
                 </h3>
@@ -179,7 +179,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
               </section>
             )}
             {rules?.trim() && (
-              <section className="frag-card glass rounded-[var(--card-radius)] p-5">
+              <section className="frag-card glass rounded-[var(--card-radius)] p-4">
                 <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
                   Rules of this wall
                 </h3>
@@ -191,11 +191,11 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           </div>
         )}
         {socialLinks && socialLinks.length > 0 && (
-          <div className="mt-8">
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="mt-5">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
               Find me elsewhere
             </p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
               {socialLinks.map((link) => {
                 const Icon = SOCIAL_ICONS[link.platform];
                 return (
@@ -206,7 +206,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
                     rel="noopener noreferrer"
                     aria-label={SOCIAL_LABELS[link.platform]}
                     title={SOCIAL_LABELS[link.platform]}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-1.5 text-xs font-medium transition hover:bg-secondary"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium transition hover:bg-secondary"
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden />
                     {SOCIAL_LABELS[link.platform]}
@@ -216,10 +216,10 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
             </div>
           </div>
         )}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           <button
             onClick={onBegin}
-            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-6 py-3 font-medium text-primary-foreground transition hover:opacity-90"
+            className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
           >
             Leave a fragment
           </button>
@@ -227,7 +227,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
             <button
               type="button"
               onClick={onSerendipity}
-              className="serendipity-trigger inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-5 py-3 font-medium text-card-foreground transition hover:bg-secondary"
+              className="serendipity-trigger inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium text-card-foreground transition hover:bg-secondary"
             >
               <Dices className="h-4 w-4" aria-hidden />
               Serendipity
