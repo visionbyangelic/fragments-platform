@@ -73,7 +73,7 @@ export const FRAGMENT_COLORS = [
   // own palette at runtime, so they can never clash with the theme.
   { value: "accent", label: "Accent", token: "--frag-accent", dot: "var(--primary)" },
   { value: "muted", label: "Muted", token: "--frag-muted", dot: "#9ca3af" },
-  { value: "plain", label: "Plain", token: "--card", dot: "#ffffff" },
+  { value: "plain", label: "Plain", token: "--frag-plain", dot: "#ffffff" },
   { value: "black", label: "Fully black", token: "--frag-black", dot: "#000000" },
 ] as const;
 
@@ -89,6 +89,7 @@ export function colorStyle(color: string): React.CSSProperties {
   return {
     background: `var(${found.token})`,
     color: "var(--frag-foreground)",
+    border: "1px solid var(--frag-border, transparent)",
   };
 }
 

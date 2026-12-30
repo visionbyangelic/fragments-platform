@@ -93,6 +93,8 @@
      they can never clash with it. */
   --frag-accent: color-mix(in oklch, var(--primary) 24%, var(--card));
   --frag-muted: color-mix(in oklch, var(--secondary) 65%, var(--card));
+  --frag-plain: var(--card);
+  --frag-border: transparent;
   --frag-black: #000000;
 
   /* Letter/Post-it note colors for answers */

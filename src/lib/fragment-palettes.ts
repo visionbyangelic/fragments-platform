@@ -4,8 +4,15 @@
 // wall wears the owner's palette. A palette is six card
 // colours plus the ink that reads on them, written over the
 // theme's --frag-* variables, so existing fragments change
-// with the palette too. "theme" means no palette: the theme's
-// own fragment colours stay.
+// with the palette too. The picker is small on purpose
+// (Angelic, 31 Dec 2026): None plus three presets, Black,
+// Pastel and Candy. No custom colour picker. None means the
+// theme's own fragment colours stay, exactly as designed.
+//
+// Only the plain, feed-like themes offer this choice
+// (Angelic, 31 Dec 2026). The designed themes keep their own
+// fragment colours exactly as they are, with no colour option
+// in Manage wall and no saved palette repainting them.
 
 export interface FragmentPalette {
   name: string;
@@ -14,9 +21,19 @@ export interface FragmentPalette {
       sky, mint and peach in that order. */
   colors: [string, string, string, string, string, string];
   ink: string;
+  border?: string;
 }
 
 export const FRAGMENT_PALETTES: FragmentPalette[] = [
+  {
+    // Black is the earlier Simple Black card: dark grey,
+    // not pure black (Angelic, 31 Dec 2026).
+    name: "black",
+    label: "Black",
+    colors: ["#1c1c1c", "#1c1c1c", "#1c1c1c", "#1c1c1c", "#1c1c1c", "#1c1c1c"],
+    ink: "#f5f5f5",
+    border: "#2e2e2e",
+  },
   {
     name: "pastel",
     label: "Pastel",
@@ -29,37 +46,25 @@ export const FRAGMENT_PALETTES: FragmentPalette[] = [
     colors: ["#ffb3d1", "#c4a6ff", "#f0a6ff", "#8fd8ff", "#8ff0c0", "#ffc38f"],
     ink: "#3a1f33",
   },
-  {
-    name: "sunset",
-    label: "Sunset",
-    colors: ["#ffd9c0", "#ffc4a3", "#ffb59e", "#ff9e9e", "#f7c8d8", "#ffe3b3"],
-    ink: "#4a2a1e",
-  },
-  {
-    name: "ocean",
-    label: "Ocean",
-    colors: ["#d6f0f7", "#c3e6f5", "#d9e8ff", "#c8f2e4", "#e2f6ef", "#fdf0d5"],
-    ink: "#1e3a44",
-  },
-  {
-    name: "forest",
-    label: "Forest",
-    colors: ["#e6f2df", "#d8ecd2", "#eef3d8", "#d3e8dd", "#cfe6cf", "#f3ead2"],
-    ink: "#24382a",
-  },
-  {
-    name: "mono",
-    label: "Mono",
-    colors: ["#ffffff", "#f4f4f5", "#ececef", "#e2e2e6", "#d8d8de", "#f8f8f9"],
-    ink: "#1c1c20",
-  },
-  {
-    name: "jewel",
-    label: "Jewel",
-    colors: ["#4a1530", "#2e1a52", "#3d1450", "#123a52", "#0f3d2e", "#52300f"],
-    ink: "#f5ecf2",
-  },
 ];
+
+/** The only themes with a Fragment colours option. */
+export const FRAGMENT_PALETTE_THEMES = [
+  "simplicity",
+  "simple-white",
+  "timeline",
+  "profile-grid",
+  "alien",
+  "ufo",
+] as const;
+
+export type FragmentPaletteTheme = (typeof FRAGMENT_PALETTE_THEMES)[number];
+
+export function themeAllowsFragmentPalette(
+  theme: string | null | undefined,
+): theme is FragmentPaletteTheme {
+  return (FRAGMENT_PALETTE_THEMES as readonly string[]).includes(theme ?? "");
+}
 
 export function fragmentPalette(name: string | undefined): FragmentPalette | null {
   return FRAGMENT_PALETTES.find((p) => p.name === name) ?? null;
@@ -67,7 +72,7 @@ export function fragmentPalette(name: string | undefined): FragmentPalette | nul
 
 /** The --frag-* variables a palette writes. Accent, muted and
     plain fragments follow the palette's edges so no card keeps
-    a colour from outside it. Fully black stays black. */
+    a colour from outside it. */
 export function fragmentPaletteVars(palette: FragmentPalette): Record<string, string> {
   const [blush, lavender, lilac, sky, mint, peach] = palette.colors;
   return {
@@ -79,6 +84,8 @@ export function fragmentPaletteVars(palette: FragmentPalette): Record<string, st
     "--frag-peach": peach,
     "--frag-accent": lavender,
     "--frag-muted": sky,
+    "--frag-plain": blush,
+    "--frag-border": palette.border ?? "transparent",
     "--frag-foreground": palette.ink,
   };
 }

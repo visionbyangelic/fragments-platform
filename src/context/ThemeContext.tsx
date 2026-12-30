@@ -13,6 +13,7 @@ import {
   type CustomTheme,
 } from "@/lib/custom-theme";
 import { loadThemeFonts } from "@/lib/fonts";
+import { themeAllowsFragmentPalette } from "@/lib/fragment-palettes";
 import {
   buildOverrideVars,
   OVERRIDE_VAR_KEYS,
@@ -96,9 +97,9 @@ function clearCustomVars(): void {
   }
 }
 
-function applyOverrideVars(overrides: ThemeOverrides): void {
+function applyOverrideVars(overrides: ThemeOverrides, theme: ThemeName): void {
   const root = document.documentElement;
-  const built = buildOverrideVars(overrides);
+  const built = buildOverrideVars(overrides, theme);
   for (const [key, value] of Object.entries(built.vars)) {
     root.style.setProperty(key, value);
   }
@@ -164,6 +165,9 @@ export function applyThemeToDocument(
   const colorKeys = overrides?.colors ? Object.keys(overrides.colors) : [];
   if (colorKeys.length) root.setAttribute("data-override-colors", colorKeys.join(" "));
   else root.removeAttribute("data-override-colors");
+  if (overrides?.fragmentPalette && themeAllowsFragmentPalette(name)) {
+    root.setAttribute("data-fragment-palette", overrides.fragmentPalette);
+  } else root.removeAttribute("data-fragment-palette");
   if (name === CUSTOM_THEME_NAME) {
     // Custom keeps its fallback block until the colours land; the
     // inline variables then override it.
@@ -172,7 +176,7 @@ export function applyThemeToDocument(
     clearCustomVars();
   }
   if (overrides) {
-    applyOverrideVars(overrides);
+    applyOverrideVars(overrides, name);
   } else {
     clearOverrideVars();
   }

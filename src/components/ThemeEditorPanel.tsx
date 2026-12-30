@@ -5,7 +5,10 @@ import { useSession } from "@/hooks/use-session";
 import { CUSTOM_THEME_NAME, isThemeName, themeDef, themeLabel, type ThemeName } from "@/lib/themes";
 import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
-import { FRAGMENT_PALETTES } from "@/lib/fragment-palettes";
+import {
+  FRAGMENT_PALETTES,
+  themeAllowsFragmentPalette,
+} from "@/lib/fragment-palettes";
 import { updateProfile, type Profile } from "@/lib/platform";
 import { deleteWallpaperByUrl, themeOwnsWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
 import { loadAllFonts } from "@/lib/fonts";
@@ -24,6 +27,54 @@ import type { Decoration } from "@/lib/themes";
 
 const DECORATIONS_ONLY_THEMES = ["timeline", "simplicity", "simple-white"];
 const NO_CUSTOMISATION_THEMES = ["alien", "ufo"];
+
+/** A tiny fragment card, so a palette option shows the card
+    itself, its words and its ink, not only colour dots. */
+function FragmentPalettePreview({
+  colors,
+  ink,
+}: {
+  colors: readonly string[];
+  ink: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className="block rounded-xl border p-2.5"
+      style={{
+        background: colors[0],
+        color: ink,
+        borderColor: /^#[ef]/i.test(ink) ? "#3a3a3a" : "rgb(0 0 0 / 0.08)",
+      }}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="font-serif text-lg leading-none">Aa</span>
+        <span className="mt-0.5 h-2 w-2 rounded-full bg-current opacity-70" />
+      </span>
+      <span className="mt-2.5 block space-y-1">
+        <span className="block h-1.5 w-4/5 rounded-full bg-current opacity-70" />
+        <span className="block h-1.5 w-3/5 rounded-full bg-current opacity-45" />
+      </span>
+      <span className="mt-2 block text-[10px] italic leading-none opacity-75">
+        — signed
+      </span>
+    </span>
+  );
+}
+
+function PaletteSwatches({ colors }: { colors: readonly string[] }) {
+  return (
+    <span className="flex shrink-0 gap-1" aria-hidden>
+      {[...new Set(colors)].slice(0, 4).map((c) => (
+        <span
+          key={c}
+          className="h-4 w-4 rounded-full ring-1 ring-foreground/25"
+          style={{ background: c }}
+        />
+      ))}
+    </span>
+  );
+}
 
 interface Props {
   /** The wall whose look this changes. */
@@ -247,13 +298,12 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setSaving(true);
     try {
       const previousBanner = profile.timeline_banner_url ?? null;
-      await updateProfile(profile.id, {
-        theme: draftTheme,
-        // The saved Custom palette is never deleted by picking
-        // a preset. It waits, exactly as saved (or as just
-        // edited), for the day Custom is picked again.
-        custom_theme: draftCustom,
-        theme_overrides:
+      // Fragment colours exist only on the plain themes.
+      // Saving any other theme drops a palette picked earlier,
+      // so no hidden colour choice waits to repaint a later
+      // wall; that theme keeps its own fragment colours.
+      const overridesToSave = (() => {
+        const base =
           draftTheme === "simplicity" || draftTheme === "simple-white"
             ? draftOverrides?.decorations || draftOverrides?.fragmentPalette
               ? {
@@ -265,7 +315,18 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                     : {}),
                 }
               : null
-            : draftOverrides,
+            : draftOverrides;
+        if (!base || themeAllowsFragmentPalette(draftTheme)) return base;
+        const { fragmentPalette: _drop, ...rest } = base;
+        return Object.keys(rest).length ? rest : null;
+      })();
+      await updateProfile(profile.id, {
+        theme: draftTheme,
+        // The saved Custom palette is never deleted by picking
+        // a preset. It waits, exactly as saved (or as just
+        // edited), for the day Custom is picked again.
+        custom_theme: draftCustom,
+        theme_overrides: overridesToSave,
         timeline_banner_url: timelineUrls.banner,
         timeline_avatar_url: timelineUrls.avatar,
       });
@@ -315,8 +376,10 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           {draftTheme === "timeline"
             ? "Twitter preset: shared cat cover, glasses-cat picture, pink accent, animated hearts, stars and flowers, floating cards. Save theme to keep it. Your name and bio stay yours."
             : draftTheme === "simplicity" || draftTheme === "simple-white"
-              ? "Clean and plain. Decorations are the one thing you can add, under Make it yours."
-              : "Pick a layout below. Fine-tuning is optional."}
+              ? "Clean and plain. You can add decorations and pick your fragment colours."
+              : draftTheme === "alien" || draftTheme === "ufo"
+                ? "The scene stays exactly as designed. Fragment colours are the one thing you can pick."
+                : "Pick a layout below. Fine-tuning is optional."}
         </p>
       </section>
 
@@ -328,18 +391,22 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         simple
       />
 
-      {/* Fragment colours belong to the owner (31 Dec 2026):
-          pick a palette here and every fragment on the wall
-          wears it. Visitors no longer choose a colour. */}
+      {/* Fragment colours belong to the owner (31 Dec 2026),
+          on the plain themes only: Simple Black, Simple
+          White, Twitter, Instagram, Alien and UFO. Every
+          other theme keeps its own fragment colours, with
+          no colour option here at all. Visitors never
+          choose a colour. */}
+      {themeAllowsFragmentPalette(draftTheme) && (
       <section className="space-y-3 rounded-3xl border border-border bg-background/40 p-4" aria-label="Fragment colours">
         <div>
           <p className="text-sm font-semibold">Fragment colours</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Pick the palette your fragments wear. It applies to
-            every fragment on your wall.
+            Pick how your fragments look. None keeps your
+            theme's own colours.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Fragment colour palette">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Fragment colour palette">
           <button
             type="button"
             role="radio"
@@ -351,14 +418,25 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 return Object.keys(rest).length ? rest : null;
               })
             }
-            className={`rounded-2xl border p-3 text-left transition ${!draftOverrides?.fragmentPalette ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
+            className={`relative rounded-2xl border p-2.5 text-left transition ${!draftOverrides?.fragmentPalette ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
           >
-            <span className="flex gap-1" aria-hidden>
-              {["#f6c9d8", "#cfc4f5", "#bfe0f2", "#bfe8d2"].map((c) => (
-                <span key={c} className="h-5 w-5 rounded-full ring-1 ring-foreground/20" style={{ background: c }} />
-              ))}
+            {!draftOverrides?.fragmentPalette && (
+              <span aria-hidden className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">✓</span>
+            )}
+            <span aria-hidden className="block rounded-xl border border-dashed border-border p-2.5 text-muted-foreground">
+              <span className="flex items-start justify-between gap-2">
+                <span className="font-serif text-lg leading-none">Aa</span>
+                <span className="mt-0.5 h-2 w-2 rounded-full bg-current opacity-50" />
+              </span>
+              <span className="mt-2.5 block space-y-1">
+                <span className="block h-1.5 w-4/5 rounded-full bg-current opacity-50" />
+                <span className="block h-1.5 w-3/5 rounded-full bg-current opacity-30" />
+              </span>
+              <span className="mt-2 block text-[10px] italic leading-none opacity-70">— signed</span>
             </span>
-            <span className="mt-2 block text-xs font-semibold">Theme colours</span>
+            <span className="mt-2.5 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold">None</span>
+            </span>
           </button>
           {FRAGMENT_PALETTES.map((palette) => {
             const selected = draftOverrides?.fragmentPalette === palette.name;
@@ -369,21 +447,32 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 role="radio"
                 aria-checked={selected}
                 onClick={() =>
-                  setDraftOverrides((o) => ({ ...(o ?? {}), fragmentPalette: palette.name }))
+                  setDraftOverrides((o) => {
+                    // Tapping the picked palette again returns
+                    // to the theme's own fragment colours.
+                    if (o?.fragmentPalette === palette.name) {
+                      const { fragmentPalette: _drop, ...rest } = o;
+                      return Object.keys(rest).length ? rest : null;
+                    }
+                    return { ...(o ?? {}), fragmentPalette: palette.name };
+                  })
                 }
-                className={`rounded-2xl border p-3 text-left transition ${selected ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
+                className={`relative rounded-2xl border p-2.5 text-left transition ${selected ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
               >
-                <span className="flex gap-1" aria-hidden>
-                  {palette.colors.slice(0, 4).map((c) => (
-                    <span key={c} className="h-5 w-5 rounded-full ring-1 ring-foreground/20" style={{ background: c }} />
-                  ))}
+                {selected && (
+                  <span aria-hidden className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">✓</span>
+                )}
+                <FragmentPalettePreview colors={palette.colors} ink={palette.ink} />
+                <span className="mt-2.5 flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold">{palette.label}</span>
+                  <PaletteSwatches colors={palette.colors} />
                 </span>
-                <span className="mt-2 block text-xs font-semibold">{palette.label}</span>
               </button>
             );
           })}
         </div>
       </section>
+      )}
 
       {(draftTheme === "timeline" || draftTheme === "profile-grid" || draftTheme === "simplicity" || draftTheme === "simple-white") && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
@@ -711,7 +800,8 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         onCancel={handleCancel}
         onReset={() =>
           setDraftOverrides(
-            draftOverrides?.fragmentPalette
+            draftOverrides?.fragmentPalette &&
+              themeAllowsFragmentPalette(draftTheme)
               ? { fragmentPalette: draftOverrides.fragmentPalette }
               : null,
           )

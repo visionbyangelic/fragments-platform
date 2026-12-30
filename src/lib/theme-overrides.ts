@@ -14,7 +14,11 @@ import {
   type Decoration,
   type ThemeFont,
 } from "./themes";
-import { fragmentPalette, fragmentPaletteVars } from "./fragment-palettes";
+import {
+  fragmentPalette,
+  fragmentPaletteVars,
+  themeAllowsFragmentPalette,
+} from "./fragment-palettes";
 
 export interface ThemeColors {
   /** Page background. */
@@ -124,6 +128,8 @@ export const OVERRIDE_VAR_KEYS = [
   "--frag-peach",
   "--frag-accent",
   "--frag-muted",
+  "--frag-plain",
+  "--frag-border",
   "--frag-foreground",
 ] as const;
 
@@ -148,7 +154,10 @@ function luminance(hex: string): number {
     the base theme's own CSS, so a one-colour tweak never drags the
     rest of the wall with it. The hero and aura follow only when the
     colours they are built from changed too. */
-export function buildOverrideVars(overrides: ThemeOverrides): {
+export function buildOverrideVars(
+  overrides: ThemeOverrides,
+  theme?: string | null,
+): {
   vars: Record<string, string>;
   colorScheme: "dark" | "light" | null;
 } {
@@ -191,7 +200,12 @@ export function buildOverrideVars(overrides: ThemeOverrides): {
   if (colors.secondary) vars["--override-secondary"] = colors.secondary;
   if (colors.card) vars["--override-card"] = colors.card;
   if (colors.ink) vars["--override-ink"] = colors.ink;
-  const palette = fragmentPalette(overrides.fragmentPalette);
+  // A saved palette only paints the plain themes that offer
+  // the choice. On every other theme the fragments keep the
+  // theme's own colours, exactly as designed.
+  const palette = themeAllowsFragmentPalette(theme)
+    ? fragmentPalette(overrides.fragmentPalette)
+    : null;
   if (palette) Object.assign(vars, fragmentPaletteVars(palette));
   if (overrides.font) {
     vars["--font-serif"] = THEME_FONT_STACKS[overrides.font];

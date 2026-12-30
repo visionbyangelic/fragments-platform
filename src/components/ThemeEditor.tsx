@@ -17,6 +17,7 @@ import {
   type ThemeName,
 } from "@/lib/themes";
 import type { ThemeColors, ThemeOverrides } from "@/lib/theme-overrides";
+import { themeAllowsFragmentPalette } from "@/lib/fragment-palettes";
 import { Label } from "@/components/ui/label";
 
 interface Props {
@@ -85,9 +86,12 @@ export function ThemeEditor({ theme, overrides, onChange, showColors, decoration
       out.decorations = next.decorations;
     }
     if (next.cardStyle !== base.cardStyle) out.cardStyle = next.cardStyle;
-    // The fragment palette has its own picker in the panel;
-    // editing colours here never drops it.
-    if (overrides?.fragmentPalette) out.fragmentPalette = overrides.fragmentPalette;
+    // The fragment palette has its own picker in the panel,
+    // on the plain themes only; editing colours here never
+    // drops it there, and never carries it onto other themes.
+    if (overrides?.fragmentPalette && themeAllowsFragmentPalette(theme)) {
+      out.fragmentPalette = overrides.fragmentPalette;
+    }
     if (decorationsOnly) {
       // Preserve preset/saved fields that have no controls here
       // (Twitter's pink accent and floating cards, for example);
