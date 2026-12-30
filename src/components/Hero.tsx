@@ -1,19 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import {
-  Bookmark,
-  Facebook,
-  Ghost,
-  Globe,
-  Instagram,
-  Linkedin,
-  Music,
-  Music2,
-  Sparkles,
-  Twitch,
-  Twitter,
-  Youtube,
-} from "lucide-react";
-import type { SocialLink, SocialPlatform } from "@/lib/social";
+import { Sparkles } from "lucide-react";
+import type { SocialLink } from "@/lib/social";
+import { SocialLinks } from "@/components/SocialLinks";
 import { coverPresetFromValue, coverStyle, textCoverFromValue } from "@/lib/covers";
 
 interface Props {
@@ -61,34 +49,6 @@ interface Props {
   isTimeline?: boolean;
   onShareProfile?: () => void;
 }
-
-const SOCIAL_ICONS: Record<SocialPlatform, typeof Instagram> = {
-  instagram: Instagram,
-  tiktok: Music2,
-  x: Twitter,
-  facebook: Facebook,
-  snapchat: Ghost,
-  youtube: Youtube,
-  pinterest: Bookmark,
-  linkedin: Linkedin,
-  spotify: Music,
-  twitch: Twitch,
-  website: Globe,
-};
-
-const SOCIAL_LABELS: Record<SocialPlatform, string> = {
-  instagram: "Instagram",
-  tiktok: "TikTok",
-  x: "X",
-  facebook: "Facebook",
-  snapchat: "Snapchat",
-  youtube: "YouTube",
-  pinterest: "Pinterest",
-  linkedin: "LinkedIn",
-  spotify: "Spotify",
-  twitch: "Twitch",
-  website: "Website",
-};
 
 export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile }: Props) {
   const name = displayName.trim() || username;
@@ -258,35 +218,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
             )}
           </div>
         )}
-        {socialLinks && socialLinks.length > 0 && (
-          <div className={isTimeline ? "timeline-socials" : "mt-5"}>
-            {!isTimeline && (
-              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                Find me elsewhere
-              </p>
-            )}
-            <div className={isTimeline ? "timeline-social-row" : "mt-2.5 flex flex-wrap justify-center gap-1.5"}>
-              {socialLinks.map((link) => {
-                const Icon = SOCIAL_ICONS[link.platform];
-                return (
-                  <a
-                    key={link.platform + link.url}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={SOCIAL_LABELS[link.platform]}
-                    title={SOCIAL_LABELS[link.platform]}
-                    data-platform={link.platform}
-                    className={isTimeline ? "timeline-social" : "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium transition hover:bg-secondary"}
-                  >
-                    <Icon className={isTimeline ? "h-4 w-4" : "h-3.5 w-3.5"} aria-hidden />
-                    {!isTimeline && SOCIAL_LABELS[link.platform]}
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <SocialLinks links={socialLinks} iconOnly={isTimeline} />
         <div className={isTimeline ? "timeline-hero-actions" : "mt-5 flex flex-wrap items-center justify-center gap-2.5"}>
           {!previewMode && (
           <button

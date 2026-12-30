@@ -18,6 +18,8 @@ import type { Quiz } from "@/lib/quizzes";
 import type { ReactionCounts } from "@/lib/reactions";
 import { ReactionRow } from "@/components/FragmentCard";
 import { SenderMark } from "@/components/SenderMark";
+import type { SocialLink } from "@/lib/social";
+import { SocialLinks } from "@/components/SocialLinks";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +44,7 @@ interface HeaderProps {
   username: string;
   isOwner: boolean;
   bio?: string | null;
+  socialLinks?: SocialLink[];
   customPrompt?: string | null;
   currentlyLabel?: string | null;
   currentlyText?: string | null;
@@ -65,6 +68,7 @@ export function ProfileGridHeader({
   username,
   isOwner,
   bio,
+  socialLinks,
   customPrompt,
   currentlyLabel,
   currentlyText,
@@ -243,6 +247,8 @@ export function ProfileGridHeader({
             <span className="truncate">{currently}</span>
           </p>
         )}
+
+        <SocialLinks links={socialLinks} align="left" />
 
         <div className={`mt-4 grid gap-2 ${previewMode && !isOwner ? "grid-cols-1" : "grid-cols-2"}`}>
           {isOwner ? (

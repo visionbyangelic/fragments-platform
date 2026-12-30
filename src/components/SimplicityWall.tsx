@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import type { SocialLink } from "@/lib/social";
+import { SocialLinks } from "@/components/SocialLinks";
 
 // Simplicity (30 Dec 2026): Angelic's black-and-white profile
 // idea. Avatar, name, handle and bio, then two plain pills and
@@ -13,6 +15,7 @@ interface Props {
   isOwner: boolean;
   editMode: boolean;
   bio?: string | null;
+  socialLinks?: SocialLink[];
   avatarUrl?: string | null;
   myUsername?: string | null;
   previewMode?: boolean;
@@ -27,6 +30,7 @@ export function SimplicityHeader({
   isOwner,
   editMode,
   bio,
+  socialLinks,
   avatarUrl,
   myUsername,
   previewMode = false,
@@ -92,6 +96,8 @@ export function SimplicityHeader({
         <p className="mt-5 whitespace-pre-wrap text-[16px] leading-relaxed text-foreground/90">
           {bio?.trim() || "Leave something behind, signed or anonymous."}
         </p>
+
+        <SocialLinks links={socialLinks} align="left" />
 
         <div className={`mt-5 grid gap-2.5 ${previewMode && !isOwner ? "grid-cols-1" : "grid-cols-2"}`}>
           {isOwner ? (

@@ -367,3 +367,37 @@ html[data-override-decorations] .wall-page .wall-decorations .decor {
     animation: none;
   }
 }
+
+/* Find me elsewhere (30 Dec 2026): the pill never inherits
+   header colour. It was bg-card with no text colour, so on
+   dark themes whose finish paints header links, the words
+   and icon could land dark on dark; Simple Black and
+   Instagram headers never received the links at all. Card
+   surface always carries card ink, heading mixes toward
+   the theme foreground, and this layer sits after owner
+   overrides so an ink pick cannot sink them either. */
+html[data-theme] .wall-page .wall-social-heading {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--foreground) 78%, transparent);
+}
+html[data-theme] .wall-page .wall-social-link {
+  background: var(--card);
+  color: var(--card-foreground);
+  border-color: var(--border);
+}
+html[data-theme] .wall-page .wall-social-link:hover {
+  background: var(--secondary);
+  color: var(--secondary-foreground, var(--card-foreground));
+}
+html[data-theme] .wall-page .wall-social-link:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+/* Wallpaper walls: the heading sits on the scrim, so it
+   takes the wallpaper text colour like the bio does. */
+html.has-wallpaper[data-theme] .wall-page .wall-social-heading {
+  color: color-mix(in srgb, var(--wallpaper-text, #fff) 92%, transparent);
+}

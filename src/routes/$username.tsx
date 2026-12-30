@@ -735,6 +735,12 @@ function Wall() {
   const isPreviewVisitor = previewMode && !isOwner;
   const isProfileGrid = profile.theme === "profile-grid";
   const isSimplicity = profile.theme === "simplicity";
+  // Parsed once and handed to every header variant. Simple
+  // Black and Instagram used to get none, so their owners'
+  // Find me elsewhere links never showed (30 Dec 2026).
+  const wallSocialLinks = showSection(profile.sections, "social")
+    ? parseSocialLinks(profile.social_links)
+    : [];
   const reactionsEnabled = profile.reactions_enabled ?? true;
   const ownerName = profile.display_name.trim() || profile.username;
 
@@ -918,6 +924,7 @@ function Wall() {
           isOwner={isOwner || ownerPending}
           editMode={editMode}
           bio={profile.bio}
+          socialLinks={wallSocialLinks}
           avatarUrl={
             profile.timeline_avatar_url && isAvatarUrl(profile.timeline_avatar_url)
               ? profile.timeline_avatar_url
@@ -938,6 +945,7 @@ function Wall() {
           username={profile.username}
           isOwner={isOwner || ownerPending}
           bio={profile.bio}
+          socialLinks={wallSocialLinks}
           customPrompt={profile.custom_prompt}
           currentlyLabel={profile.currently_label}
           currentlyText={profile.currently_text}
@@ -1027,11 +1035,7 @@ function Wall() {
               ))
             : 0,
         }}
-        socialLinks={
-          showSection(profile.sections, "social")
-            ? parseSocialLinks(profile.social_links)
-            : []
-        }
+        socialLinks={wallSocialLinks}
       />
       )}
       {/* Past this line the hero has scrolled away, which is when

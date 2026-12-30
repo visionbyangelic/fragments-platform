@@ -782,19 +782,20 @@ export const CLASSIC_PRESETS: string[] = [...THEMES, ...LEGACY_THEMES]
   .filter((t) => !t.fullLook && !t.retired && !isPickerHiddenTheme(t.name))
   .map((t) => t.name);
 
-// Best first, Angelic's order (30 Dec 2026): the layouts
-// people recognise lead, Classic Wall sits near the end as
-// the original shape, and the playful two close the grid.
-// A layout added later and not listed here lands after these
-// rather than vanishing.
+// Angelic's order (30 Dec 2026): Simple Black leads because
+// it is the default new walls start in, Study Panel and the
+// two layouts people recognise follow, Classic Wall sits near
+// the end as the original shape, and the playful two close
+// the grid. A layout added later and not listed here lands
+// after these rather than vanishing.
 const THEME_LAYOUT_ORDER: string[] = [
-  "timeline",
   "simplicity",
+  "study-panel",
+  "timeline",
   "profile-grid",
   "phone-diary",
   "sakura",
   "strawberry-lemonade",
-  "study-panel",
   "library",
   "tech-terminal",
   CLASSIC_LAYOUT_ID,
