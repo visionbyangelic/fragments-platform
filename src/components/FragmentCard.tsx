@@ -44,7 +44,7 @@ interface Props {
   ownerName?: string;
   /** Reactions for this fragment, fetched by the parent for the whole list. */
   reactions?: ReactionCounts;
-  /** Owner switch: false hides reaction buttons and counts.
+  /** Owner switch: false hides reaction buttons.
       Existing reactions stay stored and return when on. */
   reactionsEnabled?: boolean;
   /** The owner's public reply, if one was written. */
@@ -121,7 +121,6 @@ export function ReactionRow({
   return (
     <div className="mt-3 flex flex-wrap gap-1.5">
       {REACTION_KINDS.map(({ kind, label, glyph }) => {
-        const n = counts[kind];
         const mine = counts.mine.includes(kind);
         return (
           <button
@@ -131,14 +130,13 @@ export function ReactionRow({
             aria-label={label}
             aria-pressed={mine}
             title={label}
-            className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium backdrop-blur transition before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] ${
+            className={`relative inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur transition before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] ${
               mine
                 ? "bg-primary text-primary-foreground"
                 : "bg-background/55 hover:bg-background/75"
             }`}
           >
             <span aria-hidden>{glyph}</span>
-            {n > 0 && <span>{n}</span>}
           </button>
         );
       })}

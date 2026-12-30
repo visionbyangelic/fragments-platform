@@ -23,7 +23,7 @@ interface Props {
   currentlyText?: string | null;
   /** Real counts from what the wall already fetched. Zeroes
       are hidden, and an all-zero row does not render. */
-  stats?: { fragments: number; sealed: number; reactions: number };
+  stats?: { fragments: number; sealed: number };
   /** Timeline only: the owner's banner and profile picture.
       The wall passes these only while it wears Timeline, so
       every other theme stays picture-free. Null keeps the
@@ -55,7 +55,6 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
           ? []
           : [[stats.fragments, stats.fragments === 1 ? "fragment" : "fragments"]] as [number, string][]),
         [stats.sealed, "sealed"],
-        [stats.reactions, stats.reactions === 1 ? "reaction" : "reactions"],
       ].filter(([count]) => (count as number) > 0)
     : [];
   const currently = currentlyText?.trim()
@@ -181,11 +180,11 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
           </div>
         )}
         <SocialLinks links={socialLinks} iconOnly={isTimeline} />
-        <div className={isTimeline ? "timeline-hero-actions" : "mt-5 flex flex-wrap items-center justify-center gap-2.5"}>
+        <div className={isTimeline ? "timeline-hero-actions" : "hero-actions mt-5 flex flex-wrap items-center justify-center gap-2.5"}>
           {!previewMode && (
           <button
             onClick={onBegin}
-            className={isTimeline ? "preview-hide timeline-leave inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground transition hover:opacity-90" : "preview-hide inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"}
+            className={isTimeline ? "preview-hide timeline-leave inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground transition hover:opacity-90" : "preview-hide hero-leave-action inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"}
           >
             Leave a fragment
           </button>

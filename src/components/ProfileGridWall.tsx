@@ -49,8 +49,7 @@ interface HeaderProps {
   currentlyLabel?: string | null;
   currentlyText?: string | null;
   avatarUrl?: string | null;
-  stats: { fragments: number; qa: number; reactions: number };
-  reactionsEnabled: boolean;
+  stats: { fragments: number; qa: number };
   favouritesOnly: boolean;
   onToggleFavourites: () => void;
   onBegin: () => void;
@@ -74,7 +73,6 @@ export function ProfileGridHeader({
   currentlyText,
   avatarUrl,
   stats,
-  reactionsEnabled,
   favouritesOnly,
   onToggleFavourites,
   onBegin,
@@ -215,9 +213,7 @@ export function ProfileGridHeader({
           </div>
           <div className="min-w-0 flex-1 pt-6">
             <h1 className="truncate text-[17px] font-semibold">{name}</h1>
-            <div
-              className={`mt-3 grid ${reactionsEnabled ? "grid-cols-3" : "grid-cols-2"} gap-2`}
-            >
+            <div className="mt-3 grid grid-cols-2 gap-2">
               <div>
                 <p className="text-[19px] font-bold leading-none">{stats.fragments}</p>
                 <p className="mt-1 text-[15px]">fragments</p>
@@ -226,12 +222,6 @@ export function ProfileGridHeader({
                 <p className="text-[19px] font-bold leading-none">{stats.qa}</p>
                 <p className="mt-1 text-[15px]">Q&amp;A</p>
               </div>
-              {reactionsEnabled && (
-                <div>
-                  <p className="text-[19px] font-bold leading-none">{stats.reactions}</p>
-                  <p className="mt-1 text-[15px]">reactions</p>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -464,10 +454,7 @@ export function ProfileGridBody({
                     — {entry.name?.trim() ? entry.name : "anonymous"}
                   </span>
                   {reactionsEnabled && total > 0 && (
-                    <span className="inline-flex shrink-0 items-center gap-0.5">
-                      <Heart className="h-3 w-3 fill-current" aria-hidden />
-                      {total}
-                    </span>
+                    <Heart className="h-3 w-3 shrink-0 fill-current" aria-hidden />
                   )}
                 </span>
               </button>

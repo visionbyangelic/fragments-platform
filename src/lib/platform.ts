@@ -45,7 +45,7 @@ export type Profile = {
   approve_mode: boolean;
   email_notifications: boolean;
   /** Owner switch (migration 016): false hides reaction
-      buttons and counts on the wall. Data is kept. True
+      buttons on the wall. Data is kept. True
       before the migration, exactly as walls behaved. */
   reactions_enabled: boolean;
   /** Newsletter consent (migration 015): explicit opt-in,

@@ -1273,7 +1273,7 @@ function GatePage() {
 
   // Reactions switch saves at once, on its own, so a wall
   // that has not applied migration 016 yet only fails this
-  // switch. Turning reactions off hides buttons and counts;
+  // switch. Turning reactions off hides the buttons;
   // the reactions themselves stay stored.
   async function toggleReactionsEnabled(value: boolean) {
     setReactionsEnabled(value);
@@ -1282,7 +1282,7 @@ function GatePage() {
       notify.success(
         value
           ? "Reactions are on. Visitors can react to your fragments"
-          : "Reactions are off. Buttons and counts are hidden, nothing is deleted",
+          : "Reactions are off. Buttons are hidden, nothing is deleted",
       );
       refreshProfile(session);
     } catch {
@@ -2240,7 +2240,7 @@ function GatePage() {
                 <Label htmlFor="reactions-enabled">Reactions</Label>
                 <p className="text-xs text-muted-foreground">
                   Let visitors react to fragments with a heart, laugh
-                  or warmth. Turn it off and the buttons and counts
+                  or warmth. Turn it off and the buttons
                   hide everywhere on your wall. Reactions already
                   given are kept and come back if you turn it on.
                   This switch saves right away.

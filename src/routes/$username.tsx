@@ -1061,14 +1061,7 @@ function Wall() {
             qa:
               wallCounts?.qa ??
               questions.filter((q) => q.answer?.trim() && q.is_published).length,
-            reactions:
-              wallCounts?.reactions ??
-              [...reactionsMap.values()].reduce(
-                (sum, r) => sum + r.heart + r.laugh + r.warm,
-                0,
-              ),
           }}
-          reactionsEnabled={reactionsEnabled}
           favouritesOnly={pgFavouritesOnly}
           onToggleFavourites={() => {
             setPgFavouritesOnly(!pgFavouritesOnly);
@@ -1125,13 +1118,6 @@ function Wall() {
             wallCounts?.fragments ??
             entries.filter((e: Entry) => !e.is_private && e.is_visible).length,
           sealed: wallCounts?.sealed ?? sealed.length,
-          reactions: reactionsEnabled
-            ? (wallCounts?.reactions ??
-              [...reactionsMap.values()].reduce(
-                (sum, r) => sum + r.heart + r.laugh + r.warm,
-                0,
-              ))
-            : 0,
         }}
         socialLinks={wallSocialLinks}
       />
