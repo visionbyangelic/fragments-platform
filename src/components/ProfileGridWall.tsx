@@ -55,7 +55,6 @@ interface HeaderProps {
   onShare: () => void;
   onCopyLink: () => void;
   onReport: () => void;
-  themeControl?: ReactNode;
   /** Previewing from the landing page: sending is off, so
       every Leave a fragment entry here is hidden. */
   previewMode?: boolean;
@@ -79,7 +78,6 @@ export function ProfileGridHeader({
   onShare,
   onCopyLink,
   onReport,
-  themeControl,
   previewMode = false,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -104,7 +102,14 @@ export function ProfileGridHeader({
           >
             Fragments
           </Link>
-          {themeControl}
+          {isOwner && (
+            <Link
+              to="/gate"
+              className="wall-gate-action inline-flex items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold"
+            >
+              Gate
+            </Link>
+          )}
         </div>
 
         <div className="relative flex items-center justify-between">
@@ -164,15 +169,7 @@ export function ProfileGridHeader({
                   >
                     Copy link
                   </button>
-                  {isOwner ? (
-                    <Link
-                      to="/gate"
-                      className="block min-h-11 px-4 py-2.5 text-sm hover:bg-secondary"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Open gate
-                    </Link>
-                  ) : (
+                  {!isOwner && (
                     <button
                       type="button"
                       className="block min-h-11 w-full px-4 py-2.5 text-left text-sm text-destructive hover:bg-secondary"

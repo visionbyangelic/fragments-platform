@@ -1,14 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   answerQuestion,
   deleteQuestion,
@@ -17,8 +10,8 @@ import {
 } from "@/lib/questions";
 import { CircleCheck as CheckCircle2, MessageCircleQuestionMark as MessageCircleQuestion, Send, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { renderAnswerCardPreview, shareAnswerCard, shareCardThemes } from "@/lib/share-card";
-import { CUSTOM_THEME_NAME, themeDef, themeLabel } from "@/lib/themes";
+import { renderAnswerCardPreview, shareAnswerCard } from "@/lib/share-card";
+import { SaveCardSheet } from "@/components/SaveCardSheet";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SenderMark } from "@/components/SenderMark";
 import { undoableDelete } from "@/lib/undoable-delete";
@@ -52,174 +45,33 @@ function ShareCardButton({
   customTheme?: CustomTheme | null;
 }) {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState(wallTheme);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [rendering, setRendering] = useState(false);
-  const [sharing, setSharing] = useState(false);
-
-  // Live preview, re-drawn whenever the colour changes. Every card
-  // is Compact — the small size is drawn from the same big canvas,
-  // so it stays sharp on a phone and costs less data, and there is
-  // no size choice to understand.
-  useEffect(() => {
-    if (!open || !question.answer) return;
-    let cancelled = false;
-    setRendering(true);
-    renderAnswerCardPreview(
-      {
-        question: question.question,
-        answer: question.answer,
-        username: wallUsername,
-        displayName: ownerName,
-        theme: wallTheme,
-        customTheme,
-      },
-      { theme, size: "compact", customTheme },
-    )
-      .then((url) => {
-        if (!cancelled) setPreview(url);
-      })
-      .catch(() => {
-        if (!cancelled) setPreview(null);
-      })
-      .finally(() => {
-        if (!cancelled) setRendering(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, theme, question, wallUsername, ownerName, wallTheme, customTheme]);
-
-  async function handleShare() {
-    if (!question.answer) return;
-    setSharing(true);
-    try {
-      const how = await shareAnswerCard(
-        {
-          question: question.question,
-          answer: question.answer,
-          username: wallUsername,
-          displayName: ownerName,
-          theme: wallTheme,
-          customTheme,
-        },
-        { theme, size: "compact", customTheme },
-      );
-      if (how === "downloaded") toast.success("Card saved. Post it anywhere 🤍");
-      setOpen(false);
-    } catch {
-      toast.error("Could not make the card");
-    } finally {
-      setSharing(false);
-    }
-  }
-
+  const input = {
+    question: question.question,
+    answer: question.answer ?? "",
+    username: wallUsername,
+    displayName: ownerName,
+    theme: wallTheme,
+    customTheme,
+  };
   return (
-    <div className="mt-4 flex justify-end">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => {
-          setTheme(wallTheme);
-          setOpen(true);
-        }}
-        className="rounded-full text-xs"
-      >
+    <div className="mt-3 flex justify-center">
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} className="min-h-10 rounded-full px-3 text-xs">
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share as image
       </Button>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-2xl">Save your card</DialogTitle>
-            <DialogDescription>
-              Pick a colour, then save it. The file is a JPEG,
-              so it stays light on data.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="mt-2 flex justify-center">
-            {preview ? (
-              <img
-                src={preview}
-                alt="Preview of your answer card"
-                className="max-h-[46dvh] w-auto rounded-xl shadow-lg"
-              />
-            ) : (
-              <div className="flex h-64 w-48 items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">
-                {rendering ? "Drawing your card…" : "Preview unavailable"}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-5 min-w-0 space-y-2">
-            <p className="text-sm font-medium">Colour</p>
-            <div className="flex w-full min-w-0 gap-2.5 overflow-x-auto pb-2" role="radiogroup" aria-label="Card colour">
-              {wallTheme === CUSTOM_THEME_NAME && customTheme && (
-                <button
-                  key="custom"
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === CUSTOM_THEME_NAME}
-                  aria-label="Custom — the wall's own colours"
-                  title="Custom — the wall's own colours"
-                  onClick={() => setTheme(CUSTOM_THEME_NAME)}
-                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
-                    theme === CUSTOM_THEME_NAME
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border"
-                  }`}
-                  style={{
-                    background: `linear-gradient(135deg, ${customTheme.bg}, ${customTheme.accent})`,
-                  }}
-                />
-              )}
-              {shareCardThemes(wallTheme).map((t) => (
-                <button
-                  key={t.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === t.name}
-                  aria-label={t.label}
-                  title={t.label}
-                  onClick={() => setTheme(t.name)}
-                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
-                    theme === t.name
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border"
-                  }`}
-                  style={{
-                    background: `linear-gradient(135deg, ${t.card.bg[0]}, ${t.card.bg[2]})`,
-                  }}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {themeLabel(theme)} ·{" "}
-              {theme === CUSTOM_THEME_NAME
-                ? "Your colours, your wall"
-                : (themeDef(theme)?.blurb ?? "")}
-            </p>
-          </div>
-
-          <div className="mt-6 flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="rounded-full">
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handleShare}
-              disabled={sharing || rendering || !preview}
-              className="rounded-full"
-            >
-              <Share2 className="mr-2 h-4 w-4" aria-hidden />
-              {sharing ? "Making your card…" : "Share / Save image"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SaveCardSheet
+        open={open}
+        onOpenChange={setOpen}
+        wallTheme={wallTheme}
+        customTheme={customTheme}
+        previewAlt="Preview of your answer card"
+        renderPreview={(theme, style) =>
+          renderAnswerCardPreview(input, { theme, size: "compact", customTheme, style })
+        }
+        onAction={(theme, action, style) =>
+          shareAnswerCard(input, { theme, size: "compact", customTheme, action, style })
+        }
+      />
     </div>
   );
 }
@@ -320,7 +172,7 @@ function QuestionAdminControls({
         maxLength={2000}
         className="resize-none bg-card/60"
       />
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button type="button" size="sm" disabled={busy} onClick={saveAnswer} className="min-h-11 rounded-full px-5">
           <Send className="mr-2 h-3.5 w-3.5" aria-hidden /> Save answer
         </Button>
@@ -375,14 +227,14 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
   const unansweredCount = questions.filter((q) => !q.answer).length;
 
   return (
-    <section className="mx-auto max-w-5xl animate-float-up" aria-labelledby="ama-title">
-      <div className="mb-12 text-center">
-        <MessageCircleQuestion className="mx-auto mb-4 h-8 w-8 text-primary" aria-hidden />
+    <section className="qa-section mx-auto w-full max-w-3xl animate-float-up text-center" aria-labelledby="ama-title">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <MessageCircleQuestion className="mb-3 h-6 w-6 text-primary" aria-hidden />
         <p className="text-sm font-medium uppercase tracking-[0.25em] text-primary">The Q&A</p>
-        <h2 id="ama-title" className="mt-3 font-serif text-5xl text-gradient sm:text-6xl">
+        <h2 id="ama-title" className="mt-2 font-serif text-4xl text-gradient sm:text-5xl">
           Asked &amp; answered
         </h2>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-foreground/75">
+        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-foreground/75">
           Questions people have left on this wall, with {ownerName}&rsquo;s answers.
           {!previewMode && <> Want to ask one? Leave a fragment and flip on “ask a question”.</>}
         </p>
@@ -393,19 +245,19 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
         )}
       </div>
 
-      <div className="mx-auto max-w-3xl">
-        <div className="space-y-8">
+      <div className="w-full">
+        <div className="space-y-5">
           {visibleQuestions.length === 0 ? (
-            <div className="glass rounded-4xl p-8 text-center text-muted-foreground">
+            <div className="glass rounded-4xl p-6 text-center text-muted-foreground">
               No answered questions yet.
             </div>
           ) : (
             visibleQuestions.map((q, idx) => (
               <article key={q.id} className="relative">
                 {/* Question card - glass style */}
-                <div className="frag-card glass rounded-[var(--card-radius)] p-6 sm:p-7">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-                    <span className="inline-flex items-center gap-2.5">
+                <div className="qa-card frag-card glass w-full rounded-[var(--card-radius)] p-5 text-center sm:p-6">
+                  <div className="mb-3 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-muted-foreground">
+                    <span className="inline-flex flex-wrap items-center justify-center gap-2.5">
                       <SenderMark name={q.is_anonymous ? null : q.name} />
                       Asked by {askerName(q)}
                       {isOwner && q.sender_username && !q.is_anonymous && (
@@ -420,14 +272,14 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
                       </span>
                     )}
                   </div>
-                  <h3 className="font-serif text-2xl leading-snug text-foreground/90 whitespace-pre-wrap break-words">{q.question}</h3>
+                  <h3 className="mx-auto w-full max-w-2xl text-center font-serif text-[22px] leading-snug text-foreground/90 whitespace-pre-wrap break-words">{q.question}</h3>
 
                   {q.answer ? (
                     <div
-                      className={`animate-letter mt-6 rounded-2xl p-5 max-h-[400px] overflow-y-auto custom-scrollbar ${getLetterColor(idx)}`}
+                      className={`animate-letter mt-4 w-full rounded-2xl p-4 text-center max-h-[400px] overflow-y-auto custom-scrollbar ${getLetterColor(idx)}`}
                       style={{ animationDelay: `${idx * 100}ms` }}
                     >
-                      <p className="font-serif text-xl leading-relaxed whitespace-pre-wrap break-words" style={{ fontFamily: "var(--font-serif)" }}>
+                      <p className="mx-auto w-full max-w-2xl text-center font-serif text-lg leading-relaxed whitespace-pre-wrap break-words" style={{ fontFamily: "var(--font-serif)" }}>
                         {q.answer}
                       </p>
                       <p className="mt-4 text-sm opacity-70">— {ownerName}</p>

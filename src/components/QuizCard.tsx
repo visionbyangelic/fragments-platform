@@ -23,9 +23,9 @@ import {
 } from "@/lib/quizzes";
 import { fetchProfileByAuthUserId } from "@/lib/platform";
 import { supabase } from "@/integrations/supabase/client";
-import { CUSTOM_THEME_NAME } from "@/lib/themes";
 import type { CustomTheme } from "@/lib/custom-theme";
-import { renderScoreCardPreview, shareCardThemes, shareScoreCard } from "@/lib/share-card";
+import { renderScoreCardPreview, shareScoreCard } from "@/lib/share-card";
+import { SaveCardSheet } from "@/components/SaveCardSheet";
 import { notifyWallOwner } from "@/lib/notify";
 
 // The quiz card on a wall: "How well do you know me?" with a QUIZ
@@ -113,177 +113,35 @@ function ScoreShareButton({
   customTheme?: CustomTheme | null;
 }) {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState(wallTheme);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [rendering, setRendering] = useState(false);
-  const [sharing, setSharing] = useState(false);
-
-  // Live preview, re-drawn whenever the colour changes. Every card
-  // is Compact — the small size is drawn from the same big canvas,
-  // so it stays sharp on a phone and costs less data, and there is
-  // no size choice to understand.
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setRendering(true);
-    renderScoreCardPreview(
-      {
-        score,
-        total,
-        quizTitle,
-        playerName,
-        username: wallUsername,
-        displayName: ownerName,
-        theme: wallTheme,
-        customTheme,
-      },
-      { theme, size: "compact", customTheme },
-    )
-      .then((url) => {
-        if (!cancelled) setPreview(url);
-      })
-      .catch(() => {
-        if (!cancelled) setPreview(null);
-      })
-      .finally(() => {
-        if (!cancelled) setRendering(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, theme, score, total, quizTitle, playerName, wallUsername, ownerName, wallTheme, customTheme]);
-
-  async function handleShare() {
-    setSharing(true);
-    try {
-      const how = await shareScoreCard(
-        {
-          score,
-          total,
-          quizTitle,
-          playerName,
-          username: wallUsername,
-          displayName: ownerName,
-          theme: wallTheme,
-          customTheme,
-        },
-        { theme, size: "compact", customTheme },
-      );
-      if (how === "downloaded") toast.success("Card saved. Post it anywhere 🤍");
-      setOpen(false);
-    } catch {
-      toast.error("Could not make the card");
-    } finally {
-      setSharing(false);
-    }
-  }
-
+  const input = {
+    score,
+    total,
+    quizTitle,
+    playerName,
+    username: wallUsername,
+    displayName: ownerName,
+    theme: wallTheme,
+    customTheme,
+  };
   return (
     <>
-      <Button
-        type="button"
-        onClick={() => {
-          setTheme(wallTheme);
-          setOpen(true);
-        }}
-        className="w-full rounded-full"
-      >
+      <Button type="button" onClick={() => setOpen(true)} className="min-h-11 w-full rounded-full">
         <Share2 className="mr-1.5 h-4 w-4" aria-hidden />
         Share my score
       </Button>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-2xl">Save your card</DialogTitle>
-            <DialogDescription>
-              Pick a colour, then save it. The file is a JPEG, so it
-              stays light on data.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="mt-2 flex justify-center">
-            {preview ? (
-              <img
-                src={preview}
-                alt="Preview of your score card"
-                className="max-h-[46dvh] w-auto rounded-xl shadow-lg"
-              />
-            ) : (
-              <div className="flex h-64 w-48 items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">
-                {rendering ? "Drawing your card…" : "Preview unavailable"}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-5 min-w-0 space-y-2">
-            <p className="text-sm font-medium">Colour</p>
-            <div className="flex w-full min-w-0 gap-2.5 overflow-x-auto pb-2" role="radiogroup" aria-label="Card colour">
-              {wallTheme === CUSTOM_THEME_NAME && customTheme && (
-                <button
-                  key="custom"
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === CUSTOM_THEME_NAME}
-                  aria-label="Custom — the wall's own colours"
-                  title="Custom — the wall's own colours"
-                  onClick={() => setTheme(CUSTOM_THEME_NAME)}
-                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
-                    theme === CUSTOM_THEME_NAME
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border"
-                  }`}
-                  style={{
-                    background: `linear-gradient(135deg, ${customTheme.bg}, ${customTheme.accent})`,
-                  }}
-                />
-              )}
-              {shareCardThemes(wallTheme).map((t) => (
-                <button
-                  key={t.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === t.name}
-                  aria-label={t.label}
-                  title={t.label}
-                  onClick={() => setTheme(t.name)}
-                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
-                    theme === t.name
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border"
-                  }`}
-                  style={{
-                    background: `linear-gradient(135deg, ${t.card.bg[0]}, ${t.card.bg[2]})`,
-                  }}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              The card shows your score and a link back to this wall, so
-              your friends can come and try to beat it.
-            </p>
-          </div>
-
-          <div className="mt-5 flex gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setOpen(false)}
-              className="flex-1 rounded-full"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handleShare}
-              disabled={sharing}
-              className="flex-1 rounded-full"
-            >
-              {sharing ? "Please wait…" : "Share / Save image"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SaveCardSheet
+        open={open}
+        onOpenChange={setOpen}
+        wallTheme={wallTheme}
+        customTheme={customTheme}
+        previewAlt="Preview of your score card"
+        renderPreview={(theme, style) =>
+          renderScoreCardPreview(input, { theme, size: "compact", customTheme, style })
+        }
+        onAction={(theme, action, style) =>
+          shareScoreCard(input, { theme, size: "compact", customTheme, action, style })
+        }
+      />
     </>
   );
 }

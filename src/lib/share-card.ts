@@ -42,6 +42,17 @@ export function shareCardThemes(wallTheme: string): ThemeDef[] {
 
 export type CardSize = "story" | "compact";
 
+/** The four ways a saved card can be dressed. Colour is separate:
+    every style can wear every wall palette. */
+export type CardStyle = "classic" | "polaroid" | "story" | "minimal";
+
+export const CARD_STYLES: { name: CardStyle; label: string; blurb: string }[] = [
+  { name: "classic", label: "Classic", blurb: "Soft gradient" },
+  { name: "polaroid", label: "Polaroid", blurb: "Framed keepsake" },
+  { name: "story", label: "Story", blurb: "Bold and centred" },
+  { name: "minimal", label: "Minimal", blurb: "Plain and quiet" },
+];
+
 export const CARD_SIZES: Record<
   CardSize,
   { width: number; height: number; label: string; blurb: string }
@@ -67,6 +78,11 @@ export interface ShareCardOptions {
   customTheme?: CustomTheme | null;
   /** Story (1080 x 1350) or Compact (720 x 900). Defaults to Story. */
   size?: CardSize;
+  /** Classic, Polaroid, Story or Minimal. Defaults to Classic. */
+  style?: CardStyle;
+  /** Save always downloads; Share opens the share sheet and
+      only downloads where sharing files is unavailable. */
+  action?: "save" | "share";
 }
 
 export interface AnswerCardInput {
@@ -168,12 +184,197 @@ function roundRect(
   ctx.closePath();
 }
 
+
+type CardPalette = ReturnType<typeof paletteFor>;
+
+interface CardLayout {
+  pad: number;
+  top: number;
+  footerTop: number;
+  centred: boolean;
+}
+
+function layoutFor(style: CardStyle): CardLayout {
+  switch (style) {
+    case "polaroid":
+      return { pad: 144, top: 168, footerTop: 1050, centred: true };
+    case "story":
+      return { pad: 96, top: 120, footerTop: H - 210, centred: true };
+    case "minimal":
+      return { pad: 108, top: 132, footerTop: H - 190, centred: true };
+    default:
+      return { pad: PAD, top: 96, footerTop: H - 210, centred: false };
+  }
+}
+
+function paintCardBackground(
+  ctx: CanvasRenderingContext2D,
+  pal: CardPalette,
+  style: CardStyle,
+  glow = pal.accent,
+) {
+  if (style === "polaroid") {
+    ctx.fillStyle = "#f6ead9";
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.shadowColor = "rgba(74, 48, 28, 0.28)";
+    ctx.shadowBlur = 46;
+    ctx.shadowOffsetY = 18;
+    roundRect(ctx, 48, 42, W - 96, H - 84, 18);
+    ctx.fillStyle = "#fffdf8";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    roundRect(ctx, 96, 90, W - 192, 1036, 8);
+    ctx.clip();
+    const grad = ctx.createLinearGradient(96, 90, W - 96, 1126);
+    grad.addColorStop(0, pal.bg[0]);
+    grad.addColorStop(0.55, pal.bg[1]);
+    grad.addColorStop(1, pal.bg[2]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(96, 90, W - 192, 1036);
+    const aura = ctx.createRadialGradient(W * 0.28, 250, 0, W * 0.28, 250, 560);
+    aura.addColorStop(0, glow + "55");
+    aura.addColorStop(1, glow + "00");
+    ctx.fillStyle = aura;
+    ctx.fillRect(96, 90, W - 192, 1036);
+    ctx.restore();
+    return;
+  }
+
+  if (style === "minimal") {
+    ctx.fillStyle = pal.letter;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = pal.muted;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(42, 42, W - 84, H - 84);
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  if (style === "story") {
+    grad.addColorStop(0, pal.accent);
+    grad.addColorStop(0.42, pal.bg[1]);
+    grad.addColorStop(1, pal.bg[2]);
+  } else {
+    grad.addColorStop(0, pal.bg[0]);
+    grad.addColorStop(0.5, pal.bg[1]);
+    grad.addColorStop(1, pal.bg[2]);
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const aura = ctx.createRadialGradient(W * 0.25, H * 0.15, 0, W * 0.25, H * 0.15, 620);
+  aura.addColorStop(0, glow + (style === "story" ? "66" : "55"));
+  aura.addColorStop(1, glow + "00");
+  ctx.fillStyle = aura;
+  ctx.fillRect(0, 0, W, H);
+
+  if (style === "story") {
+    ctx.strokeStyle = pal.bg[1];
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 3;
+    roundRect(ctx, 36, 36, W - 72, H - 72, 44);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawCardHeader(
+  ctx: CanvasRenderingContext2D,
+  pal: CardPalette,
+  displayName: string,
+  style: CardStyle,
+  layout: CardLayout,
+): number {
+  const x = layout.centred ? W / 2 : layout.pad;
+  ctx.textAlign = layout.centred ? "center" : "left";
+  ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.muted;
+  ctx.globalAlpha = style === "minimal" ? 0.62 : 1;
+  ctx.font = `600 30px ${SANS}`;
+  ctx.fillText("F R A G M E N T S", x, layout.top);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.ink;
+  ctx.font = `italic 600 44px ${SERIF}`;
+  ctx.fillText(`${displayName}'s wall`, x, layout.top + 52);
+  ctx.textAlign = "left";
+  return layout.top + 136;
+}
+
+function drawCardFooter(
+  ctx: CanvasRenderingContext2D,
+  pal: CardPalette,
+  username: string,
+  tag: string,
+  style: CardStyle,
+) {
+  const link = `myfragment.link/${username}`;
+  ctx.textAlign = "center";
+  if (style === "polaroid") {
+    ctx.fillStyle = "#4a3428";
+    ctx.font = `italic 600 42px ${SERIF}`;
+    ctx.fillText(link, W / 2, 1192);
+    ctx.globalAlpha = 0.68;
+    ctx.font = `500 28px ${SANS}`;
+    ctx.fillText(tag, W / 2, 1242);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "left";
+    return;
+  }
+  if (style === "minimal") {
+    ctx.fillStyle = pal.letterInk;
+    ctx.font = `600 36px ${SANS}`;
+    ctx.fillText(link, W / 2, H - 112);
+    ctx.globalAlpha = 0.62;
+    ctx.font = `500 28px ${SANS}`;
+    ctx.fillText(tag, W / 2, H - 62);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "left";
+    return;
+  }
+
+  ctx.font = `600 40px ${SANS}`;
+  const pillW = ctx.measureText(link).width + 72;
+  const pillX = (W - pillW) / 2;
+  const pillY = H - 168;
+  roundRect(ctx, pillX, pillY, pillW, 84, 42);
+  ctx.fillStyle = style === "story" ? pal.ink : pal.accent;
+  ctx.fill();
+  ctx.fillStyle = pal.bg[1];
+  ctx.fillText(link, W / 2, pillY + 56);
+  ctx.fillStyle = pal.muted;
+  ctx.font = `500 30px ${SANS}`;
+  ctx.fillText(tag, W / 2, H - 44);
+  ctx.textAlign = "left";
+}
+
+function drawCentredLines(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  startY: number,
+  lineH: number,
+): number {
+  let y = startY;
+  ctx.textAlign = "center";
+  for (const line of lines) {
+    y += lineH;
+    ctx.fillText(line, W / 2, y);
+  }
+  ctx.textAlign = "left";
+  return y;
+}
+
 async function renderAnswerCanvas(
   input: AnswerCardInput,
   theme: string,
   custom?: CustomTheme | null,
+  style: CardStyle = "classic",
 ): Promise<HTMLCanvasElement> {
   const pal = paletteFor(theme, custom);
+  const layout = layoutFor(style);
   await document.fonts.ready;
 
   const canvas = document.createElement("canvas");
@@ -182,38 +383,16 @@ async function renderAnswerCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
 
-  // Sanctuary gradient background
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, pal.bg[0]);
-  grad.addColorStop(0.5, pal.bg[1]);
-  grad.addColorStop(1, pal.bg[2]);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Soft aura glow
-  const aura = ctx.createRadialGradient(W * 0.25, H * 0.15, 0, W * 0.25, H * 0.15, 620);
-  aura.addColorStop(0, pal.accent + "55");
-  aura.addColorStop(1, pal.accent + "00");
-  ctx.fillStyle = aura;
-  ctx.fillRect(0, 0, W, H);
-
-  const innerW = W - PAD * 2;
-  let y = 96;
-
-  // Wordmark
-  ctx.fillStyle = pal.muted;
-  ctx.font = `600 30px ${SANS}`;
-  ctx.fillText("F R A G M E N T S", PAD, y);
-  y += 52;
-  ctx.fillStyle = pal.ink;
-  ctx.font = `italic 600 44px ${SERIF}`;
-  ctx.fillText(`${input.displayName}'s wall`, PAD, y);
-  y += 84;
+  paintCardBackground(ctx, pal, style);
+  const innerW = W - layout.pad * 2;
+  let y = drawCardHeader(ctx, pal, input.displayName, style, layout);
 
   // The question
   ctx.fillStyle = pal.accent;
   ctx.font = `600 26px ${SANS}`;
-  ctx.fillText("SOMEONE ASKED", PAD, y);
+  ctx.textAlign = layout.centred ? "center" : "left";
+  ctx.fillText("SOMEONE ASKED", layout.centred ? W / 2 : layout.pad, y);
+  ctx.textAlign = "left";
   y += 26;
 
   let qSize = 68;
@@ -224,17 +403,21 @@ async function renderAnswerCanvas(
     if (qLines.length <= 5 || qSize <= 40) break;
     qSize -= 6;
   }
-  ctx.fillStyle = pal.ink;
+  ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.ink;
   const qLineH = qSize * 1.16;
-  for (const line of qLines) {
-    y += qLineH;
-    ctx.fillText(line, PAD, y);
+  if (layout.centred) {
+    y = drawCentredLines(ctx, qLines, y, qLineH);
+  } else {
+    for (const line of qLines) {
+      y += qLineH;
+      ctx.fillText(line, layout.pad, y);
+    }
   }
   y += 64;
 
   // The answer, on a letter card. Shrink the type until it fits the
   // space left above the footer.
-  const footerTop = H - 210;
+  const footerTop = layout.footerTop;
   let aSize = 56;
   let aLines: string[] = [];
   let boxH = 0;
@@ -249,7 +432,7 @@ async function renderAnswerCanvas(
   ctx.shadowColor = "rgba(0,0,0,0.28)";
   ctx.shadowBlur = 42;
   ctx.shadowOffsetY = 14;
-  roundRect(ctx, PAD, y, innerW, boxH, 28);
+  roundRect(ctx, layout.pad, y, innerW, boxH, 28);
   ctx.fillStyle = pal.letter;
   ctx.fill();
   ctx.restore();
@@ -257,34 +440,23 @@ async function renderAnswerCanvas(
   let ay = y + 78;
   ctx.font = `500 ${aSize}px ${SERIF}`;
   ctx.fillStyle = pal.letterInk;
-  for (const line of aLines) {
-    ctx.fillText(line, PAD + 48, ay);
-    ay += aSize * 1.22;
+  if (layout.centred) {
+    ay = drawCentredLines(ctx, aLines, ay - aSize * 1.22, aSize * 1.22) + aSize * 1.22;
+  } else {
+    for (const line of aLines) {
+      ctx.fillText(line, layout.pad + 48, ay);
+      ay += aSize * 1.22;
+    }
   }
   ctx.font = `italic 600 36px ${SERIF}`;
   ctx.fillStyle = pal.letterInk;
   ctx.globalAlpha = 0.75;
-  ctx.fillText(`— ${input.displayName}`, PAD + 48, ay + 16);
+  ctx.textAlign = layout.centred ? "center" : "left";
+  ctx.fillText(`— ${input.displayName}`, layout.centred ? W / 2 : layout.pad + 48, ay + 16);
+  ctx.textAlign = "left";
   ctx.globalAlpha = 1;
 
-  // Footer: the wall link, the whole point of the card
-  const link = `myfragment.link/${input.username}`;
-  ctx.font = `600 40px ${SANS}`;
-  const linkW = ctx.measureText(link).width;
-  const pillW = linkW + 72;
-  const pillX = (W - pillW) / 2;
-  const pillY = H - 168;
-  roundRect(ctx, pillX, pillY, pillW, 84, 42);
-  ctx.fillStyle = pal.accent;
-  ctx.fill();
-  ctx.fillStyle = pal.bg[1];
-  ctx.textAlign = "center";
-  ctx.fillText(link, W / 2, pillY + 56);
-  ctx.textAlign = "left";
-  ctx.fillStyle = pal.muted;
-  ctx.font = `500 30px ${SANS}`;
-  const tag = "Leave a little something";
-  ctx.fillText(tag, (W - ctx.measureText(tag).width) / 2, H - 44);
+  drawCardFooter(ctx, pal, input.username, "Leave a little something", style);
 
   return canvas;
 }
@@ -299,8 +471,10 @@ async function renderFragmentCanvas(
   input: FragmentCardInput,
   theme: string,
   custom?: CustomTheme | null,
+  style: CardStyle = "classic",
 ): Promise<HTMLCanvasElement> {
   const pal = paletteFor(theme, custom);
+  const layout = layoutFor(style);
   await document.fonts.ready;
 
   const canvas = document.createElement("canvas");
@@ -309,43 +483,17 @@ async function renderFragmentCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
 
-  // Sanctuary gradient background
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, pal.bg[0]);
-  grad.addColorStop(0.5, pal.bg[1]);
-  grad.addColorStop(1, pal.bg[2]);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
   // The fragment's own colour, when it has one stored: the glow
   // and the little shard by the eyebrow wear it, so the card
   // keeps the colour the sender picked. Everything else about
   // the card stays the theme's.
   const ownColor = fragmentCardColor(input.color, pal);
-
-  // Soft aura glow. The alpha suffix only works on a hex colour,
-  // so a palette colour in any other form keeps the theme's glow
-  // and shows itself in the shard instead.
   const glow =
     ownColor && /^#[0-9a-f]{6}$/i.test(ownColor) ? ownColor : pal.accent;
-  const aura = ctx.createRadialGradient(W * 0.25, H * 0.15, 0, W * 0.25, H * 0.15, 620);
-  aura.addColorStop(0, glow + "55");
-  aura.addColorStop(1, glow + "00");
-  ctx.fillStyle = aura;
-  ctx.fillRect(0, 0, W, H);
 
-  const innerW = W - PAD * 2;
-  let y = 96;
-
-  // Wordmark
-  ctx.fillStyle = pal.muted;
-  ctx.font = `600 30px ${SANS}`;
-  ctx.fillText("F R A G M E N T S", PAD, y);
-  y += 52;
-  ctx.fillStyle = pal.ink;
-  ctx.font = `italic 600 44px ${SERIF}`;
-  ctx.fillText(`${input.displayName}'s wall`, PAD, y);
-  y += 84;
+  paintCardBackground(ctx, pal, style, glow);
+  const innerW = W - layout.pad * 2;
+  let y = drawCardHeader(ctx, pal, input.displayName, style, layout);
 
   // The fragment. Short fragments get big type and a centred block:
   // the words are the poster, so they grow to fill the card and sit
@@ -354,27 +502,30 @@ async function renderFragmentCanvas(
   // did, down to the same floor, and fill the card as before.
   ctx.fillStyle = pal.accent;
   ctx.font = `600 26px ${SANS}`;
-  if (ownColor) {
+  if (ownColor && !layout.centred) {
     // A little shard in the fragment's own colour, leaning the
     // way the shards in the app icon lean.
     ctx.save();
     ctx.fillStyle = ownColor;
     ctx.beginPath();
-    ctx.moveTo(PAD + 2, y - 24);
-    ctx.lineTo(PAD + 22, y - 28);
-    ctx.lineTo(PAD + 19, y + 2);
-    ctx.lineTo(PAD, y - 1);
+    ctx.moveTo(layout.pad + 2, y - 24);
+    ctx.lineTo(layout.pad + 22, y - 28);
+    ctx.lineTo(layout.pad + 19, y + 2);
+    ctx.lineTo(layout.pad, y - 1);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
     ctx.fillStyle = ownColor;
-    ctx.fillText("A FRAGMENT", PAD + 40, y);
+    ctx.fillText("A FRAGMENT", layout.pad + 40, y);
   } else {
-    ctx.fillText("A FRAGMENT", PAD, y);
+    if (ownColor) ctx.fillStyle = ownColor;
+    ctx.textAlign = layout.centred ? "center" : "left";
+    ctx.fillText("A FRAGMENT", layout.centred ? W / 2 : layout.pad, y);
+    ctx.textAlign = "left";
   }
   y += 26;
 
-  const footerTop = H - 210;
+  const footerTop = layout.footerTop;
   const contentTop = y;
   const availH = footerTop - contentTop;
   let fSize = 110;
@@ -398,35 +549,24 @@ async function renderFragmentCanvas(
   }
   let ty = contentTop + (availH - blockH) / 2;
   ctx.font = `500 ${fSize}px ${SERIF}`;
-  ctx.fillStyle = pal.ink;
-  for (const line of fLines) {
-    ty += lineH;
-    ctx.fillText(line, PAD, ty);
+  ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.ink;
+  if (layout.centred) {
+    ty = drawCentredLines(ctx, fLines, ty, lineH);
+  } else {
+    for (const line of fLines) {
+      ty += lineH;
+      ctx.fillText(line, layout.pad, ty);
+    }
   }
   ctx.font = `italic 600 36px ${SERIF}`;
-  ctx.fillStyle = pal.ink;
+  ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.ink;
   ctx.globalAlpha = 0.75;
-  ctx.fillText(`— ${input.author}`, PAD, ty + 62);
+  ctx.textAlign = layout.centred ? "center" : "left";
+  ctx.fillText(`— ${input.author}`, layout.centred ? W / 2 : layout.pad, ty + 62);
+  ctx.textAlign = "left";
   ctx.globalAlpha = 1;
 
-  // Footer: the wall link, the whole point of the card
-  const link = `myfragment.link/${input.username}`;
-  ctx.font = `600 40px ${SANS}`;
-  const linkW = ctx.measureText(link).width;
-  const pillW = linkW + 72;
-  const pillX = (W - pillW) / 2;
-  const pillY = H - 168;
-  roundRect(ctx, pillX, pillY, pillW, 84, 42);
-  ctx.fillStyle = pal.accent;
-  ctx.fill();
-  ctx.fillStyle = pal.bg[1];
-  ctx.textAlign = "center";
-  ctx.fillText(link, W / 2, pillY + 56);
-  ctx.textAlign = "left";
-  ctx.fillStyle = pal.muted;
-  ctx.font = `500 30px ${SANS}`;
-  const tag = "Leave a little something";
-  ctx.fillText(tag, (W - ctx.measureText(tag).width) / 2, H - 44);
+  drawCardFooter(ctx, pal, input.username, "Leave a little something", style);
 
   return canvas;
 }
@@ -464,6 +604,7 @@ export async function renderAnswerCard(
     input,
     options.theme ?? input.theme,
     options.customTheme ?? input.customTheme,
+    options.style ?? "classic",
   );
   return canvasToJpeg(canvas, size.width, size.height, 0.85);
 }
@@ -477,14 +618,15 @@ export async function renderAnswerCardPreview(
     input,
     options.theme ?? input.theme,
     options.customTheme ?? input.customTheme,
+    options.style ?? "classic",
   );
   const small = document.createElement("canvas");
-  small.width = 360;
-  small.height = 450;
+  small.width = 720;
+  small.height = 900;
   const ctx = small.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
-  ctx.drawImage(canvas, 0, 0, 360, 450);
-  return small.toDataURL("image/jpeg", 0.8);
+  ctx.drawImage(canvas, 0, 0, 720, 900);
+  return small.toDataURL("image/jpeg", 0.9);
 }
 
 export async function shareAnswerCard(
@@ -498,7 +640,7 @@ export async function shareAnswerCard(
     canShare?: (data: { files: File[] }) => boolean;
     share?: (data: { files: File[]; title?: string }) => Promise<void>;
   };
-  if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
+  if (options.action !== "save" && nav.canShare && nav.share && nav.canShare({ files: [file] })) {
     await nav.share({ files: [file], title: "Fragments" });
     return "shared";
   }
@@ -523,6 +665,7 @@ export async function renderFragmentCard(
     input,
     options.theme ?? input.theme,
     options.customTheme ?? input.customTheme,
+    options.style ?? "classic",
   );
   return canvasToJpeg(canvas, size.width, size.height, 0.85);
 }
@@ -536,14 +679,15 @@ export async function renderFragmentCardPreview(
     input,
     options.theme ?? input.theme,
     options.customTheme ?? input.customTheme,
+    options.style ?? "classic",
   );
   const small = document.createElement("canvas");
-  small.width = 360;
-  small.height = 450;
+  small.width = 720;
+  small.height = 900;
   const ctx = small.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
-  ctx.drawImage(canvas, 0, 0, 360, 450);
-  return small.toDataURL("image/jpeg", 0.8);
+  ctx.drawImage(canvas, 0, 0, 720, 900);
+  return small.toDataURL("image/jpeg", 0.9);
 }
 
 export async function shareFragmentCard(
@@ -557,7 +701,7 @@ export async function shareFragmentCard(
     canShare?: (data: { files: File[] }) => boolean;
     share?: (data: { files: File[]; title?: string }) => Promise<void>;
   };
-  if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
+  if (options.action !== "save" && nav.canShare && nav.share && nav.canShare({ files: [file] })) {
     await nav.share({ files: [file], title: "Fragments" });
     return "shared";
   }
@@ -596,8 +740,10 @@ async function renderScoreCanvas(
   input: ScoreCardInput,
   theme: string,
   custom?: CustomTheme | null,
+  style: CardStyle = "classic",
 ): Promise<HTMLCanvasElement> {
   const pal = paletteFor(theme, custom);
+  const layout = layoutFor(style);
   await document.fonts.ready;
 
   const canvas = document.createElement("canvas");
@@ -606,41 +752,19 @@ async function renderScoreCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
 
-  // Sanctuary gradient background
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, pal.bg[0]);
-  grad.addColorStop(0.5, pal.bg[1]);
-  grad.addColorStop(1, pal.bg[2]);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Soft aura glow
-  const aura = ctx.createRadialGradient(W * 0.25, H * 0.15, 0, W * 0.25, H * 0.15, 620);
-  aura.addColorStop(0, pal.accent + "55");
-  aura.addColorStop(1, pal.accent + "00");
-  ctx.fillStyle = aura;
-  ctx.fillRect(0, 0, W, H);
-
-  const innerW = W - PAD * 2;
-  let y = 96;
-
-  // Wordmark
-  ctx.fillStyle = pal.muted;
-  ctx.font = `600 30px ${SANS}`;
-  ctx.fillText("F R A G M E N T S", PAD, y);
-  y += 52;
-  ctx.fillStyle = pal.ink;
-  ctx.font = `italic 600 44px ${SERIF}`;
-  ctx.fillText(`${input.displayName}'s wall`, PAD, y);
-  y += 84;
+  paintCardBackground(ctx, pal, style);
+  const innerW = W - layout.pad * 2;
+  let y = drawCardHeader(ctx, pal, input.displayName, style, layout);
 
   // The quiz title
   ctx.fillStyle = pal.accent;
   ctx.font = `600 26px ${SANS}`;
-  ctx.fillText("HOW WELL DO YOU KNOW ME?", PAD, y);
+  ctx.textAlign = layout.centred ? "center" : "left";
+  ctx.fillText("HOW WELL DO YOU KNOW ME?", layout.centred ? W / 2 : layout.pad, y);
+  ctx.textAlign = "left";
   y += 26;
 
-  const footerTop = H - 210;
+  const footerTop = layout.footerTop;
   const contentTop = y;
   const availH = footerTop - contentTop;
   let tSize = 64;
@@ -658,10 +782,14 @@ async function renderScoreCanvas(
   const blockH = titleH + 40 + scoreH + 30 + nameH;
   let ty = contentTop + (availH - blockH) / 2;
   ctx.font = `600 ${tSize}px ${SERIF}`;
-  ctx.fillStyle = pal.ink;
-  for (const line of tLines) {
-    ty += tSize * 1.16;
-    ctx.fillText(line, PAD, ty);
+  ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.ink;
+  if (layout.centred) {
+    ty = drawCentredLines(ctx, tLines, ty, tSize * 1.16);
+  } else {
+    for (const line of tLines) {
+      ty += tSize * 1.16;
+      ctx.fillText(line, layout.pad, ty);
+    }
   }
 
   // The score itself, big and centred — it is the whole point.
@@ -674,29 +802,14 @@ async function renderScoreCanvas(
 
   ty += 30 + 44;
   ctx.font = `italic 600 40px ${SERIF}`;
-  ctx.fillStyle = pal.ink;
+  ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.ink;
   ctx.globalAlpha = 0.75;
-  ctx.fillText(`— ${input.playerName}`, PAD, ty);
+  ctx.textAlign = layout.centred ? "center" : "left";
+  ctx.fillText(`— ${input.playerName}`, layout.centred ? W / 2 : layout.pad, ty);
+  ctx.textAlign = "left";
   ctx.globalAlpha = 1;
 
-  // Footer: the wall link, the whole point of the card
-  const link = `myfragment.link/${input.username}`;
-  ctx.font = `600 40px ${SANS}`;
-  const linkW = ctx.measureText(link).width;
-  const pillW = linkW + 72;
-  const pillX = (W - pillW) / 2;
-  const pillY = H - 168;
-  roundRect(ctx, pillX, pillY, pillW, 84, 42);
-  ctx.fillStyle = pal.accent;
-  ctx.fill();
-  ctx.fillStyle = pal.bg[1];
-  ctx.textAlign = "center";
-  ctx.fillText(link, W / 2, pillY + 56);
-  ctx.textAlign = "left";
-  ctx.fillStyle = pal.muted;
-  ctx.font = `500 30px ${SANS}`;
-  const tag = "Take the quiz — beat my score";
-  ctx.fillText(tag, (W - ctx.measureText(tag).width) / 2, H - 44);
+  drawCardFooter(ctx, pal, input.username, "Take the quiz — beat my score", style);
 
   return canvas;
 }
@@ -710,6 +823,7 @@ export async function renderScoreCard(
     input,
     options.theme ?? input.theme,
     options.customTheme ?? input.customTheme,
+    options.style ?? "classic",
   );
   return canvasToJpeg(canvas, size.width, size.height, 0.85);
 }
@@ -723,14 +837,15 @@ export async function renderScoreCardPreview(
     input,
     options.theme ?? input.theme,
     options.customTheme ?? input.customTheme,
+    options.style ?? "classic",
   );
   const small = document.createElement("canvas");
-  small.width = 360;
-  small.height = 450;
+  small.width = 720;
+  small.height = 900;
   const ctx = small.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
-  ctx.drawImage(canvas, 0, 0, 360, 450);
-  return small.toDataURL("image/jpeg", 0.8);
+  ctx.drawImage(canvas, 0, 0, 720, 900);
+  return small.toDataURL("image/jpeg", 0.9);
 }
 
 export async function shareScoreCard(
@@ -744,7 +859,7 @@ export async function shareScoreCard(
     canShare?: (data: { files: File[] }) => boolean;
     share?: (data: { files: File[]; title?: string }) => Promise<void>;
   };
-  if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
+  if (options.action !== "save" && nav.canShare && nav.share && nav.canShare({ files: [file] })) {
     await nav.share({ files: [file], title: "Fragments" });
     return "shared";
   }

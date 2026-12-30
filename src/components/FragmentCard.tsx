@@ -21,8 +21,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { CUSTOM_THEME_NAME, themeDef, themeLabel } from "@/lib/themes";
-import { renderFragmentCardPreview, shareCardThemes, shareFragmentCard } from "@/lib/share-card";
+import { renderFragmentCardPreview, shareFragmentCard } from "@/lib/share-card";
+import { SaveCardSheet } from "@/components/SaveCardSheet";
 import type { CustomTheme } from "@/lib/custom-theme";
 import {
   REACTION_KINDS,
@@ -162,7 +162,6 @@ function FragmentShareButton({
   entryId: string;
   message: string;
   author: string;
-  /** The colour the sender picked for this fragment, as stored. */
   color?: string | null;
   wallUsername: string;
   ownerName: string;
@@ -170,192 +169,52 @@ function FragmentShareButton({
   customTheme?: CustomTheme | null;
 }) {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState(wallTheme);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [rendering, setRendering] = useState(false);
-  const [sharing, setSharing] = useState(false);
-
-  // Live preview, re-drawn whenever the colour changes. Every card
-  // is Compact — the small size is drawn from the same big canvas,
-  // so it stays sharp on a phone and costs less data, and there is
-  // no size choice to understand.
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setRendering(true);
-    renderFragmentCardPreview(
-      {
-        message,
-        author,
-        color,
-        username: wallUsername,
-        displayName: ownerName,
-        theme: wallTheme,
-        customTheme,
-      },
-      { theme, size: "compact", customTheme },
-    )
-      .then((url) => {
-        if (!cancelled) setPreview(url);
-      })
-      .catch(() => {
-        if (!cancelled) setPreview(null);
-      })
-      .finally(() => {
-        if (!cancelled) setRendering(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, theme, message, author, color, wallUsername, ownerName, wallTheme, customTheme]);
-
-  async function handleShare() {
-    setSharing(true);
-    try {
-      const how = await shareFragmentCard(
-        {
-          message,
-          author,
-          color,
-          username: wallUsername,
-          displayName: ownerName,
-          theme: wallTheme,
-          customTheme,
-        },
-        { theme, size: "compact", customTheme },
-      );
-      if (how === "downloaded") toast.success("Card saved. Post it anywhere 🤍", { id: "fragment-card:Card saved. Post it anywhere 🤍" });
-      setOpen(false);
-    } catch {
-      toast.error("Could not make the card", { id: "fragment-card:Could not make the card" });
-    } finally {
-      setSharing(false);
-    }
-  }
-
+  const input = {
+    message,
+    author,
+    color,
+    username: wallUsername,
+    displayName: ownerName,
+    theme: wallTheme,
+    customTheme,
+  };
   return (
     <div className="mt-1 flex justify-end">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => {
-          setTheme(wallTheme);
-          setOpen(true);
-        }}
-        className="min-h-10 rounded-full px-3 text-xs"
-      >
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} className="min-h-10 rounded-full px-3 text-xs">
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share as image
       </Button>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-2xl">Save your card</DialogTitle>
-            <DialogDescription>
-              Pick a colour, then save it. The file is a JPEG, so it
-              stays light on data.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="mt-2 flex justify-center">
-            {preview ? (
-              <img
-                src={preview}
-                alt="Preview of your fragment card"
-                className="max-h-[46dvh] w-auto rounded-xl shadow-lg"
-              />
-            ) : (
-              <div className="flex h-64 w-48 items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">
-                {rendering ? "Drawing your card…" : "Preview unavailable"}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-5 min-w-0 space-y-2">
-            <p className="text-sm font-medium">Colour</p>
-            <div className="flex w-full min-w-0 gap-2.5 overflow-x-auto pb-2" role="radiogroup" aria-label="Card colour">
-              {wallTheme === CUSTOM_THEME_NAME && customTheme && (
-                <button
-                  key="custom"
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === CUSTOM_THEME_NAME}
-                  aria-label="Custom — the wall's own colours"
-                  title="Custom — the wall's own colours"
-                  onClick={() => setTheme(CUSTOM_THEME_NAME)}
-                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
-                    theme === CUSTOM_THEME_NAME
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border"
-                  }`}
-                  style={{
-                    background: `linear-gradient(135deg, ${customTheme.bg}, ${customTheme.accent})`,
-                  }}
-                />
-              )}
-              {shareCardThemes(wallTheme).map((t) => (
-                <button
-                  key={t.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === t.name}
-                  aria-label={t.label}
-                  title={t.label}
-                  onClick={() => setTheme(t.name)}
-                  className={`relative h-10 w-10 shrink-0 rounded-full transition before:absolute before:-inset-0.5 before:content-[''] ${
-                    theme === t.name
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border"
-                  }`}
-                  style={{
-                    background: `linear-gradient(135deg, ${t.card.bg[0]}, ${t.card.bg[2]})`,
-                  }}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {themeLabel(theme)} ·{" "}
-              {theme === CUSTOM_THEME_NAME
-                ? "Your colours, your wall"
-                : (themeDef(theme)?.blurb ?? "")}
-            </p>
-          </div>
-
-          <div className="mt-6 flex flex-wrap justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    `${window.location.origin}/${wallUsername}#fragment-${entryId}`,
-                  );
-                  toast.success("Fragment link copied", { id: "fragment-card:Fragment link copied" });
-                } catch {
-                  toast.error("Copy failed, long-press the link instead", { id: "fragment-card:Copy failed, long-press the link instead" });
-                }
-              }}
-              className="mr-auto min-h-11 rounded-full"
-            >
-              Copy link to this fragment
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="min-h-11 rounded-full">
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handleShare}
-              disabled={sharing || rendering || !preview}
-              className="min-h-11 rounded-full"
-            >
-              <Share2 className="mr-2 h-4 w-4" aria-hidden />
-              {sharing ? "Making your card…" : "Share / Save image"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SaveCardSheet
+        open={open}
+        onOpenChange={setOpen}
+        wallTheme={wallTheme}
+        customTheme={customTheme}
+        previewAlt="Preview of your fragment card"
+        renderPreview={(theme, style) =>
+          renderFragmentCardPreview(input, { theme, size: "compact", customTheme, style })
+        }
+        onAction={(theme, action, style) =>
+          shareFragmentCard(input, { theme, size: "compact", customTheme, action, style })
+        }
+        extra={
+          <button
+            type="button"
+            className="min-h-10 text-left text-[13px] font-medium text-muted-foreground underline underline-offset-4"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(
+                  `${window.location.origin}/${wallUsername}#fragment-${entryId}`,
+                );
+                toast.success("Fragment link copied", { id: "fragment-card:Fragment link copied" });
+              } catch {
+                toast.error("Copy failed, long-press the link instead", { id: "fragment-card:Copy failed, long-press the link instead" });
+              }
+            }}
+          >
+            Copy link to this fragment
+          </button>
+        }
+      />
     </div>
   );
 }

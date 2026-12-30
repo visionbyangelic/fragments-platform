@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import {
   Bookmark,
   Facebook,
@@ -9,7 +8,6 @@ import {
   Linkedin,
   Music,
   Music2,
-  ArrowUpRight,
   Sparkles,
   Twitch,
   Twitter,
@@ -27,10 +25,6 @@ interface Props {
       here beside Leave a fragment, not only in the footer,
       so visitors find it without scrolling the whole wall. */
   onSerendipity?: () => void;
-  /** The owner's theme control (the palette button in the header).
-      Visitors get none: a wall wears its owner's theme, and only the
-      owner changes it. */
-  themeControl?: ReactNode;
   /** The owner's short introduction, shown under the wall's name. */
   bio?: string | null;
   /** Validated social links, shown as "Find me elsewhere". */
@@ -63,7 +57,7 @@ interface Props {
   myUsername?: string | null;
   /** Timeline wears the compact profile actions from the
       approved v3 preview: Share profile for everybody,
-      Gate for the owner, no middle stat pills. */
+      no middle stat pills. Gate sits top-right. */
   isTimeline?: boolean;
   onShareProfile?: () => void;
 }
@@ -96,7 +90,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   website: "Website",
 };
 
-export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile }: Props) {
   const name = displayName.trim() || username;
   const statItems = stats
     ? [
@@ -137,12 +131,12 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           Fragments
         </Link>
         <div className="flex items-center gap-2">
-          {isTimeline ? null : isOwner ? (
+          {isOwner ? (
             <Link
               to="/gate"
-              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
+              className="wall-gate-action inline-flex items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold transition hover:bg-secondary"
             >
-              Your gate
+              Gate
             </Link>
           ) : myUsername ? (
             <Link
@@ -153,11 +147,9 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
               My wall
             </Link>
           ) : null}
-          {/* No Create your wall up here: the floating pill and
-              the footer band already carry it, and three copies
-              on one wall read as nagging. My wall / Your gate
-              stay because they are wayfinding, not a pitch. */}
-          {themeControl}
+          {/* No theme control on the wall (Angelic, 30 Dec 2026):
+              theme editing lives in the gate. Owner gets Gate
+              top-right; signed-in visitor gets My wall. */}
         </div>
       </nav>
 
@@ -195,17 +187,11 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
         )}
         {isTimeline && (
           <div className="timeline-profile-actions">
-            {isOwner && (
-              <Link to="/gate" className="timeline-profile-action">
-                Gate
-              </Link>
-            )}
             <button
               type="button"
               onClick={onShareProfile}
               className="timeline-profile-action timeline-profile-action--share"
             >
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
               Share profile
             </button>
           </div>

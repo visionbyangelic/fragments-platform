@@ -39,7 +39,6 @@ import { CUSTOM_THEME_NAME, isThemeName, themeDef } from "@/lib/themes";
 import { buildCustomThemeVars, parseCustomTheme } from "@/lib/custom-theme";
 import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
-import { WallThemeControl } from "@/components/WallThemeControl";
 import { carriedTheme } from "@/lib/pending-wall";
 import { applyWallpaperForTheme, clearWallpaperImage, isWallpaperUrl } from "@/lib/wallpaper";
 import type { Decoration } from "@/lib/themes";
@@ -305,9 +304,6 @@ function Wall() {
   useLayoutEffect(() => {
     if (previewMode) document.documentElement.removeAttribute("data-preview");
   }, [previewMode]);
-  // Decorations the theme panel is previewing; null means the saved ones.
-  const [previewDecorations, setPreviewDecorations] = useState<Decoration[] | null>(null);
-
   // Non-critical reads (poll, quiz, capsules, reactions,
   // replies, questions, sealed) wait for an idle moment after
   // first paint, so the hero and fragments win the network.
@@ -783,12 +779,10 @@ function Wall() {
   }
 
   // The wall's decorations: the owner's overrides win, else the
-  // theme's own defaults — or the theme panel's preview, while it is
-  // open.
+  // theme's own defaults.
   const wallThemeName = isThemeName(profile.theme) ? profile.theme : "moonlight";
   const isTimeline = wallThemeName === "timeline";
   const wallDecorations =
-    previewDecorations ??
     parseThemeOverrides(profile.theme_overrides)?.decorations ??
     themeDef(wallThemeName)?.decorations ??
     [];
@@ -801,8 +795,8 @@ function Wall() {
 
   // Study Panel's side rail is real navigation, not decoration
   // (29 Dec 2026): its sewing buttons scroll to the fragments,
-  // switch to Q&A, scroll to the send box, copy the wall link,
-  // and, for the owner only, open the gate. The rail only renders
+  // switch to Q&A, scroll to the send box, and copy the wall link.
+  // Gate sits top-right. The rail only renders
   // on that theme; every other wall is untouched.
   function scrollToFragments() {
     setTab("board");
@@ -889,12 +883,6 @@ function Wall() {
             <span className="study-button study-button-teal" aria-hidden />
             <span className="study-side-label">Share</span>
           </button>
-          {isOwner && (
-            <Link to="/gate" aria-label="Gate">
-              <span className="study-button study-button-gold" aria-hidden />
-              <span className="study-side-label">Gate</span>
-            </Link>
-          )}
         </nav>
       )}
 
@@ -948,15 +936,6 @@ function Wall() {
           }}
           onReport={() => setReportOpen(true)}
           previewMode={isPreviewVisitor}
-          themeControl={
-            isOwner ? (
-              <WallThemeControl
-                profile={profile}
-                onSaved={() => refetchProfile()}
-                onPreviewDecorations={setPreviewDecorations}
-              />
-            ) : undefined
-          }
         />
       ) : (
       <Hero
@@ -1008,15 +987,6 @@ function Wall() {
             ? parseSocialLinks(profile.social_links)
             : []
         }
-        themeControl={
-          isOwner ? (
-            <WallThemeControl
-              profile={profile}
-              onSaved={() => refetchProfile()}
-              onPreviewDecorations={setPreviewDecorations}
-            />
-          ) : undefined
-        }
       />
       )}
       {/* Past this line the hero has scrolled away, which is when
@@ -1049,12 +1019,6 @@ function Wall() {
       <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
         {isOwner && !isProfileGrid && !isTimeline && (
           <div className="mb-4 flex items-center justify-end gap-2">
-            <Link
-              to="/gate"
-              className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
-            >
-              Open gate
-            </Link>
             <button
               onClick={() => setEditMode(!editMode)}
               className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"

@@ -116,8 +116,8 @@ html.has-wallpaper[data-theme] .wall-page main .text-muted-foreground {
    smaller Leave and Surprise me, small tabs, Signatures. */
 [data-theme="timeline"] .wall-page .timeline-profile-actions {
   position: absolute;
-  top: 138px;
-  right: 0;
+  top: 144px;
+  right: 16px;
   z-index: 3;
   display: flex;
   gap: 7px;
@@ -126,14 +126,15 @@ html.has-wallpaper[data-theme] .wall-page main .text-muted-foreground {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 36px;
-  padding: 7px 12px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px;
   border: 1px solid #dfe6ec;
   border-radius: 999px;
   background: #ffffff;
   color: #1c242c;
   font-family: "Inter", sans-serif;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -243,4 +244,54 @@ html:not([data-override-colors~="accent"]) .wall-page :is(button, a)[class~="bg-
    owner's accent override still wins over this. */
 html[data-theme] .wall-page footer :is(a, button)[class~="bg-primary"] {
   background: var(--primary);
+}
+
+/* Q&A alignment (30 Dec 2026): question cards share the
+   frag-card class, so full themes drew their big left icon
+   box and 86px gutter on Q&A too, shoving words right and
+   turning the small sender sparkle into a black tile.
+   Q&A is centred reading: heading, intro, owner line,
+   asked-by row, draft badge, question and answer all share
+   the same centre line, with a small sender mark. */
+html[data-theme] .wall-page .qa-section,
+html[data-theme] .wall-page .qa-section :is(h2, h3, p) {
+  text-align: center;
+}
+html[data-theme] .wall-page .qa-card.frag-card.glass:has(svg) {
+  padding-left: 1.25rem;
+}
+@media (min-width: 640px) {
+  html[data-theme] .wall-page .qa-card.frag-card.glass:has(svg) {
+    padding-left: 1.5rem;
+  }
+}
+html[data-theme] .wall-page .qa-card.frag-card.glass:has(svg)::before {
+  content: none;
+}
+html[data-theme] .wall-page .qa-card.frag-card.glass:has(svg) svg {
+  position: static;
+  transform: none;
+  color: inherit;
+  display: block;
+}
+html[data-theme] .wall-page .qa-card .sender-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+}
+html[data-theme] .wall-page .qa-card .sender-mark svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Owner Gate top-right, same compact family as Share profile. */
+html[data-theme] .wall-page header nav a.wall-gate-action[class*="bg-card"] {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 13px;
+  line-height: 1;
 }
