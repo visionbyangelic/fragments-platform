@@ -12,7 +12,6 @@ import {
   type CapsuleContribution,
 } from "@/lib/capsules";
 import { getVisitorId } from "@/lib/visitor";
-import { notifyWallOwner } from "@/lib/notify";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 // Time capsules on a wall. While one is sealed, visitors see a
@@ -69,14 +68,13 @@ export function CapsuleSection({
   async function contribute(capsuleId: string) {
     setSending(true);
     try {
-      const contributionId = await contributeToCapsule({
+      await contributeToCapsule({
         capsule_id: capsuleId,
         name: name.trim() || null,
         message,
         sender_username: myUsername,
         sender_visitor_id: getVisitorId(),
       });
-      notifyWallOwner("capsule", contributionId);
       toast.success("Sealed into the capsule");
       setMessage("");
       setOpenForm(null);

@@ -50,13 +50,3 @@ export async function createLetter(input: {
   if (error) throw error;
   return data as Letter;
 }
-
-export async function openLetter(letterId: string): Promise<void> {
-  const { error } = await sb.from("letters").update({ opened: true }).eq("id", letterId);
-  if (error) throw error;
-}
-
-export async function deleteLetter(letterId: string): Promise<void> {
-  const { error } = await sb.from("letters").delete().eq("id", letterId);
-  if (error) throw error;
-}

@@ -213,10 +213,6 @@ export async function closeQuiz(quizId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function deleteQuiz(quizId: string): Promise<void> {
-  const { error } = await sb.from("quizzes").delete().eq("id", quizId);
-  if (error) throw error;
-}
 
 export async function setLeaderboardPublic(quizId: string, value: boolean): Promise<void> {
   const { error } = await sb

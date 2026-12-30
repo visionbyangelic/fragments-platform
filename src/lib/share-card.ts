@@ -127,6 +127,7 @@ const FRAGMENT_CARD_COLORS: Record<string, string> = {
   sky: "#3d8fd1",
   mint: "#2fae7d",
   peach: "#e8833a",
+  black: "#000000",
 };
 
 /** The fragment's own colour for the card, or null when the

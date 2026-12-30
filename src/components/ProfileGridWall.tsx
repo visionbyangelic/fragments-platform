@@ -452,6 +452,7 @@ export function ProfileGridBody({
                 type="button"
                 data-fragment-id={entry.id}
                 onClick={() => setOpen({ kind: "entry", entry })}
+                data-fragment-color={entry.color}
                 style={colorStyle(entry.color)}
                 className="pg-tile flex aspect-square flex-col p-3 text-left"
               >

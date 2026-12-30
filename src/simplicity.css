@@ -155,3 +155,11 @@ html[data-theme="simple-white"] .wall-page .wall-tabs .wall-tab.is-active {
   background: #e5e5e5;
   color: #000000;
 }
+
+/* Fully black fragments stay pure black on the near-black wall,
+   with a grey edge and white words so the card still reads. */
+[data-theme="simplicity"] .wall-page .frag-card[data-fragment-color="black"] {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 1px solid #3a3a3a !important;
+}

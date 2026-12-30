@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { RotateCcw, Share2, Trophy } from "lucide-react";
@@ -24,9 +24,9 @@ import {
 import { fetchProfileByAuthUserId } from "@/lib/platform";
 import { supabase } from "@/integrations/supabase/client";
 import type { CustomTheme } from "@/lib/custom-theme";
-import { renderScoreCardPreview, shareScoreCard } from "@/lib/share-card";
-import { SaveCardSheet } from "@/components/SaveCardSheet";
-import { notifyWallOwner } from "@/lib/notify";
+const SaveCardSheet = lazy(() =>
+  import("@/components/SaveCardSheet").then((m) => ({ default: m.SaveCardSheet })),
+);
 
 // The quiz card on a wall: "How well do you know me?" with a QUIZ
 // badge, just like the poll card. Visitors play it right on the
@@ -129,19 +129,23 @@ function ScoreShareButton({
         <Share2 className="mr-1.5 h-4 w-4" aria-hidden />
         Share my score
       </Button>
-      <SaveCardSheet
+      {open && (
+        <Suspense fallback={null}>
+          <SaveCardSheet
         open={open}
         onOpenChange={setOpen}
         wallTheme={wallTheme}
         customTheme={customTheme}
         previewAlt="Preview of your score card"
-        renderPreview={(theme, style) =>
-          renderScoreCardPreview(input, { theme, size: "compact", customTheme, style })
+        renderPreview={async (theme, style) =>
+          (await import("@/lib/share-card")).renderScoreCardPreview(input, { theme, size: "compact", customTheme, style })
         }
-        onAction={(theme, action, style) =>
-          shareScoreCard(input, { theme, size: "compact", customTheme, action, style })
+        onAction={async (theme, action, style) =>
+          (await import("@/lib/share-card")).shareScoreCard(input, { theme, size: "compact", customTheme, action, style })
         }
-      />
+          />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -276,7 +280,6 @@ export function QuizCard({
         player_name: playerName,
         picks: answers,
       });
-      notifyWallOwner("quiz", attempt.id);
       setLastScore(attempt.score);
       setCorrectIndexes(attempt.correct_indexes ?? null);
       setStage("result");

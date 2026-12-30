@@ -1,14 +1,10 @@
 // Username-only accounts still need an address inside Supabase
 // Auth, because Supabase signs people in by email. So the server
-// creates them with a hidden internal address on a subdomain
+// creates them with a hidden, unguessable internal address on a subdomain
 // that receives no mail. It is never shown to anyone, never
 // emailed, and the owner replaces it with a real address in
 // their gate whenever they want password recovery.
 export const INTERNAL_EMAIL_DOMAIN = "no-email.myfragment.link";
-
-export function internalEmailFor(username: string): string {
-  return `${username}@${INTERNAL_EMAIL_DOMAIN}`;
-}
 
 export function isInternalEmail(email: string | null | undefined): boolean {
   return Boolean(email?.toLowerCase().endsWith(`@${INTERNAL_EMAIL_DOMAIN}`));

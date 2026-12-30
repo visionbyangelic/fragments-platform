@@ -62,17 +62,8 @@ export async function fetchQuestionsPage(
     }));
     return { questions: rows.slice(0, 50), hasMore: rows.length > 50 };
   }
-  const all = await fetchQuestions(profileId);
-  const rows = cursor
-    ? all.filter(
-        (q) =>
-          q.created_at < cursor.created_at ||
-          (q.created_at === cursor.created_at && q.id < cursor.id),
-      )
-    : all;
-  return { questions: rows.slice(0, 50), hasMore: rows.length > 50 };
+  throw error;
 }
-
 export async function submitQuestion(input: {
   profile_id: string;
   name: string | null;
@@ -143,31 +134,4 @@ export function subscribeToQuestions(onChange: () => void, _profileId: string) {
   // Polling, not realtime: realtime payloads carry whole rows,
   // sender columns included. See subscribeToEntries.
   return pollWhileVisible(onChange);
-}
-
-export async function fetchRandomQuestion(profileId: string): Promise<Question | null> {
-  const { count, error: countError } = await sb
-    .from("questions_public")
-    .select("id", { count: "exact", head: true })
-    .eq("profile_id", profileId)
-    .not("answer", "is", null);
-
-  if (countError || !count || count === 0) return null;
-
-  const randomOffset = Math.floor(Math.random() * count);
-
-  const { data, error } = await sb
-    .from("questions_public")
-    .select(QUESTION_COLUMNS)
-    .eq("profile_id", profileId)
-    .not("answer", "is", null)
-    .range(randomOffset, randomOffset)
-    .maybeSingle();
-
-  if (error || !data) return null;
-  return {
-    ...(data as Question),
-    sender_username: null,
-    sender_visitor_id: null,
-  };
 }

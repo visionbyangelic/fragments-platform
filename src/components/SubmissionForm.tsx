@@ -7,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { FRAGMENT_COLORS, submitEntry } from "@/lib/entries";
 import { submitQuestion } from "@/lib/questions";
 import { getVisitorId } from "@/lib/visitor";
-import { notifyWallOwner } from "@/lib/notify";
 import { useSession } from "@/hooks/use-session";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -130,7 +129,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
     setSubmitting(true);
     try {
       if (asQuestion) {
-        const questionId = await submitQuestion({
+        await submitQuestion({
           profile_id: profileId,
           name: anonymous ? null : name.trim().slice(0, 40) || null,
           question: clean,
@@ -138,7 +137,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           sender_username: recordedSender,
           sender_visitor_id: getVisitorId(),
         });
-        notifyWallOwner("question", questionId);
         successToast(`Question sent for ${ownerName} to answer ✨`);
         onSent?.({ kind: "question", visibleOnWall: false });
       } else {
@@ -154,7 +152,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           sender_hidden: anonymous,
           sender_visitor_id: getVisitorId(),
         });
-        notifyWallOwner("fragment", entryId);
         successToast(
           onlyForOwner && sealed && approveMode
             ? `Sealed and only for ${ownerName}, waiting for their okay before its day comes 🔒`

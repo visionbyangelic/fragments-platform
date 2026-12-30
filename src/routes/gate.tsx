@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { seoHead } from "@/lib/seo";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/hooks/use-session";
 import {
@@ -54,11 +54,13 @@ import { getVisitorId } from "@/lib/visitor";
 import { supabase } from "@/integrations/supabase/client";
 import { isInternalEmail, visibleEmail } from "@/lib/auth-email";
 import { canNativeShare, shareOrCopyLink } from "@/lib/share";
-import QRCode from "react-qr-code";
+const QRCode = lazy(() => import("react-qr-code"));
 import { parseSocialLinks, showSection, SOCIAL_PLATFORMS, validateSocialUrl, type SocialLink, type WallSections } from "@/lib/social";
 import { FragmentCard } from "@/components/FragmentCard";
 import { QASection } from "@/components/QASection";
-import { CreateSheet } from "@/components/CreateSheet";
+const CreateSheet = lazy(() =>
+  import("@/components/CreateSheet").then((m) => ({ default: m.CreateSheet })),
+);
 import {
   Dialog,
   DialogContent,
@@ -66,7 +68,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ThemeEditorPanel } from "@/components/ThemeEditorPanel";
+const ThemeEditorPanel = lazy(() =>
+  import("@/components/ThemeEditorPanel").then((m) => ({
+    default: m.ThemeEditorPanel,
+  })),
+);
 import { useTheme, applyThemeToDocument } from "@/context/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1554,12 +1560,14 @@ function GatePage() {
                 </div>
                 <figure className="shrink-0 text-center">
                   <div className="rounded-3xl bg-white p-3 shadow-sm">
-                    <QRCode
-                      value={`https://myfragment.link/${profile.username}`}
-                      size={112}
-                      role="img"
-                      aria-label={`QR code for myfragment.link/${profile.username}`}
-                    />
+                    <Suspense fallback={<div className="h-28 w-28" aria-hidden />}>
+                      <QRCode
+                        value={`https://myfragment.link/${profile.username}`}
+                        size={112}
+                        role="img"
+                        aria-label={`QR code for myfragment.link/${profile.username}`}
+                      />
+                    </Suspense>
                   </div>
                   <figcaption className="mt-2 text-xs text-muted-foreground">
                     myfragment.link/{profile.username}
@@ -2003,7 +2011,9 @@ function GatePage() {
             <p className="mb-8 text-center text-sm text-muted-foreground">
               Start with a layout. Pictures and fine-tuning are optional.
             </p>
-            <ThemeEditorPanel profile={profile} onSaved={() => refreshProfile(session)} />
+            <Suspense fallback={null}>
+              <ThemeEditorPanel profile={profile} onSaved={() => refreshProfile(session)} />
+            </Suspense>
           </div>
         )}
 
@@ -2412,14 +2422,18 @@ function GatePage() {
         </div>
       </nav>
 
-      <CreateSheet
-        open={createOpen}
+      {createOpen && (
+        <Suspense fallback={null}>
+          <CreateSheet
+            open={createOpen}
         onOpenChange={setCreateOpen}
         profile={profile}
         onCreated={refreshAll}
         activePollQuestion={activePoll?.question ?? null}
-        activeQuizTitle={activeQuiz?.title ?? null}
-      />
+            activeQuizTitle={activeQuiz?.title ?? null}
+          />
+        </Suspense>
+      )}
 
       <Dialog
         open={welcomeOpen}

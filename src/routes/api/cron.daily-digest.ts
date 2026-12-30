@@ -39,7 +39,7 @@ const EXCERPT_CHARS = 220;
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -59,7 +59,13 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
     handlers: {
       GET: async ({ request }) => {
         const secret = process.env.CRON_SECRET;
-        if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+        const given = request.headers.get("authorization") ?? "";
+        const expected = secret ? `Bearer ${secret}` : "";
+        let same = given.length === expected.length;
+        for (let i = 0; i < Math.max(given.length, expected.length); i++) {
+          same = (given.charCodeAt(i) === expected.charCodeAt(i)) && same;
+        }
+        if (!secret || !same) {
           return json({ error: "Unauthorized" }, 401);
         }
         const resendKey = process.env.RESEND_API_KEY;
@@ -114,7 +120,7 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
             const { data: entries } = await admin
               .from("entries")
               .select(
-                "id, name, message, is_visible, is_private, pending_approval, reveal_date, created_at",
+                "id, name, sender_hidden, message, is_visible, is_private, pending_approval, reveal_date, created_at",
               )
               .eq("profile_id", profile.id)
               .gt("created_at", startIso)
@@ -123,7 +129,7 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
               .limit(200);
             const { data: questions } = await admin
               .from("questions")
-              .select("id, name, question, created_at")
+              .select("id, name, is_anonymous, question, created_at")
               .eq("profile_id", profile.id)
               .gt("created_at", startIso)
               .lte("created_at", endIso)
@@ -176,13 +182,13 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
               fragmentExcerpts: quotable
                 .slice(0, MAX_EXCERPTS)
                 .map((e: any) => ({
-                  name: senderName(e.name),
+                  name: senderName(e.sender_hidden ? null : e.name),
                   text: excerpt(e.message),
                 })),
               questionExcerpts: questionRows
                 .slice(0, MAX_EXCERPTS)
                 .map((q: any) => ({
-                  name: senderName(q.name),
+                  name: senderName(q.is_anonymous ? null : q.name),
                   text: excerpt(q.question),
                 })),
             };

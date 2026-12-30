@@ -33,7 +33,7 @@ const LOCK_MINUTES = 15;
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -43,6 +43,13 @@ export const Route = createFileRoute("/api/login")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) {
+          return json({ error: "Bad request" }, 403);
+        }
+        if (Number(request.headers.get("content-length") ?? 0) > 4096) {
+          return json({ error: "Bad request" }, 413);
+        }
         let body: unknown;
         try {
           body = await request.json();
@@ -55,7 +62,8 @@ export const Route = createFileRoute("/api/login")({
           typeof login !== "string" ||
           typeof password !== "string" ||
           !login.trim() ||
-          password.length < 6
+          password.length < 6 ||
+          password.length > 200
         ) {
           return json({ error: "Bad request" }, 400);
         }
@@ -99,9 +107,10 @@ export const Route = createFileRoute("/api/login")({
           );
         }
 
+        const forwarded = request.headers.get("x-forwarded-for")?.split(",");
         const ip =
-          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
           request.headers.get("x-real-ip") ||
+          forwarded?.[forwarded.length - 1]?.trim() ||
           "unknown";
         const since = new Date(Date.now() - LOCK_MINUTES * 60 * 1000).toISOString();
         async function countFailures(byIpOnly: boolean): Promise<number> {

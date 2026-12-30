@@ -75,7 +75,7 @@ const FONT_PICK_FAMILY: Record<string, string> = {
   quicksand: "Quicksand",
 };
 
-const loaded = new Set<string>();
+const loaded = new Set<string>(BASE_FONTS);
 
 export function loadFontFamilies(families: string[]): void {
   if (typeof document === "undefined") return;

@@ -20,11 +20,6 @@ export type Poll = {
   created_at: string;
 };
 
-export type PollVote = {
-  poll_id: string;
-  visitor_id: string;
-  option_index: number;
-};
 
 export function isPollOpen(poll: Poll): boolean {
   if (poll.closed) return false;
@@ -106,16 +101,9 @@ export async function closePoll(pollId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function deletePoll(pollId: string): Promise<void> {
-  const { error } = await sb.from("polls").delete().eq("id", pollId);
-  if (error) throw error;
-}
 
-/** Vote counts and my vote through fetch_poll_summary
-    (migration 017): counts come back, raw visitor ids never
-    do. Before 017 lands the function does not exist, so the
-    old direct reads stay as a fallback and deploy order
-    cannot break a live poll. */
+/** Vote counts and my vote through fetch_poll_summary:
+    counts come back, raw visitor ids never do. */
 async function fetchPollSummary(
   pollId: string,
   visitorId: string | null,
@@ -146,38 +134,16 @@ export async function fetchVoteCounts(
   if (summary) {
     return Array.from({ length: optionCount }, (_, i) => summary.counts[i] ?? 0);
   }
-  const counts = await Promise.all(
-    Array.from({ length: optionCount }, async (_, i) => {
-      const { count, error } = await sb
-        .from("poll_votes")
-        .select("id", { count: "exact", head: true })
-        .eq("poll_id", pollId)
-        .eq("option_index", i);
-      if (error) throw error;
-      return count ?? 0;
-    }),
-  );
-  return counts;
+  return Array.from({ length: optionCount }, () => 0);
 }
-
 export async function fetchMyVote(pollId: string, visitorId: string | null): Promise<number | null> {
   if (!visitorId) return null;
   const summary = await fetchPollSummary(pollId, visitorId);
   if (summary) return summary.myVote;
-  const { data, error } = await sb
-    .from("poll_votes")
-    .select("option_index")
-    .eq("poll_id", pollId)
-    .eq("visitor_id", visitorId)
-    .maybeSingle();
-  if (error) throw error;
-  return (data as { option_index: number } | null)?.option_index ?? null;
+  return null;
 }
-
 export async function vote(pollId: string, optionIndex: number, visitorId: string | null): Promise<string> {
   if (!visitorId) throw new Error("Could not tell this browser apart — try again");
-  // The id is minted here so the caller can hand it to the notify
-  // route, the same way fragments and questions do.
   const id = crypto.randomUUID();
   const { error } = await sb
     .from("poll_votes")

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,8 +10,9 @@ import {
 } from "@/lib/questions";
 import { CircleCheck as CheckCircle2, MessageCircleQuestionMark as MessageCircleQuestion, Send, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { renderAnswerCardPreview, shareAnswerCard } from "@/lib/share-card";
-import { SaveCardSheet } from "@/components/SaveCardSheet";
+const SaveCardSheet = lazy(() =>
+  import("@/components/SaveCardSheet").then((m) => ({ default: m.SaveCardSheet })),
+);
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SenderMark } from "@/components/SenderMark";
 import { undoableDelete } from "@/lib/undoable-delete";
@@ -59,19 +60,23 @@ function ShareCardButton({
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share as image
       </Button>
-      <SaveCardSheet
+      {open && (
+        <Suspense fallback={null}>
+          <SaveCardSheet
         open={open}
         onOpenChange={setOpen}
         wallTheme={wallTheme}
         customTheme={customTheme}
         previewAlt="Preview of your answer card"
-        renderPreview={(theme, style) =>
-          renderAnswerCardPreview(input, { theme, size: "compact", customTheme, style })
+        renderPreview={async (theme, style) =>
+          (await import("@/lib/share-card")).renderAnswerCardPreview(input, { theme, size: "compact", customTheme, style })
         }
-        onAction={(theme, action, style) =>
-          shareAnswerCard(input, { theme, size: "compact", customTheme, action, style })
+        onAction={async (theme, action, style) =>
+          (await import("@/lib/share-card")).shareAnswerCard(input, { theme, size: "compact", customTheme, action, style })
         }
-      />
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

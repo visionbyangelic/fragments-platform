@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { internalEmailFor } from "@/lib/auth-email";
 import { isReservedUsername, USERNAME_RE } from "@/lib/platform";
 import { carriedTheme } from "@/lib/pending-wall";
 import { NEW_WALL_THEME } from "@/lib/themes";
@@ -36,7 +35,7 @@ import {
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -44,6 +43,13 @@ export const Route = createFileRoute("/api/signup")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) {
+          return json({ error: "Bad request" }, 403);
+        }
+        if (Number(request.headers.get("content-length") ?? 0) > 4096) {
+          return json({ error: "Bad request" }, 413);
+        }
         let body: unknown;
         try {
           body = await request.json();
@@ -91,9 +97,10 @@ export const Route = createFileRoute("/api/signup")({
         // Account creation is the spam surface, so one address
         // gets a small hourly allowance. Tallies ride the same
         // login_attempts table the login throttle uses.
+        const forwarded = request.headers.get("x-forwarded-for")?.split(",");
         const ip =
-          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
           request.headers.get("x-real-ip") ||
+          forwarded?.[forwarded.length - 1]?.trim() ||
           "unknown";
         const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
         const { count } = await admin
@@ -122,7 +129,7 @@ export const Route = createFileRoute("/api/signup")({
           return json({ error: "That username is taken" }, 409);
         }
 
-        const email = internalEmailFor(name);
+        const email = `${crypto.randomUUID()}@no-email.myfragment.link`;
         const { data: created, error: createError } =
           await admin.auth.admin.createUser({
             email,

@@ -95,14 +95,6 @@ export const OVERRIDE_VAR_KEYS = [
   "--accent",
   "--accent-foreground",
   "--ring",
-  "--sidebar",
-  "--sidebar-foreground",
-  "--sidebar-primary",
-  "--sidebar-primary-foreground",
-  "--sidebar-accent",
-  "--sidebar-accent-foreground",
-  "--sidebar-border",
-  "--sidebar-ring",
   "--gradient-sanctuary",
   "--gradient-aura",
   "--font-serif",
@@ -150,7 +142,6 @@ export function buildOverrideVars(overrides: ThemeOverrides): {
 
   if (colors.bg) {
     vars["--background"] = colors.bg;
-    vars["--sidebar"] = colors.bg;
     colorScheme = luminance(colors.bg) < 0.45 ? "dark" : "light";
   }
   if (colors.ink) {
@@ -159,7 +150,6 @@ export function buildOverrideVars(overrides: ThemeOverrides): {
     vars["--popover-foreground"] = colors.ink;
     vars["--secondary-foreground"] = colors.ink;
     vars["--accent-foreground"] = colors.ink;
-    vars["--sidebar-foreground"] = colors.ink;
   }
   if (colors.card) {
     vars["--card"] = colors.card;
@@ -170,16 +160,11 @@ export function buildOverrideVars(overrides: ThemeOverrides): {
     vars["--primary-foreground"] =
       luminance(colors.accent) > 0.45 ? "#241d18" : "#f7f2e8";
     vars["--ring"] = colors.accent;
-    vars["--sidebar-primary"] = colors.accent;
-    vars["--sidebar-primary-foreground"] = vars["--primary-foreground"];
     vars["--gradient-aura"] = `radial-gradient(circle at 30% 20%, ${hexWithAlpha(colors.accent, 0.3)}, transparent 60%), radial-gradient(circle at 80% 70%, ${hexWithAlpha(colors.accent, 0.2)}, transparent 55%)`;
   }
   if (colors.secondary) {
     vars["--secondary"] = colors.secondary;
     vars["--accent"] = colors.secondary;
-    vars["--sidebar-accent"] = colors.secondary;
-    vars["--sidebar-border"] = colors.secondary;
-    vars["--sidebar-ring"] = colors.secondary;
   }
   if (colors.bg && colors.card) {
     vars["--gradient-sanctuary"] =

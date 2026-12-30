@@ -123,13 +123,6 @@ export function themeOwnsWallpaper(theme: string | null | undefined): boolean {
   return !!theme && FULL_LOOK_THEMES.has(theme);
 }
 
-/** The same ten themes, asked about differently. Their finish
-    CSS paints colours, type and card shape itself; owner
-    overrides still win over it through
-    theme-overrides-finish.css (30 Dec 2026). */
-export function isFullLookTheme(theme: string | null | undefined): boolean {
-  return themeOwnsWallpaper(theme);
-}
 
 /** Paints the owner's picture unless the theme brings its own
     wallpaper, in which case the theme's background stands. */

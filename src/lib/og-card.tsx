@@ -38,9 +38,12 @@ async function imageDataUri(url?: string | null): Promise<string | null> {
   if (!url) return null;
   try {
     const response = await fetch(url, {
+      redirect: "error",
       signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) return null;
+    const declared = Number(response.headers.get("content-length") ?? 0);
+    if (declared > 2_500_000) return null;
     const type = response.headers.get("content-type")?.split(";")[0];
     if (type !== "image/jpeg" && type !== "image/png") return null;
     const bytes = new Uint8Array(await response.arrayBuffer());
@@ -363,12 +366,24 @@ export function safeOgImageUrl(value: string | null | undefined): string | null 
   if (value.startsWith("preset:")) return null;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:") return null;
-    const allowed =
-      url.hostname === "www.myfragment.link" ||
-      url.hostname === "myfragment.link" ||
-      url.hostname.endsWith(".supabase.co");
-    return allowed ? url.toString() : null;
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const site = new URL(SITE_URL);
+    if (url.origin === site.origin) {
+      return ["/covers/cat.jpg", DEFAULT_AVATAR_URL].includes(url.pathname)
+        ? url.toString()
+        : null;
+    }
+    const projectUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    if (!projectUrl) return null;
+    const project = new URL(projectUrl);
+    const inBucket =
+      url.pathname.startsWith("/storage/v1/object/public/wallpapers/") ||
+      url.pathname.startsWith("/storage/v1/object/public/avatars/");
+    return url.origin === project.origin &&
+      inBucket &&
+      /\.(jpe?g|png)$/i.test(url.pathname)
+      ? url.toString()
+      : null;
   } catch {
     return null;
   }

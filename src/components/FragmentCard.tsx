@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type Entry,
@@ -21,8 +21,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { renderFragmentCardPreview, shareFragmentCard } from "@/lib/share-card";
-import { SaveCardSheet } from "@/components/SaveCardSheet";
+const SaveCardSheet = lazy(() =>
+  import("@/components/SaveCardSheet").then((m) => ({ default: m.SaveCardSheet })),
+);
 import type { CustomTheme } from "@/lib/custom-theme";
 import {
   REACTION_KINDS,
@@ -184,17 +185,19 @@ function FragmentShareButton({
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share as image
       </Button>
-      <SaveCardSheet
+      {open && (
+        <Suspense fallback={null}>
+          <SaveCardSheet
         open={open}
         onOpenChange={setOpen}
         wallTheme={wallTheme}
         customTheme={customTheme}
         previewAlt="Preview of your fragment card"
-        renderPreview={(theme, style) =>
-          renderFragmentCardPreview(input, { theme, size: "compact", customTheme, style })
+        renderPreview={async (theme, style) =>
+          (await import("@/lib/share-card")).renderFragmentCardPreview(input, { theme, size: "compact", customTheme, style })
         }
-        onAction={(theme, action, style) =>
-          shareFragmentCard(input, { theme, size: "compact", customTheme, action, style })
+        onAction={async (theme, action, style) =>
+          (await import("@/lib/share-card")).shareFragmentCard(input, { theme, size: "compact", customTheme, action, style })
         }
         extra={
           <button
@@ -214,7 +217,9 @@ function FragmentShareButton({
             Copy link to this fragment
           </button>
         }
-      />
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -341,6 +346,7 @@ export function FragmentCard({
         style={{ animationDelay: `${Math.min(index * 60, 600)}ms` }}
       >
         <div
+          data-fragment-color={entry.color}
           style={colorStyle(entry.color)}
           className={`frag-card group relative w-full rounded-[var(--card-radius)] p-4 sm:p-5 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
         >

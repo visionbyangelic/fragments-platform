@@ -164,14 +164,6 @@ export function buildCustomThemeVars(picks: CustomTheme): BuiltCustomTheme {
     "--border": mix(bg, ink, 0.16),
     "--input": mix(bg, ink, 0.22),
     "--ring": accent,
-    "--sidebar": bg,
-    "--sidebar-foreground": ink,
-    "--sidebar-primary": accent,
-    "--sidebar-primary-foreground": contrastText(accent),
-    "--sidebar-accent": mix(bg, accent, 0.16),
-    "--sidebar-accent-foreground": ink,
-    "--sidebar-border": mix(bg, ink, 0.16),
-    "--sidebar-ring": accent,
     // Fragment surfaces: the accent spun around the wheel, pulled
     // toward the background so they sit with the wall, never shout.
     "--frag-blush": mix(bg, rotateHue(accent, 0), 0.55),

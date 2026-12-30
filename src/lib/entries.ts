@@ -71,9 +71,17 @@ export const FRAGMENT_COLORS = [
   { value: "accent", label: "Accent", token: "--frag-accent" },
   { value: "muted", label: "Muted", token: "--frag-muted" },
   { value: "plain", label: "Plain", token: "--card" },
+  { value: "black", label: "Fully black", token: "--frag-black" },
 ] as const;
 
 export function colorStyle(color: string): React.CSSProperties {
+  if (color === "black") {
+    return {
+      background: "#000000",
+      color: "#ffffff",
+      border: "1px solid #3a3a3a",
+    };
+  }
   const found = FRAGMENT_COLORS.find((c) => c.value === color) ?? FRAGMENT_COLORS[0];
   return {
     background: `var(${found.token})`,
@@ -102,11 +110,7 @@ export const WALL_PAGE_SIZE = 50;
 
 export type EntriesPage = { entries: Entry[]; hasMore: boolean };
 
-// One page of the wall, latest first, featured leading page
-// one. Before migration 018 the paged function does not exist,
-// so fall back to the old full read and slice it here: the
-// wall looks identical, it just costs what it always did
-// until 018 lands.
+// One page of the wall, latest first, featured leading page one.
 export async function fetchEntriesPage(
   profileId: string,
   opts: {
@@ -135,34 +139,8 @@ export async function fetchEntriesPage(
       hasMore: rows.length > WALL_PAGE_SIZE,
     };
   }
-  const all = await fetchEntries(profileId);
-  const q = opts.search?.trim().toLowerCase();
-  let rows = all.filter(
-    (e) =>
-      (!opts.favouritesOnly || e.is_favorite) &&
-      (!q ||
-        e.message.toLowerCase().includes(q) ||
-        (e.name ?? "").toLowerCase().includes(q)),
-  );
-  if (opts.featuredId && !opts.cursor && !q) {
-    rows = [...rows].sort((a, b) =>
-      a.id === opts.featuredId ? -1 : b.id === opts.featuredId ? 1 : 0,
-    );
-  }
-  if (opts.cursor) {
-    rows = rows.filter(
-      (e) =>
-        e.id !== opts.featuredId &&
-        (e.created_at < opts.cursor!.created_at ||
-          (e.created_at === opts.cursor!.created_at && e.id < opts.cursor!.id)),
-    );
-  }
-  return {
-    entries: rows.slice(0, WALL_PAGE_SIZE),
-    hasMore: rows.length > WALL_PAGE_SIZE,
-  };
+  throw error;
 }
-
 export type WallCounts = {
   fragments: number;
   sealed: number;
@@ -170,8 +148,7 @@ export type WallCounts = {
   qa: number;
 };
 
-// True totals for the stats row, one call. Null before 018;
-// callers fall back to counting what is loaded.
+// True totals for the stats row, one call.
 export async function fetchWallCounts(
   profileId: string,
 ): Promise<WallCounts | null> {

@@ -21,11 +21,11 @@ Fragments started as my personal message wall. This is the version anyone can us
 ## Running it locally
 
 ```bash
-bun install
-bun run dev
+npm install
+npm run dev
 ```
 
-You will need a `.env` with your own Supabase project's URL and publishable key (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, plus the same values without the `VITE_` prefix for the server). The database schema lives in `supabase/schema.sql`, then run `migrations/001` through `migrations/009` in order.
+You will need a `.env` with your own Supabase project's URL and publishable key (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, plus the same values without the `VITE_` prefix for the server). The database schema lives in `supabase/schema.sql`, then run `migrations in order` in order.
 
 ## Status
 

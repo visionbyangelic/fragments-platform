@@ -641,15 +641,6 @@ export const THEMES: ThemeDef[] = [
   },
 ];
 
-export const THEME_CATEGORIES: ThemeCategory[] = [
-  // New themes lead the gallery, so the freshest walls are the
-  // first set anyone sees when they open the picker.
-  "New",
-  "Soft",
-  "Calm",
-  "Dark",
-  "Bold",
-];
 
 // The older presets (26 Nov 2026). They were never removed —
 // the trial only hid the retired ones — and they sit in the
