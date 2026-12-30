@@ -1,12 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Download, Share2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Download, Link2, X } from "lucide-react";
 import { toast } from "sonner";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { CARD_STYLES, shareCardThemes, type CardStyle } from "@/lib/share-card";
+import { shareCardThemes, type CardStyle } from "@/lib/share-card";
 import { CUSTOM_THEME_NAME } from "@/lib/themes";
 import type { CustomTheme } from "@/lib/custom-theme";
 
-export type SaveCardAction = "save" | "share";
+export type SaveCardAction = "save";
 
 interface Props {
   open: boolean;
@@ -16,22 +16,26 @@ interface Props {
   previewAlt: string;
   /** Draw the card preview in the picked colour and style. */
   renderPreview: (theme: string, style: CardStyle) => Promise<string>;
-  /** Save opens the iPhone share sheet for Photos, downloads
-      elsewhere; Share opens the share sheet where available. */
+  /** Save opens the iPhone share sheet for Photos and
+      downloads elsewhere. */
   onAction: (
     theme: string,
     action: SaveCardAction,
     style: CardStyle,
   ) => Promise<"shared" | "downloaded" | "cancelled">;
-  /** Small extra row above the buttons, e.g. copy fragment link. */
-  extra?: ReactNode;
+  /** Public link people can post. Its page thumbnail is the
+      wall share card, so the post looks alive before tapping. */
+  linkUrl: string;
+  linkTitle: string;
+  linkText: string;
 }
 
-// One compact centred modal for every save-a-card flow
-// (fragment, Q&A, quiz score). The yellow pocket is the
-// default; Simple Black, Alien and UFO get the black studio
-// version. Style is a dropdown, colour swipes sideways, and
-// the wall stays visible around the edges.
+// One compact centred modal for every share flow (fragment,
+// Q&A, quiz score). No style menu: the card always uses the
+// classic look, starts in the wall's own theme colour, and
+// only asks for a colour swipe plus Save image or Share link.
+// The yellow pocket is the default; Simple Black, Alien and
+// UFO get the black studio version.
 export function SaveCardSheet({
   open,
   onOpenChange,
@@ -40,36 +44,35 @@ export function SaveCardSheet({
   previewAlt,
   renderPreview,
   onAction,
-  extra,
+  linkUrl,
+  linkTitle,
+  linkText,
 }: Props) {
-  const [theme, setTheme] = useState(wallTheme);
-  const [style, setStyle] = useState<CardStyle>("classic");
-  const [previews, setPreviews] = useState<Partial<Record<CardStyle, string>>>({});
+  // Null means no colour has been picked in this visit, so
+  // the card automatically wears the wall's current theme.
+  // Closing clears the pick, ready for the next wall or visit.
+  const [pickedTheme, setPickedTheme] = useState<string | null>(null);
+  const theme = pickedTheme ?? wallTheme;
+  const style: CardStyle = "classic";
+  const [preview, setPreview] = useState<string | null>(null);
   const [rendering, setRendering] = useState(false);
-  const [busy, setBusy] = useState<SaveCardAction | null>(null);
+  const [busy, setBusy] = useState<"link" | "save" | null>(null);
 
   useEffect(() => {
-    if (open) {
-      setTheme(wallTheme);
-      setStyle("classic");
-    }
-  }, [open, wallTheme]);
+    if (!open) setPickedTheme(null);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setRendering(true);
-    setPreviews({});
-    Promise.allSettled(
-      CARD_STYLES.map(async ({ name }) => [name, await renderPreview(theme, name)] as const),
-    )
-      .then((results) => {
-        if (cancelled) return;
-        const next: Partial<Record<CardStyle, string>> = {};
-        for (const result of results) {
-          if (result.status === "fulfilled") next[result.value[0]] = result.value[1];
-        }
-        setPreviews(next);
+    setPreview(null);
+    renderPreview(theme, style)
+      .then((next) => {
+        if (!cancelled) setPreview(next);
+      })
+      .catch(() => {
+        if (!cancelled) setPreview(null);
       })
       .finally(() => {
         if (!cancelled) setRendering(false);
@@ -82,12 +85,37 @@ export function SaveCardSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, theme]);
 
-  const preview = previews[style] ?? null;
-
-  async function act(action: SaveCardAction) {
-    setBusy(action);
+  async function copyLinkFallback() {
     try {
-      const how = await onAction(theme, action, style);
+      await navigator.clipboard.writeText(linkUrl);
+      toast.success("Link copied");
+      onOpenChange(false);
+    } catch {
+      toast.error("Sharing is not available here");
+    }
+  }
+
+  async function shareLink() {
+    if (!navigator.share) {
+      await copyLinkFallback();
+      return;
+    }
+    setBusy("link");
+    try {
+      await navigator.share({ title: linkTitle, text: linkText, url: linkUrl });
+      onOpenChange(false);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      await copyLinkFallback();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveImage() {
+    setBusy("save");
+    try {
+      const how = await onAction(theme, "save", style);
       if (how === "cancelled") return;
       if (how === "downloaded") toast.success("Card downloaded. Post it anywhere");
       onOpenChange(false);
@@ -98,8 +126,8 @@ export function SaveCardSheet({
     }
   }
 
-  // Colour is the quiet choice under style: the wall's own
-  // colour first, then a short row of palettes that actually
+  // Colour is the only choice: the wall's own colour first
+  // and selected by default, then a short row of palettes that actually
   // look different from each other, not thirty near-identical
   // pinks. The full theme catalogue stays in the gate picker.
   const seenPalettes = new Set<string>();
@@ -143,13 +171,9 @@ export function SaveCardSheet({
           aria-describedby={undefined}
         >
           <div className="save-card-top">
-            <div>
-              <p className="save-card-eyebrow">Fragments card</p>
-              <DialogPrimitive.Title className="save-card-title">
-                Save your card
-              </DialogPrimitive.Title>
-              <p className="save-card-sub">Pick a style and colour.</p>
-            </div>
+            <DialogPrimitive.Title className="save-card-title">
+              Share
+            </DialogPrimitive.Title>
             <DialogPrimitive.Close asChild>
               <button type="button" aria-label="Close" className="save-card-close">
                 <X className="h-5 w-5" aria-hidden />
@@ -169,31 +193,8 @@ export function SaveCardSheet({
 
           <div className="save-card-controls">
             <div className="save-card-label-row">
-              <label htmlFor="save-card-style" className="save-card-label">
-                Style
-              </label>
-              <span className="save-card-hint">{CARD_STYLES.length} looks</span>
-            </div>
-            <div className="save-card-select-wrap">
-              <select
-                id="save-card-style"
-                value={style}
-                onChange={(event) => setStyle(event.target.value as CardStyle)}
-                aria-label="Card style"
-                className="save-card-select"
-              >
-                {CARD_STYLES.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.label} · {item.blurb}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden className="save-card-chevron" />
-            </div>
-
-            <div className="save-card-label-row" style={{ marginTop: 14 }}>
               <p className="save-card-label">Colour</p>
-              {extra ? <div className="save-card-extra">{extra}</div> : <span className="save-card-hint">Swipe →</span>}
+              <span className="save-card-hint">Swipe →</span>
             </div>
             <div
               className="save-card-colours"
@@ -209,7 +210,7 @@ export function SaveCardSheet({
                     role="radio"
                     aria-checked={selected}
                     aria-label={`${chip.label} colour`}
-                    onClick={() => setTheme(chip.name)}
+                    onClick={() => setPickedTheme(chip.name)}
                     className="save-card-chip"
                   >
                     <span
@@ -229,7 +230,7 @@ export function SaveCardSheet({
             <button
               type="button"
               disabled={busy !== null || rendering || !preview}
-              onClick={() => void act("save")}
+              onClick={() => void saveImage()}
               className="save-card-action save-card-action-save"
             >
               <Download className="h-4 w-4" aria-hidden />
@@ -237,12 +238,12 @@ export function SaveCardSheet({
             </button>
             <button
               type="button"
-              disabled={busy !== null || rendering || !preview}
-              onClick={() => void act("share")}
+              disabled={busy !== null}
+              onClick={() => void shareLink()}
               className="save-card-action save-card-action-share"
             >
-              <Share2 className="h-4 w-4" aria-hidden />
-              {busy === "share" ? "Sharing…" : "Share"}
+              <Link2 className="h-4 w-4" aria-hidden />
+              {busy === "link" ? "Opening…" : "Share link"}
             </button>
           </div>
         </DialogPrimitive.Content>

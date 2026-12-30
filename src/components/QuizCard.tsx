@@ -143,6 +143,9 @@ function ScoreShareButton({
         onAction={async (theme, action, style) =>
           (await import("@/lib/share-card")).shareScoreCard(input, { theme, size: "compact", customTheme, action, style })
         }
+        linkUrl={`https://www.myfragment.link/${wallUsername}`}
+        linkTitle={`How well do you know ${ownerName}?`}
+        linkText={`Take ${ownerName}'s quiz on Fragments.`}
           />
         </Suspense>
       )}

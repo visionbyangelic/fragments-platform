@@ -183,7 +183,7 @@ function FragmentShareButton({
     <div className="mt-1 flex justify-end">
       <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} className="min-h-10 rounded-full px-3 text-xs">
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-        Share as image
+        Share
       </Button>
       {open && (
         <Suspense fallback={null}>
@@ -199,24 +199,9 @@ function FragmentShareButton({
         onAction={async (theme, action, style) =>
           (await import("@/lib/share-card")).shareFragmentCard(input, { theme, size: "compact", customTheme, action, style })
         }
-        extra={
-          <button
-            type="button"
-            className="min-h-10 text-left text-[13px] font-medium text-muted-foreground underline underline-offset-4"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(
-                  `${window.location.origin}/${wallUsername}#fragment-${entryId}`,
-                );
-                toast.success("Fragment link copied", { id: "fragment-card:Fragment link copied" });
-              } catch {
-                toast.error("Copy failed, long-press the link instead", { id: "fragment-card:Copy failed, long-press the link instead" });
-              }
-            }}
-          >
-            Copy link to this fragment
-          </button>
-        }
+        linkUrl={`https://www.myfragment.link/${wallUsername}#fragment-${entryId}`}
+        linkTitle={`A fragment for ${ownerName}`}
+        linkText={`Leave ${ownerName} a fragment, signed or anonymous.`}
           />
         </Suspense>
       )}

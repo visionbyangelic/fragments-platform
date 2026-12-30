@@ -202,11 +202,11 @@ function layoutFor(style: CardStyle): CardLayout {
     case "polaroid":
       return { pad: 144, top: 168, footerTop: 1050, centred: true };
     case "story":
-      return { pad: 96, top: 120, footerTop: H - 210, centred: true };
+      return { pad: 96, top: 120, footerTop: H - 150, centred: true };
     case "minimal":
-      return { pad: 108, top: 132, footerTop: H - 190, centred: true };
+      return { pad: 108, top: 132, footerTop: H - 140, centred: true };
     default:
-      return { pad: PAD, top: 96, footerTop: H - 210, centred: false };
+      return { pad: PAD, top: 96, footerTop: H - 150, centred: false };
   }
 }
 
@@ -310,47 +310,30 @@ function drawCardHeader(
 function drawCardFooter(
   ctx: CanvasRenderingContext2D,
   pal: CardPalette,
-  username: string,
+  _username: string,
   tag: string,
   style: CardStyle,
 ) {
-  const link = `myfragment.link/${username}`;
+  // The saved picture stays clean: no link pill printed on it.
+  // Sharing happens through Share as link, where the thumbnail
+  // already carries the wall.
   ctx.textAlign = "center";
   if (style === "polaroid") {
     ctx.fillStyle = "#4a3428";
-    ctx.font = `italic 600 42px ${SERIF}`;
-    ctx.fillText(link, W / 2, 1192);
-    ctx.globalAlpha = 0.68;
-    ctx.font = `500 28px ${SANS}`;
-    ctx.fillText(tag, W / 2, 1242);
-    ctx.globalAlpha = 1;
-    ctx.textAlign = "left";
-    return;
-  }
-  if (style === "minimal") {
+    ctx.globalAlpha = 0.72;
+    ctx.font = `italic 600 36px ${SERIF}`;
+    ctx.fillText(tag, W / 2, 1206);
+  } else if (style === "minimal") {
     ctx.fillStyle = pal.letterInk;
-    ctx.font = `600 36px ${SANS}`;
-    ctx.fillText(link, W / 2, H - 112);
     ctx.globalAlpha = 0.62;
     ctx.font = `500 28px ${SANS}`;
-    ctx.fillText(tag, W / 2, H - 62);
-    ctx.globalAlpha = 1;
-    ctx.textAlign = "left";
-    return;
+    ctx.fillText(tag, W / 2, H - 72);
+  } else {
+    ctx.fillStyle = pal.muted;
+    ctx.font = `500 30px ${SANS}`;
+    ctx.fillText(tag, W / 2, H - 64);
   }
-
-  ctx.font = `600 40px ${SANS}`;
-  const pillW = ctx.measureText(link).width + 72;
-  const pillX = (W - pillW) / 2;
-  const pillY = H - 168;
-  roundRect(ctx, pillX, pillY, pillW, 84, 42);
-  ctx.fillStyle = style === "story" ? pal.ink : pal.accent;
-  ctx.fill();
-  ctx.fillStyle = pal.bg[1];
-  ctx.fillText(link, W / 2, pillY + 56);
-  ctx.fillStyle = pal.muted;
-  ctx.font = `500 30px ${SANS}`;
-  ctx.fillText(tag, W / 2, H - 44);
+  ctx.globalAlpha = 1;
   ctx.textAlign = "left";
 }
 
@@ -468,8 +451,7 @@ async function renderAnswerCanvas(
     get the big type and the shrink-to-fit treatment the answer gets
     in the Q&A card. A fragment can be up to 3000 characters and the
     card cannot hold that at a readable size, so once the type has
-    shrunk to its floor the lines are cut with an ellipsis — the link
-    pill at the bottom takes people to the wall for the full words. */
+    shrunk to its floor the lines are cut with an ellipsis. */
 async function renderFragmentCanvas(
   input: FragmentCardInput,
   theme: string,
@@ -838,7 +820,7 @@ export interface ScoreCardInput {
 
 /** A quiz score on its own card: the score is the poster, big in
     the middle, with the quiz title above it and the player's name
-    underneath. The link pill takes people to the wall to play. */
+    underneath. */
 async function renderScoreCanvas(
   input: ScoreCardInput,
   theme: string,

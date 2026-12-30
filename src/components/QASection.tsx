@@ -58,7 +58,7 @@ function ShareCardButton({
     <div className="mt-3 flex justify-center">
       <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} className="min-h-10 rounded-full px-3 text-xs">
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-        Share as image
+        Share
       </Button>
       {open && (
         <Suspense fallback={null}>
@@ -74,6 +74,9 @@ function ShareCardButton({
         onAction={async (theme, action, style) =>
           (await import("@/lib/share-card")).shareAnswerCard(input, { theme, size: "compact", customTheme, action, style })
         }
+        linkUrl={`https://www.myfragment.link/${wallUsername}`}
+        linkTitle={`Ask ${ownerName} anything`}
+        linkText={`Ask ${ownerName} a question, signed or anonymous.`}
           />
         </Suspense>
       )}
