@@ -3190,8 +3190,19 @@ html[data-theme] .wall-page .wall-tabs .wall-tab:focus-visible {
    clears the attribute. data-preview does the same for
    the send entries on a ?preview=1 wall. Visibility, not
    display, so nothing shifts when the hold lifts. */
+.visitor-only {
+  transition:
+    opacity 0.25s ease,
+    visibility 0.25s ease;
+}
 html[data-owner-pending="1"] .visitor-only,
 html[data-preview="1"] .preview-hide {
   visibility: hidden !important;
+  opacity: 0 !important;
   pointer-events: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .visitor-only {
+    transition: none;
+  }
 }

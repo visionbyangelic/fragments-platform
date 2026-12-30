@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CUSTOM_THEME_NAME,
   DEFAULT_THEME,
@@ -181,9 +181,17 @@ export function applyThemeToDocument(
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>(() => {
     if (typeof window === "undefined") return DEFAULT_THEME;
+    // The document is already wearing the right theme: the
+    // boot script set it before first paint, and a wall's own
+    // head script sets that wall's theme exactly. Adopt it.
+    // Reading the stored theme instead meant a wall that had
+    // just applied Twitter in its layout effect got repainted
+    // Moonlight purple by this provider's first passive
+    // effect, then Twitter again when the state caught up:
+    // the full-screen purple flash on /angelic (30 Dec 2026).
+    const painted = document.documentElement.getAttribute("data-theme");
+    if (isThemeName(painted)) return painted;
     const stored = localStorage.getItem(THEME_KEY);
-    // Moonlight is the default. A stored choice wins; anything unknown
-    // (including retired theme names) falls back to Moonlight.
     return isThemeName(stored) ? stored : DEFAULT_THEME;
   });
   const [customTheme, setCustomThemeState] = useState<CustomTheme | null>(() =>
@@ -193,7 +201,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     readStoredOverrides(),
   );
 
+  // The first run never paints: boot, wall and gate layout
+  // effects already put the correct look on the document
+  // before paint, and this passive effect runs after paint
+  // with whatever state it started with. Painting then is
+  // how a stale stored look flashed over a correct wall.
+  // Later changes (editor, navigation guards) paint here.
+  const firstPaint = useRef(true);
   useEffect(() => {
+    if (firstPaint.current) {
+      firstPaint.current = false;
+      return;
+    }
     applyThemeToDocument(theme, customTheme, overrides);
     try {
       localStorage.setItem(THEME_KEY, theme);

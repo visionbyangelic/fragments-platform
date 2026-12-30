@@ -1,3 +1,10 @@
+// Served when the server itself fails to render. Most of
+// those failures are transient (a deploy swapping under the
+// request, a slow database read), so the page reloads itself
+// once, same URL, before showing anything. The timestamp in
+// sessionStorage stops a second auto-reload inside a minute,
+// so a real outage lands on the plain page below instead of
+// spinning. Try again clears the stamp and reloads fresh.
 export function renderErrorPage(): string {
   return `<!doctype html>
 <html lang="en">
@@ -15,13 +22,25 @@ export function renderErrorPage(): string {
       .primary { background: #111; color: #fff; }
       .secondary { background: #fff; color: #111; border-color: #d1d5db; }
     </style>
+    <script>
+      console.error("[fragments] server render failed", location.pathname);
+      try {
+        var key = "fragments-ssr-retry:" + location.pathname;
+        var last = Number(sessionStorage.getItem(key) || 0);
+        if (Date.now() - last > 60000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          document.documentElement.style.visibility = "hidden";
+          location.reload();
+        }
+      } catch (e) { /* storage unavailable: show the page */ }
+    </script>
   </head>
   <body>
     <div class="card">
       <h1>This page didn't load</h1>
       <p>Something went wrong on our end. You can try refreshing or head back home.</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
+        <button class="primary" onclick="try{sessionStorage.removeItem('fragments-ssr-retry:'+location.pathname)}catch(e){};location.reload()">Try again</button>
         <a class="secondary" href="/">Go home</a>
       </div>
     </div>

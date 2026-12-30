@@ -36,8 +36,8 @@ import { fetchProfileByUsername, reportWall, updateProfile, USERNAME_RE } from "
 import { readOwnWallHint, useSession } from "@/hooks/use-session";
 import { useTheme, applyThemeToDocument } from "@/context/ThemeContext";
 import { CUSTOM_THEME_NAME, isThemeName, themeDef } from "@/lib/themes";
-import { parseCustomTheme } from "@/lib/custom-theme";
-import { parseThemeOverrides } from "@/lib/theme-overrides";
+import { buildCustomThemeVars, parseCustomTheme } from "@/lib/custom-theme";
+import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
 import { WallThemeControl } from "@/components/WallThemeControl";
 import { carriedTheme } from "@/lib/pending-wall";
@@ -73,6 +73,12 @@ export const Route = createFileRoute("/$username")({
   // still loads exactly as before. The wall component keeps its
   // own query for everything else.
   loader: async ({ params }) => {
+    // The server paint is a head start, never a gate. If the
+    // database is slow, five seconds is the whole budget:
+    // past it the loader returns nothing and the wall loads
+    // client-side exactly as it did before server paint,
+    // instead of hanging the request into an error page.
+    const paint = (async () => {
     try {
       const profile = await fetchProfileByUsername(params.username);
       if (!profile || profile.suspended) return null;
@@ -100,6 +106,11 @@ export const Route = createFileRoute("/$username")({
     } catch {
       return null;
     }
+    })();
+    return Promise.race([
+      paint,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 5_000)),
+    ]);
   },
   staleTime: 60_000,
   head: ({ params, loaderData }) => {
@@ -112,7 +123,40 @@ export const Route = createFileRoute("/$username")({
       loaderData?.bio?.slice(0, 160) ||
       `Leave a little something for ${name} on Fragments. A fragment, a memory, a question. Signed or anonymous.`;
     const url = `https://myfragment.link/${handle}`;
+    // Paint this wall's exact theme from the first frame.
+    // The root boot script can only guess from what this
+    // browser remembers, and a wrong guess painted the
+    // Twitter hero unstyled on a purple Moonlight ground
+    // until hydration sorted it out (30 Dec 2026). The
+    // loader already knows the profile, so its theme,
+    // card style, override marks and variables ride in a
+    // head script that runs before the body paints.
+    const paintProfile = loaderData?.profile;
+    const paintTheme =
+      paintProfile && isThemeName(paintProfile.theme)
+        ? paintProfile.theme
+        : null;
+    const paintOverrides = paintProfile
+      ? parseThemeOverrides(paintProfile.theme_overrides)
+      : null;
+    const paintCustom =
+      paintTheme === CUSTOM_THEME_NAME && paintProfile
+        ? parseCustomTheme(paintProfile.custom_theme)
+        : null;
+    const paintVars: Record<string, string> = {
+      ...(paintCustom ? buildCustomThemeVars(paintCustom).vars : {}),
+      ...(paintOverrides ? buildOverrideVars(paintOverrides).vars : {}),
+    };
+    const paintScheme = paintOverrides
+      ? buildOverrideVars(paintOverrides).colorScheme
+      : paintCustom
+        ? buildCustomThemeVars(paintCustom).colorScheme
+        : null;
+    const paintScript = paintTheme
+      ? `try{var r=document.documentElement;r.setAttribute('data-theme',${JSON.stringify(paintTheme)});r.setAttribute('data-card-style',${JSON.stringify(paintOverrides?.cardStyle ?? themeDef(paintTheme)?.cardStyle ?? "rounded")});${paintOverrides?.font ? `r.setAttribute('data-override-font',${JSON.stringify(paintOverrides.font)});` : "r.removeAttribute('data-override-font');"}${paintOverrides?.cardStyle ? `r.setAttribute('data-override-card-style',${JSON.stringify(paintOverrides.cardStyle)});` : "r.removeAttribute('data-override-card-style');"}${paintOverrides?.decorations ? `r.setAttribute('data-override-decorations',${JSON.stringify(paintOverrides.decorations.join(" "))});` : "r.removeAttribute('data-override-decorations');"}${paintOverrides?.colors && Object.keys(paintOverrides.colors).length ? `r.setAttribute('data-override-colors',${JSON.stringify(Object.keys(paintOverrides.colors).join(" "))});` : "r.removeAttribute('data-override-colors');"}var v=${JSON.stringify(paintVars)};for(var k in v)r.style.setProperty(k,v[k]);${paintScheme ? `r.style.colorScheme=${JSON.stringify(paintScheme)};` : ""}}catch(e){}`
+      : null;
     return {
+      ...(paintScript ? { scripts: [{ children: paintScript }] } : {}),
       meta: [
         { title },
         { name: "description", content: description },
@@ -231,7 +275,30 @@ function Wall() {
     setPreviewMode(
       new URLSearchParams(window.location.search).has("preview"),
     );
-    setOwnWallHint(readOwnWallHint()?.username ?? null);
+    // The hint only holds visitor controls while a session
+    // could actually confirm ownership. Signed out, there
+    // is nothing to wait for: the Create pill shows from
+    // the first paint instead of popping in late once the
+    // session check settles (30 Dec 2026).
+    let hasStoredSession = false;
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (
+          key?.startsWith("sb-") &&
+          key.endsWith("-auth-token") &&
+          window.localStorage.getItem(key)
+        ) {
+          hasStoredSession = true;
+          break;
+        }
+      }
+    } catch {
+      /* storage unavailable: treat as signed out */
+    }
+    setOwnWallHint(
+      hasStoredSession ? (readOwnWallHint()?.username ?? null) : null,
+    );
   }, [username]);
   // Once preview mode is on, its paint hold has done its
   // job; the send entries are out of the render entirely.
