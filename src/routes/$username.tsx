@@ -866,7 +866,7 @@ function Wall() {
               role="tab"
               aria-selected={effectiveTab === "board"}
               onClick={() => setTab("board")}
-              className={`wall-tab ${effectiveTab === "board" ? "is-active bg-primary" : ""}`}
+              className={`wall-tab ${effectiveTab === "board" ? "is-active" : ""}`}
             >
               Fragments
             </button>
@@ -876,7 +876,7 @@ function Wall() {
                 role="tab"
                 aria-selected={effectiveTab === "ama"}
                 onClick={() => setTab("ama")}
-                className={`wall-tab ${effectiveTab === "ama" ? "is-active bg-primary" : ""}`}
+                className={`wall-tab ${effectiveTab === "ama" ? "is-active" : ""}`}
               >
                 <MessageCircleQuestion className="h-4 w-4" aria-hidden />
                 Q&A
@@ -888,7 +888,7 @@ function Wall() {
                 role="tab"
                 aria-selected={effectiveTab === "leaderboard"}
                 onClick={() => setTab("leaderboard")}
-                className={`wall-tab ${effectiveTab === "leaderboard" ? "is-active bg-primary" : ""}`}
+                className={`wall-tab ${effectiveTab === "leaderboard" ? "is-active" : ""}`}
               >
                 <Trophy className="h-4 w-4" aria-hidden />
                 Leaderboard

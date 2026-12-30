@@ -3095,8 +3095,15 @@ html[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) {
    tab is a small pill, never a giant block. Colours come from
    the wall's own palette, so every theme and colour override
    carries through. The focus ring is the theme colour too,
-   not the browser's blue. */
-.wall-page .wall-tabs {
+   not the browser's blue.
+   Selectors carry html[data-theme] on purpose: the older
+   per-theme finish files style these same buttons through
+   main > div:first-child (Timeline squared them off with a
+   blue underline) and outranked the plain .wall-tab rules,
+   so the pill container rendered but the active tab stayed a
+   square block. Tabs also no longer carry bg-primary, which
+   let the accent override repaint the active tab solid. */
+html[data-theme] .wall-page .wall-tabs {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -3108,7 +3115,7 @@ html[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) {
   box-shadow: var(--shadow-soft);
   max-width: 100%;
 }
-.wall-page .wall-tabs .wall-tab {
+html[data-theme] .wall-page .wall-tabs .wall-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3118,6 +3125,7 @@ html[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) {
   border: none;
   border-radius: 999px;
   background: transparent;
+  box-shadow: none;
   color: color-mix(in oklch, var(--foreground) 68%, transparent);
   font-size: 0.875rem;
   font-weight: 600;
@@ -3126,23 +3134,26 @@ html[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) {
   transition: background 0.18s ease, color 0.18s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.wall-page .wall-tabs .wall-tab:hover {
+html[data-theme] .wall-page .wall-tabs .wall-tab::before {
+  content: none;
+}
+html[data-theme] .wall-page .wall-tabs .wall-tab:hover {
   color: var(--foreground);
 }
-.wall-page .wall-tabs .wall-tab.is-active {
+html[data-theme] .wall-page .wall-tabs .wall-tab.is-active {
   background: color-mix(in oklch, var(--primary) 18%, var(--card));
   color: var(--foreground);
   box-shadow: inset 0 -2px 0 var(--primary);
 }
-.wall-page .wall-tabs .wall-tab:focus {
+html[data-theme] .wall-page .wall-tabs .wall-tab:focus {
   outline: none;
 }
-.wall-page .wall-tabs .wall-tab:focus-visible {
+html[data-theme] .wall-page .wall-tabs .wall-tab:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 @media (max-width: 420px) {
-  .wall-page .wall-tabs .wall-tab {
+  html[data-theme] .wall-page .wall-tabs .wall-tab {
     padding: 8px 14px;
     font-size: 0.8125rem;
   }

@@ -59,7 +59,7 @@ html[data-override-colors~="bg"] .wall-page {
 }
 
 /* Accent: main buttons, links, highlights, decorations. */
-html[data-override-colors~="accent"] .wall-page :is(button, a)[class*="bg-primary"] {
+html[data-override-colors~="accent"] .wall-page :is(button, a)[class*="bg-primary"]:not(.wall-tab) {
   background: var(--override-accent) !important;
   color: var(--primary-foreground) !important;
 }
