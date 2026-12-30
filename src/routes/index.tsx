@@ -170,7 +170,7 @@ function Landing() {
               {/* Preview mode, so a curious visitor cannot leave a
                   real fragment on Angelic's wall by accident. */}
               <a
-                href="/heaven?preview=1"
+                href="/angelic?preview=1"
                 style={{
                   ...bigButton,
                   border: "2px solid #fff",
