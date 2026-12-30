@@ -59,8 +59,8 @@ import {
   Search,
   X,
   MessageCircleQuestionMark as MessageCircleQuestion,
-  Share2,
   Sparkles,
+  Twitter,
   Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -1291,16 +1291,10 @@ function Wall() {
         )}
       </main>
 
-      <footer ref={footerRef} className="shrink-0 border-t border-border px-4 py-3 text-center text-sm text-muted-foreground sm:py-4">
-        {/* The way in for a visitor who arrived on a shared
-            link and loved what they saw (Angelic, 30 Dec
-            2026): create your wall, born wearing this
-            wall's theme. Someone who already has a wall goes
-            to theirs instead. The owner sees none of this. */}
-        {/* Divs, not paragraphs, in the card below: full
-            themes paint footer paragraphs for their own
-            footer bar, and that paint would wash the card's
-            words out. */}
+      <footer ref={footerRef} className="shrink-0 border-t border-border px-4 py-4 text-center text-sm text-muted-foreground">
+        {/* Short create band for visitors (Angelic, 30 Dec
+            2026), then the footer proper kept to two things:
+            report this wall, and follow her on X. */}
         {!isOwner && (
           <div
             className="glass mx-auto mb-5 max-w-2xl rounded-3xl px-5 py-5"
@@ -1313,10 +1307,10 @@ function Wall() {
             </div>
             <div className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed opacity-80">
               {myProfile
-                ? "Yours is waiting, with your own fragments on it."
+                ? "Yours is waiting."
                 : carriedTheme(wallThemeName)
-                  ? `Create your wall and it starts in ${themeDef(wallThemeName)?.label}, just like this one. Notes from your people, signed or anonymous.`
-                  : "Create your wall for notes from your people, signed or anonymous."}
+                  ? `Create your wall and it starts in ${themeDef(wallThemeName)?.label}, just like this one.`
+                  : "Create your wall, just like this one."}
             </div>
             {myProfile ? (
               <Link
@@ -1341,80 +1335,24 @@ function Wall() {
             )}
           </div>
         )}
-        <Link
-          to="/"
-          className="font-serif text-base text-foreground/80 transition hover:text-foreground"
-        >
-          Fragments
-        </Link>
-        <p className="mt-1">This wall belongs to @{profile.username}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
-            onClick={shareWall}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-          >
-            <Share2 className="h-3.5 w-3.5" aria-hidden /> Share this wall
-          </button>
-          {myProfile && !isOwner ? (
-            <Link
-              to="/$username"
-              params={{ username: myProfile.username }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-            >
-              My wall
-            </Link>
-          ) : !isOwner ? (
-            <Link
-              to="/signup"
-              search={
-                carriedTheme(wallThemeName)
-                  ? { theme: wallThemeName }
-                  : undefined
-              }
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-            >
-              Create your wall
-            </Link>
-          ) : null}
-          <Link
-            to="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-          >
-            Fragments
-          </Link>
-          <button
-            onClick={() => setSerendipityOpen(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-          >
-            <Sparkles className="h-3.5 w-3.5" /> Surprise me
-          </button>
-          <Link
-            to="/privacy"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-          >
-            Privacy
-          </Link>
-          <Link
-            to="/terms"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-          >
-            Terms
-          </Link>
-          <Link
-            to="/faq"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
-          >
-            FAQ
-          </Link>
+        <div className="flex flex-wrap justify-center gap-3">
           {!isOwner && (
             <button
+              type="button"
               onClick={() => setReportOpen(true)}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
             >
-              <Flag className="h-3.5 w-3.5" /> Report this wall
+              <Flag className="h-3.5 w-3.5" aria-hidden /> Report wall
             </button>
           )}
+          <a
+            href="https://x.com/visionbyangelic"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
+          >
+            Follow @visionbyangelic on X
+          </a>
         </div>
       </footer>
       {isProfileGrid && <div aria-hidden className="h-20" />}
@@ -1453,8 +1391,7 @@ function Wall() {
           fragments, so the way in floats where a visitor can
           always see it. Bottom right, stacked above the sticky
           leave pill on phones, clear of the Study Panel rail on
-          the left. Dismissible for the session; the footer band
-          remains as backup. Signed-in visitors go to their own
+          the left. Dismissible for the session. Signed-in visitors go to their own
           wall, the owner never sees it. */}
       {!isOwner && !previewMode && !createDismissed && !isProfileGrid && (
         <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-30 flex items-center overflow-hidden rounded-full border border-border bg-card text-card-foreground shadow-lg sm:bottom-6 sm:right-6">

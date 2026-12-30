@@ -61,9 +61,17 @@ html[data-override-colors~="bg"] .wall-page {
 /* Accent: main buttons, links, highlights, decorations. */
 html[data-override-colors~="accent"] .wall-page :is(button, a)[class*="bg-primary"]:not(.wall-tab) {
   background: var(--override-accent) !important;
-  color: var(--primary-foreground) !important;
+  /* White first, then the browser picks black or white
+     against the owner's accent where it can, so a pale
+     accent never gets invisible white words. */
+  color: #ffffff !important;
+  color: contrast-color(var(--override-accent)) !important;
 }
-html[data-override-colors~="accent"] .wall-page :is(a, span, p)[class*="text-primary"],
+/* Not text-primary-foreground: that class contains the
+   text-primary substring, and painting it accent coloured
+   the words on primary buttons the same colour as the
+   button itself, pink on pink (30 Dec 2026). */
+html[data-override-colors~="accent"] .wall-page :is(a, span, p)[class*="text-primary"]:not([class*="text-primary-foreground"]),
 html[data-override-colors~="accent"] .wall-page .wall-decorations .decor {
   color: var(--override-accent) !important;
 }

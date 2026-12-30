@@ -220,3 +220,10 @@ html[data-theme="timeline"] .wall-page .wall-tabs .wall-tab.is-active {
   font-family: "Inter", sans-serif;
   letter-spacing: -0.02em;
 }
+
+/* Primary button words always contrast their button, every
+   theme and width. With an accent override the override
+   sheet picks black or white against the accent instead. */
+html:not([data-override-colors~="accent"]) .wall-page :is(button, a)[class*="bg-primary"]:not(.wall-tab) {
+  color: var(--primary-foreground) !important;
+}
