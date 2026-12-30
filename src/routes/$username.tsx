@@ -1644,15 +1644,23 @@ function Wall() {
           leave pill on phones, clear of the Study Panel rail on
           the left. Dismissible for the session. Signed-in visitors go to their own
           wall, the owner never sees it. */}
-      {!isOwner && !ownerPending && !previewMode && !createDismissed && !isProfileGrid && (
-        <div className="visitor-only preview-hide fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-30 flex items-center overflow-hidden rounded-full border border-border bg-card text-card-foreground shadow-lg sm:bottom-6 sm:right-6">
+      {!isOwner && !ownerPending && !previewMode && (!createDismissed || isSimplicity || isTimeline) && !isProfileGrid && (
+        <div
+          className={`visitor-only preview-hide fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-50 flex items-center overflow-hidden rounded-full border shadow-lg sm:bottom-6 sm:right-6 ${
+            isSimplicity
+              ? "border-white bg-white text-black shadow-[0_10px_36px_rgba(255,255,255,0.28)]"
+              : isTimeline
+                ? "border-[#1d9bf0] bg-white text-[#0f1419] shadow-[0_10px_36px_rgba(29,155,240,0.35)]"
+                : "border-border bg-card text-card-foreground"
+          }`}
+        >
           {myProfile ? (
             <Link
               to="/$username"
               params={{ username: myProfile.username }}
-              className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 pr-2 text-[13px] font-semibold transition hover:opacity-80"
+              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 text-[13px] font-semibold transition hover:opacity-80 ${isSimplicity || isTimeline ? "pr-4" : "pr-2"}`}
             >
-              <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+              <Sparkles className={`h-4 w-4 ${isSimplicity ? "text-black" : "text-primary"}`} aria-hidden />
               My wall
             </Link>
           ) : (
@@ -1663,12 +1671,13 @@ function Wall() {
                   ? { theme: wallThemeName }
                   : undefined
               }
-              className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 pr-2 text-[13px] font-semibold transition hover:opacity-80"
+              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 text-[13px] font-semibold transition hover:opacity-80 ${isSimplicity || isTimeline ? "pr-4" : "pr-2"}`}
             >
-              <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+              <Sparkles className={`h-4 w-4 ${isSimplicity ? "text-black" : "text-primary"}`} aria-hidden />
               Create your wall
             </Link>
           )}
+          {!isSimplicity && !isTimeline && (
           <button
             type="button"
             aria-label="Hide create your wall"
@@ -1688,6 +1697,7 @@ function Wall() {
           >
             <X className="h-3.5 w-3.5" aria-hidden />
           </button>
+          )}
         </div>
       )}
 
@@ -1703,7 +1713,13 @@ function Wall() {
           onClick={scrollToForm}
           aria-hidden={!showPill}
           tabIndex={showPill ? 0 : -1}
-          className={`visitor-only preview-hide fixed z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-lg transition-all duration-300 motion-reduce:transition-none sm:hidden ${
+          className={`visitor-only preview-hide fixed z-50 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-semibold shadow-lg transition-all duration-300 motion-reduce:transition-none ${
+            isSimplicity
+              ? "border-white bg-white text-black shadow-[0_10px_36px_rgba(255,255,255,0.28)]"
+              : isTimeline
+                ? "border-[#1d9bf0] bg-[#1d9bf0] text-white shadow-[0_10px_36px_rgba(29,155,240,0.4)]"
+                : "border-transparent bg-primary text-primary-foreground sm:hidden"
+          } ${
             showPill
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-3 opacity-0"

@@ -10,7 +10,12 @@ import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadTimelineImage, uploadWa
 import { loadAllFonts } from "@/lib/fonts";
 import { COVER_PRESETS, TEXT_COVER_MAX, TEXT_COVER_SWATCHES, coverPresetFromValue, coverStyle, encodeTextCover, textCoverFromValue, type CoverPresetName, type TextCoverSwatchName } from "@/lib/covers";
 import { ThemePicker, ThemeSaveBar } from "@/components/ThemePicker";
-import { DEFAULT_AVATAR_URL } from "@/lib/default-wall";
+import {
+  DEFAULT_AVATAR_URL,
+  TWITTER_PRESET_AVATAR,
+  TWITTER_PRESET_BANNER,
+  TWITTER_PRESET_OVERRIDES,
+} from "@/lib/default-wall";
 import { ThemeEditor } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -52,6 +57,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
   const [draftTheme, setDraftTheme] = useState<ThemeName>(savedTheme);
   const [draftCustom, setDraftCustom] = useState<CustomTheme>(savedCustom);
   const [draftOverrides, setDraftOverrides] = useState<ThemeOverrides | null>(savedOverrides);
+  const [twitterPresetDraft, setTwitterPresetDraft] = useState(false);
 
   // The wallpaper is a separate setting from the theme draft: it
   // saves the moment it is picked or removed, not with "Save theme".
@@ -127,10 +133,9 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     }
   }
 
-  // Timeline's banner and profile picture: shown only while
-  // Timeline is the draft theme, saved the moment they are
-  // picked like the wallpaper. They render on Timeline alone;
-  // other themes stay picture-free and the pictures wait.
+  // Banner and profile picture drafts. They preview in the
+  // gate and land only on Save theme, with the rest of the
+  // look. Cancel leaves the saved wall exactly as it was.
   const [timelineBusy, setTimelineBusy] = useState<"banner" | "avatar" | null>(null);
   const [timelineError, setTimelineError] = useState<string | null>(null);
   const [timelineUrls, setTimelineUrls] = useState<{
@@ -162,24 +167,19 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       setTimelineError("Sign in again — your account could not be confirmed.");
       return;
     }
-    const previous = timelineUrls[kind];
     setTimelineBusy(kind);
     setTimelineError(null);
     try {
       const url = await uploadTimelineImage(file, profile.auth_user_id, kind);
-      await updateProfile(profile.id, {
-        [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]: url,
-      });
-      // Profile pictures are never deleted. Replacing one only
-      // points the profile at the new compressed picture; the
-      // old stored file is left exactly as it was.
-      if (kind === "banner" && previous) await deleteWallpaperByUrl(previous);
+      // Draft only. Save theme writes the picture with the
+      // rest of the look; Cancel leaves the saved wall alone.
+      // Profile pictures are never deleted either way.
       setTimelineUrls((u) => ({ ...u, [kind]: url }));
       toast.success(
-        kind === "banner" ? "Banner set — open your wall to see it" : "Profile picture set",
+        kind === "banner"
+          ? "Banner ready — tap Save theme"
+          : "Profile picture ready — tap Save theme",
       );
-      refreshProfile(session);
-      onSaved?.();
     } catch (e) {
       setTimelineError(
         e instanceof Error ? e.message : "That picture could not be used.",
@@ -189,68 +189,35 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     }
   }
 
-  async function handleRemoveTimeline(kind: "banner" | "avatar") {
-    const previous = timelineUrls[kind];
-    if (!previous || timelineBusy) return;
-    setTimelineBusy(kind);
-    setTimelineError(null);
-    try {
-      await updateProfile(profile.id, {
-        [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]:
-          kind === "avatar" ? DEFAULT_AVATAR_URL : null,
-      });
-      // Removing a profile picture only clears it from the
-      // profile. The stored picture itself is not deleted.
-      if (kind === "banner") await deleteWallpaperByUrl(previous);
-      setTimelineUrls((u) => ({
-        ...u,
-        [kind]: kind === "avatar" ? DEFAULT_AVATAR_URL : null,
-      }));
-      toast.success(
-        kind === "banner" ? "Banner removed" : "Back to the default picture",
-      );
-      refreshProfile(session);
-      onSaved?.();
-    } catch {
-      setTimelineError("Could not remove that picture — try again.");
-    } finally {
-      setTimelineBusy(null);
-    }
+  function handleRemoveTimeline(kind: "banner" | "avatar") {
+    if (!timelineUrls[kind] || timelineBusy) return;
+    // Draft only, like every other part of the look. The
+    // stored profile picture itself is never deleted.
+    setTimelineUrls((u) => ({
+      ...u,
+      [kind]: kind === "avatar" ? DEFAULT_AVATAR_URL : null,
+    }));
   }
 
-  // Covers are preset artworks, not uploads: picking one saves
-  // "preset:<name>" in the banner column and deletes any old
-  // uploaded banner file, so storage never piles up.
-  async function chooseCover(name: CoverPresetName | null) {
-    await chooseCoverValue(name ? `preset:${name}` : null);
+  // Covers are preset artworks, not uploads. Picking one is
+  // a draft: Save theme writes "preset:<name>" and clears
+  // any old uploaded banner file, so storage never piles up.
+  function chooseCover(name: CoverPresetName | null) {
+    chooseCoverValue(name ? `preset:${name}` : null);
   }
 
-  async function chooseCoverValue(value: string | null) {
+  function chooseCoverValue(value: string | null) {
     if (timelineBusy) return;
-    const previous = timelineUrls.banner;
-    if (previous === value) return;
-    setTimelineBusy("banner");
     setTimelineError(null);
-    try {
-      await updateProfile(profile.id, { timeline_banner_url: value });
-      if (previous && !previous.startsWith("preset:")) {
-        await deleteWallpaperByUrl(previous);
-      }
-      setTimelineUrls((u) => ({ ...u, banner: value }));
-      toast.success(value ? "Cover set — open your wall to see it" : "Cover removed");
-      refreshProfile(session);
-      onSaved?.();
-    } catch {
-      setTimelineError("Could not save that cover — try again.");
-    } finally {
-      setTimelineBusy(null);
-    }
+    setTimelineUrls((u) => ({ ...u, banner: value }));
   }
 
   const dirty =
     draftTheme !== savedTheme ||
     JSON.stringify(draftCustom) !== JSON.stringify(savedCustom) ||
-    JSON.stringify(draftOverrides) !== JSON.stringify(savedOverrides);
+    JSON.stringify(draftOverrides) !== JSON.stringify(savedOverrides) ||
+    timelineUrls.banner !== (profile.timeline_banner_url ?? null) ||
+    timelineUrls.avatar !== (profile.timeline_avatar_url ?? null);
 
   // Live preview while this panel is up: the page behind it wears the draft.
   useEffect(() => {
@@ -269,7 +236,35 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setDraftTheme(savedTheme);
     setDraftCustom(savedCustom);
     setDraftOverrides(savedOverrides);
+    setTwitterPresetDraft(false);
   }, [savedTheme, savedCustom, savedOverrides]);
+
+  function handlePickTheme(next: ThemeName) {
+    if (next === "timeline") {
+      // Twitter is Angelic's exact look as a preset. It
+      // previews in the gate and lands only on Save theme.
+      // Name and bio are not touched.
+      setDraftTheme(next);
+      setDraftOverrides(TWITTER_PRESET_OVERRIDES);
+      setTimelineUrls({
+        banner: TWITTER_PRESET_BANNER,
+        avatar: TWITTER_PRESET_AVATAR,
+      });
+      setTwitterPresetDraft(true);
+      return;
+    }
+    if (twitterPresetDraft) {
+      // Leaving Twitter before saving drops the preset
+      // draft and puts the saved look back.
+      setDraftOverrides(savedOverrides);
+      setTimelineUrls({
+        banner: profile.timeline_banner_url ?? null,
+        avatar: profile.timeline_avatar_url ?? null,
+      });
+      setTwitterPresetDraft(false);
+    }
+    setDraftTheme(next);
+  }
 
   function handleCancel() {
     setTheme(
@@ -281,11 +276,17 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setDraftTheme(savedTheme);
     setDraftCustom(savedCustom);
     setDraftOverrides(savedOverrides);
+    setTimelineUrls({
+      banner: profile.timeline_banner_url ?? null,
+      avatar: profile.timeline_avatar_url ?? null,
+    });
+    setTwitterPresetDraft(false);
   }
 
   async function handleSave() {
     setSaving(true);
     try {
+      const previousBanner = profile.timeline_banner_url ?? null;
       await updateProfile(profile.id, {
         theme: draftTheme,
         // The saved Custom palette is never deleted by picking
@@ -293,7 +294,20 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         // edited), for the day Custom is picked again.
         custom_theme: draftCustom,
         theme_overrides: draftOverrides,
+        timeline_banner_url: timelineUrls.banner,
+        timeline_avatar_url: timelineUrls.avatar,
       });
+      // An uploaded banner replaced by a preset or another
+      // picture is cleared so storage does not pile up.
+      // Profile pictures are never deleted.
+      if (
+        previousBanner &&
+        previousBanner !== timelineUrls.banner &&
+        !previousBanner.startsWith("preset:")
+      ) {
+        await deleteWallpaperByUrl(previousBanner);
+      }
+      setTwitterPresetDraft(false);
       toast.success("Your wall's new look is saved");
       refreshProfile(session);
       onPreviewDecorations?.(null);
@@ -326,16 +340,18 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           )}
         </div>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {savedTheme === "timeline"
-            ? "Twitter with the shared cat cover and glasses-cat picture. They are one shared file each, not stored per wall."
-            : "Pick a layout below. Pictures and fine-tuning are optional."}
+          {draftTheme === "timeline"
+            ? "Twitter preset: shared cat cover, glasses-cat picture, pink accent, animated hearts, stars and flowers, floating cards. Save theme to keep it. Your name and bio stay yours."
+            : savedTheme === "simplicity"
+              ? "Simple Black is the clean default. Pick Twitter for Angelic's full preset look."
+              : "Pick a layout below. Pictures and fine-tuning are optional."}
         </p>
       </section>
 
       <ThemePicker
         value={draftTheme}
         savedValue={savedTheme}
-        onChange={setDraftTheme}
+        onChange={handlePickTheme}
         customTheme={draftCustom}
         simple
       />
@@ -345,7 +361,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           <p className="text-sm font-medium">{draftTheme === "timeline" ? "Pictures (optional)" : "Profile picture (optional)"}</p>
           <p className="text-xs text-muted-foreground">
             {draftTheme === "timeline"
-              ? "Your wall starts with the shared cat cover and glasses-cat picture, one file for everybody. Change either only if you want your own. Your own profile picture is shrunk before upload."
+              ? "The Twitter preset uses the shared cat cover and glasses-cat picture, one file for everybody. Change either only if you want your own, then tap Save theme. Your own profile picture is shrunk before upload."
               : draftTheme === "simplicity"
               ? "Simple Black is black and white with your profile picture. It starts with the shared glasses-cat picture, one file for everybody. Change it only if you want your own; yours is shrunk before upload."
               : "Your wall starts with the shared glasses-cat picture, one file for everybody. Change it only if you want your own; yours is shrunk before upload and shared with Twitter."}
@@ -528,7 +544,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           {draftTheme !== CUSTOM_THEME_NAME ? (
             <button
               type="button"
-              onClick={() => setDraftTheme(CUSTOM_THEME_NAME)}
+              onClick={() => handlePickTheme(CUSTOM_THEME_NAME)}
               className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-card/60 px-4 py-3 text-left transition hover:bg-card"
             >
               <span>

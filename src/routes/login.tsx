@@ -43,7 +43,7 @@ function LoginPage() {
   // /login carries nothing, so the Create link below cannot
   // dress a new wall in Profile Grid, the site default, or
   // any other look remembered from an earlier journey; that
-  // wall starts in Timeline instead. Read from the route
+  // wall starts in Simple Black instead. Read from the route
   // search, which the server sees too, so the first client
   // render matches the server paint.
   const { theme: themeParam } = Route.useSearch();

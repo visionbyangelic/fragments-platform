@@ -862,10 +862,11 @@ export function isLegacyTheme(name: string): boolean {
   return LEGACY_THEMES.some((t) => t.name === name);
 }
 
-// A new wall starts in Timeline unless the person arrived
-// through a wall whose theme was carried into sign-up. That
-// carried theme wins; this is only the no-choice default.
-export const NEW_WALL_THEME: ThemeName = "timeline";
+// A new wall starts in Simple Black unless the person
+// arrived through a wall whose theme was carried into
+// sign-up. That carried theme wins; this is only the
+// no-choice default.
+export const NEW_WALL_THEME: ThemeName = "simplicity";
 
 // "custom" is not a preset: it means the owner picked their own three
 // colours, stored on the profile as custom_theme. It is a valid theme
