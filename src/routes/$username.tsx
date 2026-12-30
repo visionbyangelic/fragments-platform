@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Hero } from "@/components/Hero";
 import {
@@ -76,10 +76,26 @@ export const Route = createFileRoute("/$username")({
     try {
       const profile = await fetchProfileByUsername(params.username);
       if (!profile || profile.suspended) return null;
+      // The whole first paint rides along: profile, first page
+      // of fragments and the counts, fetched side by side on
+      // the server. The wall renders itself in the first HTML
+      // instead of a loading card, then the client queries take
+      // over quietly. Only public columns and the anonymous
+      // entries view are read here, so nothing owner-only can
+      // leak into the page; the owner refetches once signed in.
+      const [firstPage, counts] = await Promise.all([
+        fetchEntriesPage(profile.id, {
+          featuredId: profile.featured_entry_id ?? null,
+        }).catch(() => null),
+        fetchWallCounts(profile.id).catch(() => null),
+      ]);
       return {
         username: profile.username,
         displayName: profile.display_name?.trim() || profile.username,
         bio: profile.bio?.replace(/\s+/g, " ").trim() || null,
+        profile,
+        firstPage,
+        counts,
       };
     } catch {
       return null;
@@ -203,9 +219,28 @@ function Wall() {
   // Decorations the theme panel is previewing; null means the saved ones.
   const [previewDecorations, setPreviewDecorations] = useState<Decoration[] | null>(null);
 
+  // Non-critical reads (poll, quiz, capsules, reactions,
+  // replies, questions, sealed) wait for an idle moment after
+  // first paint, so the hero and fragments win the network.
+  const [deferredReady, setDeferredReady] = useState(false);
+  useEffect(() => {
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(() => setDeferredReady(true), { timeout: 600 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const t = setTimeout(() => setDeferredReady(true), 250);
+    return () => clearTimeout(t);
+  }, []);
+
   const { data: profile, isLoading: profileLoading, isError: profileError, refetch: refetchProfile } = useQuery({
     queryKey: ["profile", username],
     queryFn: () => fetchProfileByUsername(username),
+    // Seeded by the loader: no second fetch, no loading card.
+    initialData: loaderData?.profile ?? undefined,
+    staleTime: 30_000,
   });
 
   const profileId = profile?.id;
@@ -236,6 +271,11 @@ function Wall() {
       return { created_at: tail.created_at, id: tail.id };
     },
     enabled: !!profileId,
+    initialData:
+      loaderData?.firstPage && loaderData.profile?.id === profileId
+        ? { pages: [loaderData.firstPage], pageParams: [null] }
+        : undefined,
+    staleTime: 30_000,
   });
   const entries = entriesQuery.data?.pages.flatMap((pg) => pg.entries) ?? [];
   const entriesLoading = entriesQuery.isLoading;
@@ -245,11 +285,16 @@ function Wall() {
     queryKey: ["wall-counts", profileId],
     queryFn: () => fetchWallCounts(profileId!),
     enabled: !!profileId,
+    initialData:
+      loaderData?.counts && loaderData.profile?.id === profileId
+        ? loaderData.counts
+        : undefined,
+    staleTime: 30_000,
   });
   const { data: sealed = [], isLoading: sealedLoading, isError: sealedError, refetch: refetchSealed } = useQuery({
     queryKey: ["sealed", profileId],
     queryFn: () => fetchSealedEntries(profileId!),
-    enabled: !!profileId,
+    enabled: !!profileId && deferredReady,
   });
   const questionsQuery = useInfiniteQuery({
     queryKey: ["questions", profileId],
@@ -260,7 +305,7 @@ function Wall() {
       const tail = last.questions[last.questions.length - 1];
       return { created_at: tail.created_at, id: tail.id };
     },
-    enabled: !!profileId,
+    enabled: !!profileId && deferredReady,
   });
   const questions =
     questionsQuery.data?.pages.flatMap((pg) => pg.questions) ?? [];
@@ -268,12 +313,12 @@ function Wall() {
   const { data: latestPoll = null } = useQuery({
     queryKey: ["latest-poll", profileId],
     queryFn: () => fetchLatestPoll(profileId!).catch(() => null as Poll | null),
-    enabled: !!profileId,
+    enabled: !!profileId && deferredReady,
   });
   const { data: activeQuiz = null } = useQuery({
     queryKey: ["active-quiz", profileId],
     queryFn: () => fetchActiveQuiz(profileId!).catch(() => null as Quiz | null),
-    enabled: !!profileId,
+    enabled: !!profileId && deferredReady,
   });
   const { data: quizSummary, refetch: refetchQuizSummary } = useQuery({
     queryKey: ["quiz-summary", activeQuiz?.id],
@@ -289,18 +334,18 @@ function Wall() {
   const { data: capsules = [], refetch: refetchCapsules } = useQuery({
     queryKey: ["capsules", profileId],
     queryFn: () => fetchCapsules(profileId!).catch(() => [] as Capsule[]),
-    enabled: !!profileId,
+    enabled: !!profileId && deferredReady,
   });
   const publicEntryIds = entries.map((e: Entry) => e.id);
   const { data: reactionsMap = new Map<string, ReactionCounts>(), refetch: refetchReactions } = useQuery({
     queryKey: ["reactions", profileId, publicEntryIds.join(",")],
     queryFn: () => fetchReactions(publicEntryIds, getVisitorId()).catch(() => new Map()),
-    enabled: !!profileId && publicEntryIds.length > 0,
+    enabled: !!profileId && deferredReady && publicEntryIds.length > 0,
   });
   const { data: repliesMap = new Map<string, string>(), refetch: refetchReplies } = useQuery({
     queryKey: ["replies", profileId, publicEntryIds.join(",")],
     queryFn: () => fetchReplies(publicEntryIds).catch(() => new Map()),
-    enabled: !!profileId && publicEntryIds.length > 0,
+    enabled: !!profileId && deferredReady && publicEntryIds.length > 0,
   });
 
   useEffect(() => {
@@ -315,10 +360,38 @@ function Wall() {
 
   // A wall wears its owner's theme. Visitors never change it — the
   // theme control in the header is the owner's alone.
+  // The owner's signed view (sender names) is never in the
+  // server paint; fetch it once the session says this is theirs.
+  const ownerRefetchedFor = useRef<string | null>(null);
   useEffect(() => {
+    if (
+      profileId &&
+      myProfile?.id === profileId &&
+      ownerRefetchedFor.current !== profileId
+    ) {
+      ownerRefetchedFor.current = profileId;
+      void refetch();
+    }
+  }, [profileId, myProfile?.id, refetch]);
+
+  // Theme before paint, not after: a layout effect on the
+  // client, a plain effect while rendering on the server.
+  const useIsomorphicLayoutEffect =
+    typeof window !== "undefined" ? useLayoutEffect : useEffect;
+  useIsomorphicLayoutEffect(() => {
     if (profile && themedFor.current !== profile.id) {
       themedFor.current = profile.id;
       const name = isThemeName(profile.theme) ? profile.theme : "moonlight";
+      // Remember this wall's theme so the next visit paints in
+      // its colours from the very first frame (boot script).
+      try {
+        window.localStorage.setItem(
+          `fragments-wall-theme:${profile.username}`,
+          name,
+        );
+      } catch {
+        /* private mode: the wall still loads, just unremembered */
+      }
       const custom =
         name === CUSTOM_THEME_NAME ? parseCustomTheme(profile.custom_theme) : undefined;
       const overrides = parseThemeOverrides(profile.theme_overrides);
@@ -421,23 +494,34 @@ function Wall() {
   }, [highlightId, entries]);
 
   if (profileLoading) {
-    // The loading wall wears the theme colours already on the
-    // document (the last wall this browser visited, set before
-    // paint in __root) and the owner's name when the loader
-    // already knows it, instead of bare cream for everyone.
-    const loadingName = loaderData?.displayName ?? `@${username}`;
+    // Rare now (the loader seeds the profile), but when it
+    // happens the wall arrives as itself: hero and card shapes
+    // in this wall's remembered theme colours, set on the
+    // document before paint by the boot script. No white card,
+    // no words, nothing to read while waiting.
     return (
       <div
         role="status"
         aria-busy="true"
-        className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-6 text-foreground"
+        aria-label={`Opening @${username}'s wall`}
+        className="wall-page h-[100dvh] max-h-[100dvh] overflow-hidden bg-background text-foreground"
       >
-        <div className="glass max-w-md rounded-4xl p-10 text-center text-card-foreground">
-          <p className="font-serif text-4xl">{loadingName}</p>
-          <p className="mt-3 flex items-center justify-center gap-2 text-muted-foreground">
-            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-            Opening this wall…
-          </p>
+        <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6">
+          <div className="flex flex-col items-center gap-3">
+            <div aria-hidden className="h-9 w-56 max-w-[70vw] animate-pulse rounded-full bg-muted-foreground/15" />
+            <div aria-hidden className="h-4 w-40 max-w-[50vw] animate-pulse rounded-full bg-muted-foreground/15" />
+            <div aria-hidden className="mt-2 h-11 w-64 max-w-[80vw] animate-pulse rounded-full bg-primary/50" />
+          </div>
+          <div className="mt-10 columns-1 gap-4 sm:columns-2 lg:columns-3">
+            {[150, 210, 120, 180, 140, 200].map((h, i) => (
+              <div
+                key={i}
+                aria-hidden
+                className="glass mb-4 break-inside-avoid animate-pulse bg-muted-foreground/10 rounded-[var(--card-radius)]"
+                style={{ height: h, animationDelay: `${i * 90}ms` }}
+              />
+            ))}
+          </div>
         </div>
       </div>
     );
