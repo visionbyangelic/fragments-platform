@@ -762,7 +762,8 @@ function Wall() {
         timelineBannerUrl={
           wallThemeName === "timeline" &&
           profile.timeline_banner_url &&
-          isWallpaperUrl(profile.timeline_banner_url)
+          (profile.timeline_banner_url.startsWith("preset:") ||
+            isWallpaperUrl(profile.timeline_banner_url))
             ? profile.timeline_banner_url
             : null
         }
@@ -810,7 +811,6 @@ function Wall() {
         open={serendipityOpen}
         onOpenChange={setSerendipityOpen}
         profileId={profile.id}
-        ownerName={ownerName}
       />
 
       {previewMode && !isOwner && (
@@ -859,22 +859,14 @@ function Wall() {
           <div
             role="tablist"
             aria-label="Wall sections"
-            className={`glass grid w-full ${
-              qaOn && showLeaderboardTab
-                ? "max-w-2xl grid-cols-3"
-                : qaOn || showLeaderboardTab
-                  ? "max-w-xl grid-cols-2"
-                  : "max-w-xl grid-cols-1"
-            } rounded-xl p-1`}
+            className="wall-tabs"
           >
             <button
               type="button"
               role="tab"
               aria-selected={effectiveTab === "board"}
               onClick={() => setTab("board")}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                effectiveTab === "board" ? "bg-primary text-primary-foreground" : "text-foreground/70"
-              }`}
+              className={`wall-tab ${effectiveTab === "board" ? "is-active bg-primary" : ""}`}
             >
               Fragments
             </button>
@@ -884,9 +876,7 @@ function Wall() {
                 role="tab"
                 aria-selected={effectiveTab === "ama"}
                 onClick={() => setTab("ama")}
-                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                  effectiveTab === "ama" ? "bg-primary text-primary-foreground" : "text-foreground/70"
-                }`}
+                className={`wall-tab ${effectiveTab === "ama" ? "is-active bg-primary" : ""}`}
               >
                 <MessageCircleQuestion className="h-4 w-4" aria-hidden />
                 Q&A
@@ -898,9 +888,7 @@ function Wall() {
                 role="tab"
                 aria-selected={effectiveTab === "leaderboard"}
                 onClick={() => setTab("leaderboard")}
-                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                  effectiveTab === "leaderboard" ? "bg-primary text-primary-foreground" : "text-foreground/70"
-                }`}
+                className={`wall-tab ${effectiveTab === "leaderboard" ? "is-active bg-primary" : ""}`}
               >
                 <Trophy className="h-4 w-4" aria-hidden />
                 Leaderboard

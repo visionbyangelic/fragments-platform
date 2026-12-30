@@ -8,6 +8,7 @@ import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides"
 import { updateProfile, type Profile } from "@/lib/platform";
 import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadTimelineImage, uploadWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
 import { loadAllFonts } from "@/lib/fonts";
+import { COVER_PRESETS, TEXT_COVER_MAX, TEXT_COVER_SWATCHES, coverPresetFromValue, coverStyle, encodeTextCover, textCoverFromValue, type CoverPresetName, type TextCoverSwatchName } from "@/lib/covers";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ThemeEditor } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
@@ -141,8 +142,18 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       avatar: profile.timeline_avatar_url ?? null,
     });
   }, [profile.timeline_banner_url, profile.timeline_avatar_url]);
-  const bannerFileRef = useRef<HTMLInputElement>(null);
   const avatarFileRef = useRef<HTMLInputElement>(null);
+  // The write-your-own cover draft: words plus a colour,
+  // seeded from the saved cover when there is one.
+  const [coverText, setCoverText] = useState("");
+  const [coverSwatch, setCoverSwatch] = useState<TextCoverSwatchName>("dark");
+  useEffect(() => {
+    const saved = textCoverFromValue(profile.timeline_banner_url);
+    if (saved) {
+      setCoverText(saved.text);
+      setCoverSwatch(saved.swatch.name);
+    }
+  }, [profile.timeline_banner_url]);
 
   async function handleTimelineFile(kind: "banner" | "avatar", file: File | undefined) {
     if (!file || timelineBusy) return;
@@ -190,6 +201,35 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       onSaved?.();
     } catch {
       setTimelineError("Could not remove that picture — try again.");
+    } finally {
+      setTimelineBusy(null);
+    }
+  }
+
+  // Covers are preset artworks, not uploads: picking one saves
+  // "preset:<name>" in the banner column and deletes any old
+  // uploaded banner file, so storage never piles up.
+  async function chooseCover(name: CoverPresetName | null) {
+    await chooseCoverValue(name ? `preset:${name}` : null);
+  }
+
+  async function chooseCoverValue(value: string | null) {
+    if (timelineBusy) return;
+    const previous = timelineUrls.banner;
+    if (previous === value) return;
+    setTimelineBusy("banner");
+    setTimelineError(null);
+    try {
+      await updateProfile(profile.id, { timeline_banner_url: value });
+      if (previous && !previous.startsWith("preset:")) {
+        await deleteWallpaperByUrl(previous);
+      }
+      setTimelineUrls((u) => ({ ...u, banner: value }));
+      toast.success(value ? "Cover set — open your wall to see it" : "Cover removed");
+      refreshProfile(session);
+      onSaved?.();
+    } catch {
+      setTimelineError("Could not save that cover — try again.");
     } finally {
       setTimelineBusy(null);
     }
@@ -313,16 +353,116 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           <p className="text-sm font-medium">{draftTheme === "timeline" ? "Timeline pictures" : "Profile picture"}</p>
           <p className="text-xs text-muted-foreground">
             {draftTheme === "timeline"
-              ? "Timeline is a profile feed, so it gets a banner and a profile picture. They show on Timeline and Profile Grid only, and wait here if you switch away and back."
+              ? "Timeline is a profile feed, so it gets a cover and a profile picture. Pick a cover below, upload your own profile picture. They show on Timeline and Profile Grid only, and wait here if you switch away and back."
               : "Profile Grid is a profile page, so it gets a round profile picture, the same one Timeline uses. It shows on those two themes only and waits here if you switch away and back."}
           </p>
-          {draftTheme === "timeline" && timelineUrls.banner ? (
-            <img
-              src={timelineUrls.banner}
-              alt="Your Timeline banner"
-              className="aspect-[3/1] w-full rounded-2xl object-cover"
-            />
-          ) : null}
+          {draftTheme === "timeline" && (
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Cover</p>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cover">
+                {COVER_PRESETS.map((cover) => {
+                  const selected = coverPresetFromValue(timelineUrls.banner)?.name === cover.name;
+                  return (
+                    <button
+                      key={cover.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={timelineBusy !== null}
+                      onClick={() => chooseCover(cover.name)}
+                      className={`overflow-hidden rounded-2xl text-left ring-offset-2 transition ${selected ? "ring-2 ring-primary" : "hover:opacity-90"}`}
+                    >
+                      <span
+                        className="grid aspect-[3/1] w-full place-items-center font-serif text-sm italic text-[#f7c8d8]"
+                        style={coverStyle(cover.name)}
+                      >
+                        {cover.text ?? ""}
+                      </span>
+                      <span className="block px-2 py-1.5 text-xs font-medium">
+                        {cover.label}{selected ? " · On" : ""}
+                      </span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!timelineUrls.banner}
+                  disabled={timelineBusy !== null}
+                  onClick={() => chooseCover(null)}
+                  className={`overflow-hidden rounded-2xl text-left ring-offset-2 transition ${!timelineUrls.banner ? "ring-2 ring-primary" : "hover:opacity-90"}`}
+                >
+                  <span className="grid aspect-[3/1] w-full place-items-center bg-muted text-xs text-muted-foreground">None</span>
+                  <span className="block px-2 py-1.5 text-xs font-medium">
+                    No cover{!timelineUrls.banner ? " · On" : ""}
+                  </span>
+                </button>
+              </div>
+              {timelineUrls.banner &&
+              !timelineUrls.banner.startsWith("preset:") ? (
+                <p className="text-xs text-muted-foreground">
+                  Your uploaded banner is still on. Pick a cover above to replace it.
+                </p>
+              ) : null}
+              <div className="space-y-2 pt-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Or write your own cover
+                </p>
+                <div
+                  aria-hidden
+                  className="grid aspect-[3/1] w-full place-items-center overflow-hidden rounded-2xl px-6 text-center font-serif text-lg italic leading-snug"
+                  style={{
+                    background: TEXT_COVER_SWATCHES.find((x) => x.name === coverSwatch)?.background,
+                    color: TEXT_COVER_SWATCHES.find((x) => x.name === coverSwatch)?.color,
+                  }}
+                >
+                  <span className="text-balance [overflow-wrap:anywhere]">
+                    {coverText.trim() || "your words here"}
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  value={coverText}
+                  maxLength={TEXT_COVER_MAX}
+                  onChange={(e) => setCoverText(e.target.value)}
+                  placeholder="leave a note"
+                  aria-label="Cover words"
+                  className="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                />
+                <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Cover colour">
+                  {TEXT_COVER_SWATCHES.map((swatch) => (
+                    <button
+                      key={swatch.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={coverSwatch === swatch.name}
+                      aria-label={swatch.label}
+                      title={swatch.label}
+                      onClick={() => setCoverSwatch(swatch.name)}
+                      className={`h-9 w-9 rounded-full ring-offset-2 transition ${coverSwatch === swatch.name ? "ring-2 ring-primary" : "hover:opacity-85"}`}
+                      style={{ background: swatch.background }}
+                    />
+                  ))}
+                  <span className="text-xs text-muted-foreground">
+                    {TEXT_COVER_SWATCHES.find((x) => x.name === coverSwatch)?.label}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="secondary"
+                    disabled={timelineBusy !== null || !coverText.trim()}
+                    onClick={() => chooseCoverValue(encodeTextCover(coverSwatch, coverText))}
+                    className="rounded-full"
+                  >
+                    {textCoverFromValue(timelineUrls.banner) ? "Update text cover" : "Use text cover"}
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    {coverText.length}/{TEXT_COVER_MAX}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {timelineUrls.avatar ? (
               <img
@@ -330,30 +470,6 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 alt="Your profile picture"
                 className="h-12 w-12 rounded-full object-cover"
               />
-            ) : null}
-            {draftTheme === "timeline" && (
-            <Button
-              variant="secondary"
-              disabled={timelineBusy !== null}
-              onClick={() => bannerFileRef.current?.click()}
-              className="rounded-full"
-            >
-              {timelineBusy === "banner"
-                ? "Uploading…"
-                : timelineUrls.banner
-                  ? "Change banner"
-                  : "Add a banner"}
-            </Button>
-            )}
-            {draftTheme === "timeline" && timelineUrls.banner ? (
-              <Button
-                variant="ghost"
-                disabled={timelineBusy !== null}
-                onClick={() => handleRemoveTimeline("banner")}
-                className="rounded-full"
-              >
-                Remove banner
-              </Button>
             ) : null}
             <Button
               variant="secondary"
@@ -378,16 +494,6 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
               </Button>
             ) : null}
           </div>
-          <input
-            ref={bannerFileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              handleTimelineFile("banner", e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
           <input
             ref={avatarFileRef}
             type="file"

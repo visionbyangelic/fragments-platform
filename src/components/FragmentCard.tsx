@@ -9,6 +9,7 @@ import {
   restorePendingEntry,
 } from "@/lib/entries";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { SenderMark } from "@/components/SenderMark";
 import { undoableDelete } from "@/lib/undoable-delete";
 import { Eye, EyeOff, Trash2, Lock, Star, Pin, Reply, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -509,9 +510,10 @@ export function FragmentCard({
             <p className="font-serif text-base leading-[1.45] line-clamp-6 sm:text-[17px] whitespace-pre-wrap break-words">
               {entry.message}
             </p>
-            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <SenderMark name={entry.name} />
               <p className="min-w-0 text-[13px] italic opacity-70">
-                — {displayName}
+                {displayName}
                 {fragmentDate(entry.created_at) && (
                   <span className="text-xs not-italic">
                     {" · "}

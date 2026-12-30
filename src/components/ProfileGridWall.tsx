@@ -17,6 +17,7 @@ import type { Poll } from "@/lib/polls";
 import type { Quiz } from "@/lib/quizzes";
 import type { ReactionCounts } from "@/lib/reactions";
 import { ReactionRow } from "@/components/FragmentCard";
+import { SenderMark } from "@/components/SenderMark";
 import {
   Dialog,
   DialogContent,
@@ -502,8 +503,9 @@ export function ProfileGridBody({
               <p className="whitespace-pre-wrap break-words text-[17px] leading-relaxed">
                 {open.entry.message}
               </p>
-              <p className="text-sm italic text-muted-foreground">
-                — {open.entry.name?.trim() ? open.entry.name : "Anonymous"} ·{" "}
+              <p className="flex items-center gap-2.5 text-sm italic text-muted-foreground">
+                <SenderMark name={open.entry.name} />
+                {open.entry.name?.trim() ? open.entry.name : "Anonymous"} ·{" "}
                 {new Date(open.entry.created_at).toLocaleDateString(undefined, {
                   day: "numeric",
                   month: "short",

@@ -15,6 +15,7 @@ import {
   Youtube,
 } from "lucide-react";
 import type { SocialLink, SocialPlatform } from "@/lib/social";
+import { coverPresetFromValue, coverStyle, textCoverFromValue } from "@/lib/covers";
 
 interface Props {
   displayName: string;
@@ -159,9 +160,34 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
       </nav>
 
       <div className="relative z-10 mx-auto max-w-3xl px-4 pb-4 pt-2 text-center sm:px-6 sm:pb-7 sm:pt-8">
-        {timelineBannerUrl && (
-          <img src={timelineBannerUrl} alt="" className="timeline-cover" />
-        )}
+        {timelineBannerUrl &&
+          (textCoverFromValue(timelineBannerUrl) ? (
+            <div
+              className="timeline-cover"
+              style={{ background: textCoverFromValue(timelineBannerUrl)!.swatch.background }}
+            >
+              <span
+                className="timeline-cover-text timeline-cover-text--own"
+                style={{ color: textCoverFromValue(timelineBannerUrl)!.swatch.color }}
+              >
+                {textCoverFromValue(timelineBannerUrl)!.text}
+              </span>
+            </div>
+          ) : coverPresetFromValue(timelineBannerUrl) ? (
+            <div
+              aria-hidden
+              className="timeline-cover"
+              style={coverStyle(coverPresetFromValue(timelineBannerUrl)!.name)}
+            >
+              {coverPresetFromValue(timelineBannerUrl)!.text && (
+                <span className="timeline-cover-text">
+                  {coverPresetFromValue(timelineBannerUrl)!.text}
+                </span>
+              )}
+            </div>
+          ) : timelineBannerUrl.startsWith("preset:") ? null : (
+            <img src={timelineBannerUrl} alt="" className="timeline-cover" />
+          ))}
         {timelineAvatarUrl && (
           <img src={timelineAvatarUrl} alt="" className="timeline-avatar" />
         )}

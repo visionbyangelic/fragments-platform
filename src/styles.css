@@ -3084,8 +3084,87 @@ html[data-theme="study-panel"] .wall-page header > div[class*="max-w-3xl"] > div
    The scale pass padding above outranked the theme's own
    padding-left and clipped the first letters (30 Dec 2026). */
 html[data-theme="timeline"] .wall-page .frag-card:not(.glass) {
-  padding-left: 76px;
+  padding-left: 20px;
 }
 html[data-theme="timeline"] .wall-page .frag-card.glass:has(svg) {
   padding-left: 86px;
+}
+
+/* Wall section tabs: a compact segmented pill that hugs its
+   labels instead of stretching across the wall, so the active
+   tab is a small pill, never a giant block. Colours come from
+   the wall's own palette, so every theme and colour override
+   carries through. The focus ring is the theme colour too,
+   not the browser's blue. */
+.wall-page .wall-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
+  background: color-mix(in oklch, var(--card) 72%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-soft);
+  max-width: 100%;
+}
+.wall-page .wall-tabs .wall-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in oklch, var(--foreground) 68%, transparent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wall-page .wall-tabs .wall-tab:hover {
+  color: var(--foreground);
+}
+.wall-page .wall-tabs .wall-tab.is-active {
+  background: color-mix(in oklch, var(--primary) 18%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+.wall-page .wall-tabs .wall-tab:focus {
+  outline: none;
+}
+.wall-page .wall-tabs .wall-tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (max-width: 420px) {
+  .wall-page .wall-tabs .wall-tab {
+    padding: 8px 14px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Words on a cover, Timeline hero. The owner's own text
+   cover wraps inside the band and never spills past it. */
+.wall-page .timeline-cover .timeline-cover-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, "Noto Serif", serif;
+  font-style: italic;
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  letter-spacing: 0.04em;
+  color: #f7c8d8;
+}
+.wall-page .timeline-cover .timeline-cover-text--own {
+  padding: 0.75rem 1.5rem;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }

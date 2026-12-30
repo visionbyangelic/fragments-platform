@@ -7,51 +7,35 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { fetchRandomEntry, type Entry } from "@/lib/entries";
-import { fetchRandomQuestion, type Question } from "@/lib/questions";
-import { Sparkles, MessageCircleQuestionMark as MessageCircleQuestion, RefreshCw, X } from "lucide-react";
+import { fetchRandomEntry, colorStyle, type Entry } from "@/lib/entries";
+import { Sparkles, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
-import { colorStyle } from "@/lib/entries";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   profileId: string;
-  ownerName: string;
 }
 
-type SerendipityItem =
-  | { type: "fragment"; data: Entry }
-  | { type: "question"; data: Question };
-
-export function SerendipityModal({ open, onOpenChange, profileId, ownerName }: Props) {
-  const [item, setItem] = useState<SerendipityItem | null>(null);
+// Serendipity draws from fragments only. Answered questions
+// live in Q&A and never surface here. fetchRandomEntry reads
+// the public view, so sealed, private and pending fragments
+// stay out of the pool too.
+export function SerendipityModal({ open, onOpenChange, profileId }: Props) {
+  const [item, setItem] = useState<Entry | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function getRandom() {
     setLoading(true);
     try {
-      const coin = Math.random();
-      if (coin < 0.5) {
-        const entry = await fetchRandomEntry(profileId);
-        if (entry) {
-          setItem({ type: "fragment", data: entry });
-          return;
-        }
-      }
-      const question = await fetchRandomQuestion(profileId);
-      if (question) {
-        setItem({ type: "question", data: question });
-        return;
-      }
       const entry = await fetchRandomEntry(profileId);
       if (entry) {
-        setItem({ type: "fragment", data: entry });
+        setItem(entry);
         return;
       }
-      toast.error("Nothing found in the archive yet");
+      toast.error("No fragments in the archive yet");
     } catch (err) {
-      toast.error("Could not find a random memory");
+      toast.error("Could not find a random fragment");
     } finally {
       setLoading(false);
     }
@@ -62,10 +46,6 @@ export function SerendipityModal({ open, onOpenChange, profileId, ownerName }: P
     if (!newOpen) {
       setItem(null);
     }
-  }
-
-  function handleSurprise() {
-    getRandom();
   }
 
   return (
@@ -91,40 +71,25 @@ export function SerendipityModal({ open, onOpenChange, profileId, ownerName }: P
               </div>
               <DialogTitle className="serendipity-title font-serif text-gradient">Serendipity</DialogTitle>
               <DialogDescription className="text-base text-foreground/70">
-                A random memory or conversation from the archive
+                A random fragment from the archive
               </DialogDescription>
             </DialogHeader>
 
             {item ? (
               <div className="mt-6 animate-unfold">
-                {item.type === "fragment" ? (
-                  <div
-                    className={`p-5 sm:p-6 max-h-[42dvh] overflow-y-auto custom-scrollbar rounded-[var(--card-radius)]`}
-                    style={colorStyle(item.data.color)}
-                  >
-                    <p className="serendipity-body whitespace-pre-wrap break-words">{item.data.message}</p>
-                    <p className="mt-4 text-sm italic opacity-70">
-                      — {item.data.name?.trim() || "Anonymous"}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4 max-h-[42dvh] overflow-y-auto custom-scrollbar pr-1">
-                    <div className="glass rounded-3xl p-5">
-                      <div className="mb-3 text-sm text-muted-foreground">
-                        Asked by {item.data.is_anonymous ? "Anonymous soul" : item.data.name || "Someone"}
-                      </div>
-                      <p className="serendipity-body whitespace-pre-wrap break-words">{item.data.question}</p>
-                    </div>
-                    <div className="letter-note animate-letter rounded-2xl p-5">
-                      <p className="serendipity-body whitespace-pre-wrap break-words">{item.data.answer}</p>
-                      <p className="mt-4 text-sm opacity-70">— {ownerName}</p>
-                    </div>
-                  </div>
-                )}
+                <div
+                  className="max-h-[42dvh] overflow-y-auto custom-scrollbar rounded-[var(--card-radius)] p-5 sm:p-6"
+                  style={colorStyle(item.color)}
+                >
+                  <p className="serendipity-body whitespace-pre-wrap break-words">{item.message}</p>
+                  <p className="mt-4 text-sm italic opacity-70">
+                    — {item.name?.trim() || "Anonymous"}
+                  </p>
+                </div>
 
                 <div className="mt-6 flex justify-center">
                   <Button
-                    onClick={handleSurprise}
+                    onClick={getRandom}
                     disabled={loading}
                     variant="outline"
                     className="min-h-11 rounded-full border-primary/30 bg-primary/5 hover:bg-primary/10"
@@ -137,10 +102,10 @@ export function SerendipityModal({ open, onOpenChange, profileId, ownerName }: P
             ) : (
               <div className="mt-6 text-center">
                 <p className="mb-6 text-base text-muted-foreground">
-                  Let the archive surprise you with a random fragment or answered question.
+                  Let the archive surprise you with a random fragment.
                 </p>
                 <Button
-                  onClick={handleSurprise}
+                  onClick={getRandom}
                   disabled={loading}
                   size="lg"
                   className="rounded-full px-10"

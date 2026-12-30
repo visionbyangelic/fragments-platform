@@ -9,8 +9,14 @@ import { LEGACY_THEMES, THEMES } from "@/lib/themes";
 
 const BUCKET = "wallpapers";
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB before shrinking
-const MAX_EDGE_PX = 1600; // longest side after shrinking
+const MAX_EDGE_PX = 1600; // wallpaper longest side after shrinking
 const SMALL_ENOUGH_BYTES = 1.5 * 1024 * 1024;
+// Profile pictures render at most about 120px on a wall and
+// banners about 600px wide, so storing them at wallpaper size
+// wastes free-tier storage and visitor data. 512 and 1200 keep
+// them sharp on retina screens with room to spare.
+const AVATAR_MAX_EDGE_PX = 512;
+const BANNER_MAX_EDGE_PX = 1200;
 
 /** Only our own storage URLs ever become a background. Parsed,
     not substring-matched: exact Supabase project origin, exact
@@ -160,11 +166,18 @@ async function loadImage(file: File): Promise<HTMLImageElement> {
   }
 }
 
-// A phone photo is far bigger than a wall background needs, and
-// visitors pay for every byte on mobile data — so a big picture is
-// shrunk to 1600px on its longest side before it is uploaded. A
-// small picture goes up exactly as it is.
-async function prepareWallpaper(file: File): Promise<{ blob: Blob; ext: string }> {
+// A phone photo is far bigger than a wall needs, and visitors
+// pay for every byte on mobile data — so a picture is shrunk to
+// its slot's longest side before upload: wallpaper 1600px,
+// banner 1200px, profile picture 512px. Avatar and banner
+// always land as JPEG at quality 0.82 (a 512px picture is
+// typically 30-60 KB, a 1200px banner 120-250 KB); wallpaper
+// keeps its format and a small one goes up exactly as it is.
+async function prepareWallpaper(
+  file: File,
+  maxEdge: number = MAX_EDGE_PX,
+  forceJpeg = false,
+): Promise<{ blob: Blob; ext: string }> {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
     throw new Error("That file is not a picture.");
   }
@@ -180,20 +193,32 @@ async function prepareWallpaper(file: File): Promise<{ blob: Blob; ext: string }
     throw new Error("That picture could not be read — try a JPG or PNG.");
   }
   const longEdge = Math.max(img.naturalWidth, img.naturalHeight);
-  if (longEdge <= MAX_EDGE_PX && file.size <= SMALL_ENOUGH_BYTES && !needsConvert) {
+  if (
+    !forceJpeg &&
+    longEdge <= maxEdge &&
+    file.size <= SMALL_ENOUGH_BYTES &&
+    !needsConvert
+  ) {
     const rawExt = (file.name.split(".").pop() || "jpg")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "");
     return { blob: file, ext: rawExt || "jpg" };
   }
-  const scale = MAX_EDGE_PX / longEdge;
+  const scale = Math.min(1, maxEdge / longEdge);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
   canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("That picture could not be read — try a JPG or PNG.");
+  const outType =
+    !forceJpeg && file.type === "image/png" ? "image/png" : "image/jpeg";
+  if (outType === "image/jpeg") {
+    // JPEG has no transparency: lay white under a clear PNG so
+    // it does not turn black.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, outType, 0.82),
   );
@@ -252,7 +277,11 @@ export async function uploadTimelineImage(
   if (!authUserId) {
     throw new Error("Sign in again — your account could not be confirmed.");
   }
-  const { blob, ext } = await prepareWallpaper(file);
+  const { blob, ext } = await prepareWallpaper(
+    file,
+    kind === "avatar" ? AVATAR_MAX_EDGE_PX : BANNER_MAX_EDGE_PX,
+    true,
+  );
   const path = `${authUserId}/timeline-${kind}-${Date.now()}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
     contentType: blob.type || "image/jpeg",

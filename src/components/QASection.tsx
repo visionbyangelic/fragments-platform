@@ -23,6 +23,7 @@ import {
 } from "@/lib/share-card";
 import { CUSTOM_THEME_NAME, THEMES, themeLabel } from "@/lib/themes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { SenderMark } from "@/components/SenderMark";
 import { undoableDelete } from "@/lib/undoable-delete";
 import type { CustomTheme } from "@/lib/custom-theme";
 
@@ -404,7 +405,8 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
                 {/* Question card - glass style */}
                 <div className="frag-card glass rounded-[var(--card-radius)] p-6 sm:p-7">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-                    <span>
+                    <span className="inline-flex items-center gap-2.5">
+                      <SenderMark name={q.is_anonymous ? null : q.name} />
                       Asked by {askerName(q)}
                       {isOwner && q.sender_username && !q.is_anonymous && (
                         <span className="ml-2 font-medium text-primary">

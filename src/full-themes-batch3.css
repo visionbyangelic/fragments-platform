@@ -1083,20 +1083,7 @@ html[data-theme="aquarium"]:not(.has-wallpaper) body {
   border-radius: 0;
   box-shadow: none;
   color: #0f1419;
-  padding-left: 76px;
-}
-[data-theme="timeline"] .wall-page .frag-card:not(.glass)::before {
-  content: "";
-  position: absolute;
-  left: 18px;
-  top: 18px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: linear-gradient(140deg, #f4a7c3, #c2437e);
-}
-[data-theme="timeline"] .wall-page div:nth-of-type(even) > .frag-card:not(.glass)::before {
-  background: #536471;
+  padding-left: 20px;
 }
 [data-theme="timeline"] .wall-page .frag-card:not(.glass) p {
   color: #0f1419;
