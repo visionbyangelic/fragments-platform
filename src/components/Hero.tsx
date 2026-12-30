@@ -42,13 +42,18 @@ interface Props {
       no middle stat pills. Gate sits top-right. */
   isTimeline?: boolean;
   onShareProfile?: () => void;
+  /** Tech Terminal keeps its masthead clean: no fragment
+      count pill (Angelic, 31 Dec 2026). */
+  hideFragmentCount?: boolean;
 }
 
-export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, bio, socialLinks, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, bio, socialLinks, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile, hideFragmentCount = false }: Props) {
   const name = displayName.trim() || username;
   const statItems = stats
     ? [
-        [stats.fragments, stats.fragments === 1 ? "fragment" : "fragments"],
+        ...(hideFragmentCount
+          ? []
+          : [[stats.fragments, stats.fragments === 1 ? "fragment" : "fragments"]] as [number, string][]),
         [stats.sealed, "sealed"],
         [stats.reactions, stats.reactions === 1 ? "reaction" : "reactions"],
       ].filter(([count]) => (count as number) > 0)

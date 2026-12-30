@@ -458,6 +458,13 @@ function Wall() {
         : undefined,
     staleTime: 30_000,
   });
+  // Surprise me only earns its place on a wall with plenty to
+  // draw from (Angelic, 31 Dec 2026): more than 20 fragments,
+  // every theme. Below that the button is clutter.
+  const fragmentTotal =
+    wallCounts?.fragments ??
+    entries.filter((e: Entry) => !e.is_private && e.is_visible).length;
+  const showSurprise = fragmentTotal > 20;
   const { data: sealed = [], isLoading: sealedLoading, isError: sealedError, refetch: refetchSealed } = useQuery({
     queryKey: ["sealed", profileId],
     queryFn: () => fetchSealedEntries(profileId!),
@@ -1012,7 +1019,7 @@ function Wall() {
           myUsername={myProfile?.username ?? null}
           previewMode={isPreviewVisitor}
           onBegin={scrollToForm}
-          onSerendipity={() => setSerendipityOpen(true)}
+          onSerendipity={showSurprise ? () => setSerendipityOpen(true) : undefined}
           onShare={shareWall}
         />
       ) : isSimplicity ? (
@@ -1068,7 +1075,7 @@ function Wall() {
             setPgTab("grid");
           }}
           onBegin={scrollToForm}
-          onSerendipity={() => setSerendipityOpen(true)}
+          onSerendipity={showSurprise ? () => setSerendipityOpen(true) : undefined}
           onShare={shareWall}
           onCopyLink={async () => {
             try {
@@ -1089,8 +1096,9 @@ function Wall() {
         username={profile.username}
         isOwner={isOwner || ownerPending}
         onBegin={scrollToForm}
-        onSerendipity={() => setSerendipityOpen(true)}
+        onSerendipity={showSurprise ? () => setSerendipityOpen(true) : undefined}
         isTimeline={isTimeline}
+        hideFragmentCount={wallThemeName === "tech-terminal"}
         onShareProfile={shareWall}
         previewMode={isPreviewVisitor}
         myUsername={myProfile?.username ?? null}
@@ -1727,7 +1735,15 @@ function Wall() {
           wall, the owner never sees it. */}
       {!isOwner && !ownerPending && !previewMode && (!createDismissed || isSimplicity || isTimeline || isAlien) && !isProfileGrid && (
         <div
-          className={`visitor-only preview-hide fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-50 flex items-center overflow-hidden rounded-full border shadow-lg sm:bottom-6 sm:right-6 ${
+          className={`visitor-only preview-hide fixed right-3 z-50 flex items-center overflow-hidden rounded-full border shadow-lg transition-[bottom] duration-300 motion-reduce:transition-none sm:bottom-6 sm:right-6 ${
+            // Raised only while the sticky Leave pill is showing
+            // underneath. When that pill hides near the form or
+            // footer, this one drops to the bottom edge instead
+            // of hovering over a fragment's Share row.
+            showPill
+              ? "bottom-[calc(env(safe-area-inset-bottom,0px)+68px)]"
+              : "bottom-[calc(env(safe-area-inset-bottom,0px)+12px)]"
+          } ${
             isSimpleWhite
               ? "border-black bg-white text-black shadow-[0_10px_36px_rgba(0,0,0,0.18)]"
               : isSimplicity

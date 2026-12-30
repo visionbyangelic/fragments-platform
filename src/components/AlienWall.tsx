@@ -20,7 +20,7 @@ interface Props {
   myUsername?: string | null;
   previewMode?: boolean;
   onBegin: () => void;
-  onSerendipity: () => void;
+  onSerendipity?: () => void;
   onShare: () => void;
 }
 
@@ -232,9 +232,11 @@ export function AlienHeader({
                 Leave a fragment
               </button>
             )}
-            <button type="button" onClick={onSerendipity} className="alien-btn alien-btn--ghost">
-              Surprise me
-            </button>
+            {onSerendipity && (
+              <button type="button" onClick={onSerendipity} className="alien-btn alien-btn--ghost">
+                Surprise me
+              </button>
+            )}
             {(isOwner || myUsername) && (
               <button type="button" onClick={onShare} className="alien-btn alien-btn--ghost">
                 Share

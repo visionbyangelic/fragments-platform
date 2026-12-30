@@ -14,6 +14,7 @@ import {
   type Decoration,
   type ThemeFont,
 } from "./themes";
+import { fragmentPalette, fragmentPaletteVars } from "./fragment-palettes";
 
 export interface ThemeColors {
   /** Page background. */
@@ -33,6 +34,9 @@ export interface ThemeOverrides {
   font?: ThemeFont;
   decorations?: Decoration[];
   cardStyle?: CardStyle;
+  /** Owner-picked fragment colour palette (fragment-palettes.ts).
+      Absent means the theme's own fragment colours. */
+  fragmentPalette?: string;
 }
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
@@ -76,6 +80,9 @@ export function parseThemeOverrides(value: unknown): ThemeOverrides | null {
   ) {
     out.cardStyle = v.cardStyle as CardStyle;
   }
+  if (typeof v.fragmentPalette === "string" && fragmentPalette(v.fragmentPalette)) {
+    out.fragmentPalette = v.fragmentPalette;
+  }
   return Object.keys(out).length ? out : null;
 }
 
@@ -109,6 +116,15 @@ export const OVERRIDE_VAR_KEYS = [
   "--override-card",
   "--override-ink",
   "--override-font",
+  "--frag-blush",
+  "--frag-lavender",
+  "--frag-lilac",
+  "--frag-sky",
+  "--frag-mint",
+  "--frag-peach",
+  "--frag-accent",
+  "--frag-muted",
+  "--frag-foreground",
 ] as const;
 
 function hexWithAlpha(hex: string, alpha: number): string {
@@ -175,6 +191,8 @@ export function buildOverrideVars(overrides: ThemeOverrides): {
   if (colors.secondary) vars["--override-secondary"] = colors.secondary;
   if (colors.card) vars["--override-card"] = colors.card;
   if (colors.ink) vars["--override-ink"] = colors.ink;
+  const palette = fragmentPalette(overrides.fragmentPalette);
+  if (palette) Object.assign(vars, fragmentPaletteVars(palette));
   if (overrides.font) {
     vars["--font-serif"] = THEME_FONT_STACKS[overrides.font];
     vars["--override-font"] = THEME_FONT_STACKS[overrides.font];

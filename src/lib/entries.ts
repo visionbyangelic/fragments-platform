@@ -59,19 +59,22 @@ const sb = supabase as unknown as {
 const ENTRY_COLUMNS =
   "id, profile_id, name, message, color, shape, is_visible, is_private, is_favorite, reveal_date, created_at";
 
+// dot: the composer swatch itself. Fixed, distinct colours so
+// every dot is visible and tellable apart on every theme, even
+// where the theme paints all fragment cards one colour.
 export const FRAGMENT_COLORS = [
-  { value: "blush", label: "Blush", token: "--frag-blush" },
-  { value: "lavender", label: "Violet", token: "--frag-lavender" },
-  { value: "lilac", label: "Lilac", token: "--frag-lilac" },
-  { value: "sky", label: "Sky", token: "--frag-sky" },
-  { value: "mint", label: "Mint", token: "--frag-mint" },
-  { value: "peach", label: "Peach", token: "--frag-peach" },
+  { value: "blush", label: "Blush", token: "--frag-blush", dot: "#f9a8c9" },
+  { value: "lavender", label: "Violet", token: "--frag-lavender", dot: "#8b5cf6" },
+  { value: "lilac", label: "Lilac", token: "--frag-lilac", dot: "#e9d5ff" },
+  { value: "sky", label: "Sky", token: "--frag-sky", dot: "#38bdf8" },
+  { value: "mint", label: "Mint", token: "--frag-mint", dot: "#34d399" },
+  { value: "peach", label: "Peach", token: "--frag-peach", dot: "#fb923c" },
   // Theme-derived, not fixed tints: they are mixed from the wall's
   // own palette at runtime, so they can never clash with the theme.
-  { value: "accent", label: "Accent", token: "--frag-accent" },
-  { value: "muted", label: "Muted", token: "--frag-muted" },
-  { value: "plain", label: "Plain", token: "--card" },
-  { value: "black", label: "Fully black", token: "--frag-black" },
+  { value: "accent", label: "Accent", token: "--frag-accent", dot: "var(--primary)" },
+  { value: "muted", label: "Muted", token: "--frag-muted", dot: "#9ca3af" },
+  { value: "plain", label: "Plain", token: "--card", dot: "#ffffff" },
+  { value: "black", label: "Fully black", token: "--frag-black", dot: "#000000" },
 ] as const;
 
 export function colorStyle(color: string): React.CSSProperties {

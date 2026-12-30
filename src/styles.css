@@ -2833,6 +2833,12 @@ html[data-theme] .wall-page .frag-card:not(.glass) > button > div {
     font-size: 1.0625rem;
   }
 }
+/* Tech Terminal cards keep room for the kept.txt header line.
+   The scale padding above outranked the theme finish rule and
+   the file name landed on the fragment words (31 Dec 2026). */
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) {
+  padding-top: 44px;
+}
 /* Study Panel rows keep their numbered gutter at the new scale. */
 html[data-theme="study-panel"] .wall-page .frag-card:not(.glass) {
   padding-left: 44px;

@@ -85,6 +85,9 @@ export function ThemeEditor({ theme, overrides, onChange, showColors, decoration
       out.decorations = next.decorations;
     }
     if (next.cardStyle !== base.cardStyle) out.cardStyle = next.cardStyle;
+    // The fragment palette has its own picker in the panel;
+    // editing colours here never drops it.
+    if (overrides?.fragmentPalette) out.fragmentPalette = overrides.fragmentPalette;
     if (decorationsOnly) {
       // Preserve preset/saved fields that have no controls here
       // (Twitter's pink accent and floating cards, for example);

@@ -5,6 +5,7 @@ import { useSession } from "@/hooks/use-session";
 import { CUSTOM_THEME_NAME, isThemeName, themeDef, themeLabel, type ThemeName } from "@/lib/themes";
 import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
+import { FRAGMENT_PALETTES } from "@/lib/fragment-palettes";
 import { updateProfile, type Profile } from "@/lib/platform";
 import { deleteWallpaperByUrl, themeOwnsWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
 import { loadAllFonts } from "@/lib/fonts";
@@ -168,8 +169,15 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       draftTheme,
       draftTheme === CUSTOM_THEME_NAME ? draftCustom : undefined,
       draftTheme === "simplicity" || draftTheme === "simple-white"
-        ? draftOverrides?.decorations
-          ? { decorations: draftOverrides.decorations }
+        ? draftOverrides?.decorations || draftOverrides?.fragmentPalette
+          ? {
+              ...(draftOverrides.decorations
+                ? { decorations: draftOverrides.decorations }
+                : {}),
+              ...(draftOverrides.fragmentPalette
+                ? { fragmentPalette: draftOverrides.fragmentPalette }
+                : {}),
+            }
           : null
         : draftOverrides,
     );
@@ -192,7 +200,12 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       // previews in the gate and lands only on Save theme.
       // Name and bio are not touched.
       setDraftTheme(next);
-      setDraftOverrides(TWITTER_PRESET_OVERRIDES);
+      setDraftOverrides({
+        ...TWITTER_PRESET_OVERRIDES,
+        ...(draftOverrides?.fragmentPalette
+          ? { fragmentPalette: draftOverrides.fragmentPalette }
+          : {}),
+      });
       setTimelineUrls({
         banner: TWITTER_PRESET_BANNER,
         avatar: TWITTER_PRESET_AVATAR,
@@ -242,8 +255,15 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         custom_theme: draftCustom,
         theme_overrides:
           draftTheme === "simplicity" || draftTheme === "simple-white"
-            ? draftOverrides?.decorations
-              ? { decorations: draftOverrides.decorations }
+            ? draftOverrides?.decorations || draftOverrides?.fragmentPalette
+              ? {
+                  ...(draftOverrides.decorations
+                    ? { decorations: draftOverrides.decorations }
+                    : {}),
+                  ...(draftOverrides.fragmentPalette
+                    ? { fragmentPalette: draftOverrides.fragmentPalette }
+                    : {}),
+                }
               : null
             : draftOverrides,
         timeline_banner_url: timelineUrls.banner,
@@ -307,6 +327,63 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         customTheme={draftCustom}
         simple
       />
+
+      {/* Fragment colours belong to the owner (31 Dec 2026):
+          pick a palette here and every fragment on the wall
+          wears it. Visitors no longer choose a colour. */}
+      <section className="space-y-3 rounded-3xl border border-border bg-background/40 p-4" aria-label="Fragment colours">
+        <div>
+          <p className="text-sm font-semibold">Fragment colours</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Pick the palette your fragments wear. It applies to
+            every fragment on your wall.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Fragment colour palette">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!draftOverrides?.fragmentPalette}
+            onClick={() =>
+              setDraftOverrides((o) => {
+                if (!o?.fragmentPalette) return o;
+                const { fragmentPalette: _drop, ...rest } = o;
+                return Object.keys(rest).length ? rest : null;
+              })
+            }
+            className={`rounded-2xl border p-3 text-left transition ${!draftOverrides?.fragmentPalette ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
+          >
+            <span className="flex gap-1" aria-hidden>
+              {["#f6c9d8", "#cfc4f5", "#bfe0f2", "#bfe8d2"].map((c) => (
+                <span key={c} className="h-5 w-5 rounded-full ring-1 ring-foreground/20" style={{ background: c }} />
+              ))}
+            </span>
+            <span className="mt-2 block text-xs font-semibold">Theme colours</span>
+          </button>
+          {FRAGMENT_PALETTES.map((palette) => {
+            const selected = draftOverrides?.fragmentPalette === palette.name;
+            return (
+              <button
+                key={palette.name}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() =>
+                  setDraftOverrides((o) => ({ ...(o ?? {}), fragmentPalette: palette.name }))
+                }
+                className={`rounded-2xl border p-3 text-left transition ${selected ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
+              >
+                <span className="flex gap-1" aria-hidden>
+                  {palette.colors.slice(0, 4).map((c) => (
+                    <span key={c} className="h-5 w-5 rounded-full ring-1 ring-foreground/20" style={{ background: c }} />
+                  ))}
+                </span>
+                <span className="mt-2 block text-xs font-semibold">{palette.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {(draftTheme === "timeline" || draftTheme === "profile-grid" || draftTheme === "simplicity" || draftTheme === "simple-white") && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
@@ -632,7 +709,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         saving={saving}
         onSave={handleSave}
         onCancel={handleCancel}
-        onReset={() => setDraftOverrides(null)}
+        onReset={() =>
+          setDraftOverrides(
+            draftOverrides?.fragmentPalette
+              ? { fragmentPalette: draftOverrides.fragmentPalette }
+              : null,
+          )
+        }
         resetDisabled={!draftOverrides}
       />
     </div>

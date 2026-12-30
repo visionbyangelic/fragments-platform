@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { FRAGMENT_COLORS, submitEntry } from "@/lib/entries";
+import { submitEntry } from "@/lib/entries";
 import { submitQuestion } from "@/lib/questions";
 import { getVisitorId } from "@/lib/visitor";
 import { useSession } from "@/hooks/use-session";
@@ -46,7 +46,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
   const [sealed, setSealed] = useState(false);
   const [onlyForOwner, setOnlyForOwner] = useState(false);
   const [sealDate, setSealDate] = useState("");
-  const [color, setColor] = useState<string>(FRAGMENT_COLORS[0].value);
   const [submitting, setSubmitting] = useState(false);
   // Signed in? Your name is already known, so the form starts
   // with it filled in. Typing over it wins, and it never
@@ -144,7 +143,12 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           profile_id: profileId,
           name: anonymous ? null : name.trim().slice(0, 40) || null,
           message: clean,
-          color,
+          // No colour choice in the composer (31 Dec 2026): the
+          // owner picks the wall's palette in Manage wall, and a
+          // new fragment draws one of its six slots.
+          color: ["blush", "lavender", "lilac", "sky", "mint", "peach"][
+            Math.floor(Math.random() * 6)
+          ],
           reveal_date: sealed ? new Date(`${sealDate}T00:00:00`).toISOString() : null,
           is_private: onlyForOwner,
           approve_mode: approveMode,
@@ -177,7 +181,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
       }
       nameTouched.current = false;
       setName(signedInName);
-      setColor(FRAGMENT_COLORS[0].value);
       setMessage("");
       setAnonymous(false);
       setAsQuestion(false);
@@ -195,7 +198,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
 
   return (
     <form onSubmit={handleSubmit} className="glass rounded-4xl p-8 sm:p-10">
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6">
         <div className="space-y-2">
           <Label htmlFor="name">Your name</Label>
           <Input
@@ -216,12 +219,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
               Leave anonymously
             </Label>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Anonymous hides your name from {ownerName} and from
-            everyone who visits this wall. Fragments still records
-            your account or browser privately, for safety, so abuse
-            can be traced. Visitors never see that record.
-          </p>
           <div className="flex items-center gap-3 pt-1">
           {qaEnabled && (
             <Switch id="as-question" checked={asQuestion} onCheckedChange={setAsQuestion} />
@@ -250,9 +247,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           )}
           {!asQuestion && (
             <p className="text-xs leading-relaxed text-muted-foreground">
-              A private fragment, for {ownerName}&rsquo;s eyes only.
-              They read it in their private inbox; it never appears
-              on the public wall, and other visitors never receive it.
+              A private fragment that can only be seen by {ownerName}.
             </p>
           )}
           {!asQuestion && sealed && (
@@ -273,34 +268,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           )}
         </div>
 
-        {!asQuestion && (
-          <div className="space-y-2">
-            <Label>Color</Label>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Fragment color">
-              {FRAGMENT_COLORS.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={color === c.value}
-                  aria-label={c.label}
-                  title={c.label}
-                  onClick={() => setColor(c.value)}
-                  className={`relative h-9 w-9 rounded-full transition before:absolute before:-inset-1 before:content-[''] ${
-                    color === c.value
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border hover:scale-110"
-                  }`}
-                  style={{ background: `var(${c.token})` }}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              The dots are this wall's own colors — pick the one your
-              fragment wears.
-            </p>
-          </div>
-        )}
       </div>
 
       <div className="mt-6 space-y-2">

@@ -54,7 +54,7 @@ interface HeaderProps {
   favouritesOnly: boolean;
   onToggleFavourites: () => void;
   onBegin: () => void;
-  onSerendipity: () => void;
+  onSerendipity?: () => void;
   onShare: () => void;
   onCopyLink: () => void;
   onReport: () => void;
@@ -133,14 +133,16 @@ export function ProfileGridHeader({
             {username}
           </p>
           <div className="flex items-center">
-            <button
-              type="button"
-              onClick={onSerendipity}
-              aria-label="Surprise me"
-              className="grid h-11 w-11 place-items-center"
-            >
-              <Sparkles className="h-6 w-6" aria-hidden />
-            </button>
+            {onSerendipity && (
+              <button
+                type="button"
+                onClick={onSerendipity}
+                aria-label="Surprise me"
+                className="grid h-11 w-11 place-items-center"
+              >
+                <Sparkles className="h-6 w-6" aria-hidden />
+              </button>
+            )}
             <div className="relative">
               <button
                 type="button"

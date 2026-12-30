@@ -401,3 +401,269 @@ html[data-theme] .wall-page .wall-social-link:focus-visible {
 html.has-wallpaper[data-theme] .wall-page .wall-social-heading {
   color: color-mix(in srgb, var(--wallpaper-text, #fff) 92%, transparent);
 }
+
+/* Tech Terminal overhaul (31 Dec 2026): clean readable terminal.
+   The CRT version glowed, scanlined and overlapped its own words:
+   traffic lights sat on the wordmark, the kept.txt line landed on
+   the fragment text, and a peach fragment turned the card red-brown
+   under green words. This layer keeps the terminal idea (mono type,
+   dark ground, green accent, shell prompts) and removes the noise:
+   flat background, no glow, no scanlines, solid cards whatever
+   colour the fragment picked, generous line height. */
+html[data-theme="tech-terminal"] {
+  --background: #050807;
+  --foreground: #d9e4db;
+  --card: #0b100c;
+  --card-foreground: #e6eee8;
+  --popover: #0b100c;
+  --popover-foreground: #e6eee8;
+  --primary: #3ddc84;
+  --primary-foreground: #04120a;
+  --secondary: #101711;
+  --secondary-foreground: #d9e4db;
+  --muted: #101711;
+  --muted-foreground: #93a79a;
+  --accent: #e8b34b;
+  --border: #223528;
+  --input: #223528;
+  --ring: #3ddc84;
+  --glass-bg: #0b100c;
+  --glass-border: #223528;
+  --shadow-soft: none;
+  --shadow-glow: none;
+  --gradient-sanctuary: linear-gradient(180deg, #050807, #050807);
+  --gradient-aura: linear-gradient(180deg, #050807, #050807);
+  --font-serif: "Space Mono", "Courier New", monospace;
+}
+html[data-theme="tech-terminal"]:not(.has-wallpaper) body {
+  background-image: none;
+  background-color: #050807;
+}
+html[data-theme="tech-terminal"] .wall-page {
+  background: #050807;
+  box-shadow: none;
+  color: #d9e4db;
+}
+html[data-theme="tech-terminal"]:not(.has-wallpaper) .wall-page header > div:first-child {
+  background: transparent !important;
+  background-image: none !important;
+}
+html[data-theme="tech-terminal"] .wall-page :is(div, button, a, input, textarea, select, span, form, section, header, footer, main, nav) {
+  border-radius: 8px !important;
+}
+/* Masthead: one quiet bar, no traffic lights on the wordmark. */
+html[data-theme="tech-terminal"] .wall-page header nav {
+  margin: 0;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #1a261e;
+}
+html[data-theme="tech-terminal"] .wall-page header nav::before {
+  content: none;
+}
+html[data-theme="tech-terminal"] .wall-page header nav > a {
+  color: #93a79a;
+  font-size: 0.9rem;
+}
+html[data-theme="tech-terminal"] .wall-page header nav > a::after {
+  content: ":~";
+  color: #5f7267;
+}
+html[data-theme="tech-terminal"] .wall-page header nav a[class*="bg-card"],
+html[data-theme="tech-terminal"] .wall-page header nav button {
+  background: transparent;
+  border: 1px solid #2c4636;
+  color: #3ddc84;
+  box-shadow: none;
+  padding: 8px 14px;
+}
+html[data-theme="tech-terminal"] .wall-page header a[class*="bg-card"]::before,
+html[data-theme="tech-terminal"] .wall-page header a[class*="bg-card"]::after {
+  content: none;
+}
+/* Hero: prompt, name, handle, bio. Left aligned, no glow. */
+html[data-theme="tech-terminal"] .wall-page header > div[class*="max-w-3xl"] {
+  padding-top: 34px;
+  text-align: left;
+}
+html[data-theme="tech-terminal"] .wall-page header > div[class*="max-w-3xl"]::before {
+  content: "$ whoami";
+  margin-bottom: 12px;
+  color: #5f7267;
+  font-size: 0.9rem;
+}
+html[data-theme="tech-terminal"] .wall-page header h1 {
+  color: #eef5ef;
+  font-family: "Space Mono", "Courier New", monospace;
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.15;
+  text-transform: none;
+  text-shadow: none;
+}
+html[data-theme="tech-terminal"] .wall-page header h1::after {
+  content: "_";
+  margin-left: 4px;
+  color: #3ddc84;
+}
+html[data-theme="tech-terminal"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type {
+  margin-top: 10px;
+  color: #3ddc84;
+  font-size: 0.95rem;
+}
+html[data-theme="tech-terminal"] .wall-page header > div[class*="max-w-3xl"] > p:first-of-type::after {
+  content: none;
+}
+html[data-theme="tech-terminal"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  margin: 18px 0 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #b9c8bd;
+  font-size: 1rem;
+  line-height: 1.65;
+  text-align: left;
+}
+html[data-theme="tech-terminal"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2)::before {
+  content: none;
+}
+html[data-theme="tech-terminal"] .wall-page header > div[class*="max-w-3xl"] > div {
+  justify-content: flex-start;
+  text-align: left;
+}
+html[data-theme="tech-terminal"] .wall-page header button[class*="bg-primary"] {
+  background: #3ddc84;
+  color: #04120a;
+  padding: 13px 26px;
+  box-shadow: none;
+  font-weight: 700;
+}
+html[data-theme="tech-terminal"] .wall-page header button[class*="bg-primary"]::before {
+  content: none;
+}
+html[data-theme="tech-terminal"] .wall-page header .serendipity-trigger {
+  background: transparent;
+  border: 1px solid #2c4636;
+  color: #d9e4db;
+  box-shadow: none;
+}
+/* Tabs and section headings: quiet mono labels. */
+html[data-theme="tech-terminal"] .wall-page main > div:first-child > div.glass {
+  background: #0b100c;
+  border: 1px solid #223528;
+  box-shadow: none;
+}
+html[data-theme="tech-terminal"] .wall-page main > div:first-child button {
+  color: #93a79a;
+  padding: 12px 18px;
+}
+html[data-theme="tech-terminal"] .wall-page main > div:first-child button::before {
+  content: none;
+}
+html[data-theme="tech-terminal"] .wall-page main > div:first-child button[class*="bg-primary"],
+html[data-theme="tech-terminal"] .wall-page main .wall-tabs .wall-tab.is-active {
+  background: #17301f;
+  color: #3ddc84;
+  box-shadow: none;
+}
+html[data-theme="tech-terminal"] .wall-page .wall-tabs {
+  background: #0b100c;
+  border-color: #223528;
+  box-shadow: none;
+}
+html[data-theme="tech-terminal"] .wall-page .wall-tabs .wall-tab {
+  color: #93a79a;
+}
+html[data-theme="tech-terminal"] .wall-page main h2 {
+  color: #93a79a;
+  font-family: "Space Mono", "Courier New", monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+}
+html[data-theme="tech-terminal"] .wall-page main h2::before {
+  content: "$ ";
+  color: #3ddc84;
+}
+/* Fragment cards: solid terminal panel whatever colour was
+   picked, kept.txt on its own line with room under it. */
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) {
+  background: #0b100c !important;
+  border: 1px solid #223528;
+  border-left: 3px solid #3ddc84;
+  box-shadow: none;
+  color: #e6eee8;
+  padding: 46px 20px 18px;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass)::before {
+  content: "-rw-r--r--  kept.txt";
+  top: 15px;
+  left: 20px;
+  color: #5f7267;
+  font-size: 0.78rem;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) p {
+  color: #e6eee8;
+  line-height: 1.6;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) p[class*="italic"] {
+  color: #e8b34b;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) div[class*="flex-wrap"] button {
+  background: transparent;
+  border: 1px solid #223528;
+  color: #b9c8bd;
+  box-shadow: none;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass):hover {
+  transform: none;
+  box-shadow: none;
+}
+/* Poll, sealed, Q&A glass cards and the send box. */
+html[data-theme="tech-terminal"] .wall-page .frag-card.glass,
+html[data-theme="tech-terminal"] .wall-page form.glass {
+  background: #0b100c;
+  border: 1px solid #223528;
+  box-shadow: none;
+  color: #e6eee8;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card.glass:has(svg) {
+  border: 1px dashed #8a6a2a;
+  background: #0e0f0a;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card.glass :is(h3, p[class*="font-serif"]) {
+  color: #eef5ef;
+}
+html[data-theme="tech-terminal"] .wall-page .frag-card.glass button[class*="border-border"] {
+  background: transparent;
+  border: 1px solid #2c4636;
+  color: #d9e4db;
+}
+html[data-theme="tech-terminal"] .wall-page form.glass :is(input, textarea, select) {
+  background: #050807;
+  border: 1px solid #223528;
+  color: #e6eee8;
+}
+html[data-theme="tech-terminal"] .wall-page form.glass button[type="submit"] {
+  background: #3ddc84;
+  color: #04120a;
+  box-shadow: none;
+}
+html[data-theme="tech-terminal"] .wall-page form.glass button[type="submit"]::before {
+  content: none;
+}
+html[data-theme="tech-terminal"] .wall-page footer {
+  border-top: 1px solid #1a261e;
+  color: #5f7267;
+}
+html[data-theme="tech-terminal"] .wall-page footer :is(a, button) {
+  background: transparent;
+  border: 1px solid #223528;
+  color: #93a79a;
+}
+html[data-theme="tech-terminal"] .wall-page .wall-decorations .decor {
+  opacity: 0.12;
+}
