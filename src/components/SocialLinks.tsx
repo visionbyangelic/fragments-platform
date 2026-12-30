@@ -2,6 +2,7 @@ import {
   Bookmark,
   Facebook,
   Ghost,
+  Github,
   Globe,
   Instagram,
   Linkedin,
@@ -32,6 +33,7 @@ const SOCIAL_ICONS: Record<SocialPlatform, typeof Instagram> = {
   linkedin: Linkedin,
   spotify: Music,
   twitch: Twitch,
+  github: Github,
   website: Globe,
 };
 
@@ -46,6 +48,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   linkedin: "LinkedIn",
   spotify: "Spotify",
   twitch: "Twitch",
+  github: "GitHub",
   website: "Website",
 };
 

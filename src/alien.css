@@ -1,0 +1,379 @@
+/* Alien and UFO finish (30 Dec 2026): both previews Angelic
+   approved, built as two real themes. Alien is the calmer
+   first sketch, UFO the detailed second one. The little
+   alien is the profile picture on both, fixed for everybody:
+   no upload, no change, no storage spent. Imported last so
+   the scene and readable glass cards survive owner overrides
+   and the readability floors. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Gochi Hand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/gochi-hand.woff2") format("woff2");
+}
+
+html[data-theme="alien"]:not(.has-wallpaper) body,
+html[data-theme="alien"] .wall-page {
+  background:
+    radial-gradient(circle at 82% 8%, #1d6b46 0, #0a2e22 22%, transparent 42%),
+    radial-gradient(circle at 8% 38%, rgb(18 63 92 / 0.2), transparent 35%),
+    linear-gradient(#03110d, #071d16 55%, #020807);
+  color: #eaffef;
+}
+
+html[data-theme="ufo"]:not(.has-wallpaper) body,
+html[data-theme="ufo"] .wall-page {
+  background:
+    radial-gradient(ellipse 260px 150px at 92% 4%, rgb(53 229 138 / 0.33), transparent 68%),
+    radial-gradient(ellipse 300px 210px at -15% 34%, rgb(91 61 240 / 0.33), transparent 70%),
+    radial-gradient(ellipse 240px 180px at 105% 62%, rgb(0 183 255 / 0.2), transparent 70%),
+    linear-gradient(180deg, #03140f 0%, #061d18 42%, #020b09 100%);
+  color: #f2fff5;
+}
+
+[data-theme="alien"] .wall-page,
+[data-theme="ufo"] .wall-page {
+  position: relative;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-theme="ufo"] .wall-page {
+  font-family: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Star field behind everything, never over the words. */
+[data-theme="alien"] .wall-page::before,
+[data-theme="ufo"] .wall-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle, #9dffc4 0 1px, transparent 1.5px),
+    radial-gradient(circle, #c9b8ff 0 1px, transparent 1.4px);
+  background-size: 83px 97px, 127px 149px, 181px 167px;
+  background-position: 12px 18px, 54px 71px, 105px 33px;
+  opacity: 0.55;
+}
+
+/* UFO's planet horizon along the foot of the wall. */
+[data-theme="ufo"] .wall-page::after {
+  content: "";
+  position: absolute;
+  left: -80px;
+  right: -80px;
+  bottom: -152px;
+  height: 190px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0, #1d7a4d 0, #0b3525 48%, #03130d 75%);
+  box-shadow: 0 -18px 55px rgb(46 255 139 / 0.2), inset 0 18px 28px rgb(186 255 208 / 0.25);
+}
+
+[data-theme="alien"] .wall-decorations,
+[data-theme="ufo"] .wall-decorations {
+  display: none;
+}
+
+.alien-header {
+  overflow: hidden;
+}
+
+.alien-header-inner {
+  position: relative;
+  z-index: 3;
+}
+
+.alien-scene {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.6));
+}
+
+.alien-scene--simple {
+  right: -18px;
+  top: 34px;
+  width: 190px;
+  height: 232px;
+}
+
+.alien-scene--ufo {
+  right: -8px;
+  top: 42px;
+  width: 245px;
+  height: 285px;
+}
+
+.alien-brand {
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  color: #f2fff5;
+}
+
+.alien-brand span {
+  color: #69ff9d;
+}
+
+.alien-top-pill {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  backdrop-filter: blur(12px);
+  color: #f2fff5;
+  font-weight: 750;
+  font-size: 13px;
+}
+
+.alien-hero {
+  position: relative;
+  margin-top: 22px;
+  min-height: 292px;
+  padding-bottom: 8px;
+}
+
+.alien-header--alien .alien-hero {
+  min-height: 278px;
+}
+
+.alien-avatar-wrap {
+  width: 96px;
+  height: 96px;
+  position: relative;
+}
+
+.alien-header--alien .alien-avatar-wrap {
+  width: 88px;
+  height: 88px;
+}
+
+.alien-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #d8ffe4;
+  background: radial-gradient(circle at 35% 25%, #e4ffe9, #73e59a 52%, #17613a);
+  box-shadow: 0 0 0 6px rgb(105 255 157 / 0.13), 0 16px 34px rgb(0 0 0 / 0.6);
+}
+
+.alien-header--alien .alien-avatar {
+  width: 82px;
+  height: 82px;
+  border-color: #baffd0;
+  background: radial-gradient(circle at 35% 25%, #c8ffd6, #55c97e 55%, #17613a);
+  box-shadow: 0 0 26px rgb(57 255 136 / 0.33);
+}
+
+.alien-face {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.alien-orbit {
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid rgb(157 255 190 / 0.53);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-18deg);
+}
+
+.alien-moon {
+  position: absolute;
+  right: -2px;
+  top: 5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #eaffef;
+  box-shadow: 0 0 14px #baffd0;
+}
+
+.alien-eyebrow {
+  margin-top: 15px;
+  color: #69ff9d;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.alien-hero h1 {
+  font-size: 43px;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  margin: 5px 0 4px;
+  color: #f2fff5;
+  overflow-wrap: anywhere;
+}
+
+.alien-header--alien .alien-hero h1 {
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-top: 14px;
+}
+
+.alien-handle {
+  color: #a8e9ba;
+  font-weight: 750;
+}
+
+.alien-bio {
+  width: min(238px, 72vw);
+  margin: 12px 0 15px;
+  color: #e2f6e8;
+  font-size: 15px;
+  line-height: 1.45;
+  text-shadow: 0 2px 12px #000;
+  white-space: pre-wrap;
+}
+
+.alien-header--alien .alien-bio {
+  width: min(255px, 74vw);
+  color: #d8f5df;
+}
+
+.alien-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.alien-btn {
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 11px 16px;
+  font-weight: 850;
+  font-size: 14px;
+}
+
+.alien-btn--primary {
+  background: linear-gradient(135deg, #baffd0, #57e88b);
+  color: #042716;
+  box-shadow: 0 10px 26px rgb(46 255 139 / 0.27);
+}
+
+.alien-header--alien .alien-btn--primary {
+  background: #74ff9f;
+  color: #052716;
+}
+
+.alien-btn--ghost {
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(7 29 22 / 0.72);
+  color: #f2fff5;
+  backdrop-filter: blur(10px);
+}
+
+/* Find me elsewhere on the dark green: readable pills. */
+[data-theme="alien"] .wall-page .wall-social-heading,
+[data-theme="ufo"] .wall-page .wall-social-heading {
+  color: #a8e9ba;
+}
+[data-theme="alien"] .wall-page .wall-social-link,
+[data-theme="ufo"] .wall-page .wall-social-link {
+  background: rgb(10 43 30 / 0.92);
+  color: #eaffef;
+  border: 1px solid rgb(186 255 208 / 0.28);
+}
+[data-theme="alien"] .wall-page .wall-social-link:hover,
+[data-theme="ufo"] .wall-page .wall-social-link:hover {
+  background: rgb(18 66 44 / 0.95);
+  color: #ffffff;
+}
+
+/* Tabs like the previews: dark pill, pale active tab. */
+[data-theme="alien"] .wall-page .wall-tabs,
+[data-theme="ufo"] .wall-page .wall-tabs {
+  background: rgb(3 19 13 / 0.73);
+  border: 1px solid rgb(255 255 255 / 0.13);
+  backdrop-filter: blur(14px);
+}
+[data-theme="alien"] .wall-page .wall-tab,
+[data-theme="ufo"] .wall-page .wall-tab {
+  color: #a9d8b7;
+}
+html[data-theme="alien"] .wall-page .wall-tabs .wall-tab.is-active,
+html[data-theme="ufo"] .wall-page .wall-tabs .wall-tab.is-active {
+  background: #eaffef;
+  color: #06351d;
+  box-shadow: none;
+}
+
+/* Fragment cards: readable glass, never see-through words. */
+[data-theme="alien"] .wall-page .frag-card {
+  background: linear-gradient(145deg, rgb(16 47 34 / 0.95), rgb(8 29 21 / 0.96)) !important;
+  color: #eaffef !important;
+  border: 1px solid #2e6b49;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5) !important;
+}
+
+[data-theme="ufo"] .wall-page .frag-card {
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.09), rgb(10 43 30 / 0.85) 38%, rgb(6 24 18 / 0.91)) !important;
+  color: #f2fff5 !important;
+  border: 1px solid rgb(186 255 208 / 0.2);
+  border-radius: 24px;
+  box-shadow: 0 18px 42px rgb(0 0 0 / 0.6), inset 0 1px rgb(255 255 255 / 0.13) !important;
+  backdrop-filter: blur(16px);
+}
+
+[data-theme="alien"] .wall-page .glass,
+[data-theme="ufo"] .wall-page .glass {
+  background: rgb(8 29 21 / 0.92);
+  border-color: rgb(186 255 208 / 0.22);
+  color: #f2fff5;
+}
+
+[data-theme="alien"] .wall-page .text-gradient,
+[data-theme="ufo"] .wall-page .text-gradient {
+  background: none;
+  -webkit-text-fill-color: #eaffef;
+  color: #eaffef;
+}
+
+@media (max-width: 430px) {
+  .alien-scene--ufo {
+    right: -34px;
+    width: 220px;
+    height: 256px;
+    opacity: 0.96;
+  }
+  .alien-scene--simple {
+    right: -34px;
+    width: 172px;
+    height: 210px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .alien-scene--ufo {
+    animation: alien-hover 5s ease-in-out infinite;
+  }
+  .alien-scene--simple {
+    animation: alien-hover 6s ease-in-out infinite;
+  }
+}
+
+@keyframes alien-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}

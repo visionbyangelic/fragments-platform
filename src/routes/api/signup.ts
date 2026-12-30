@@ -10,6 +10,7 @@ import {
   NEW_WALL_BIO,
   NEW_WALL_CUSTOM_THEME,
   NEW_WALL_OVERRIDES,
+  NEW_WALL_REACTIONS_ENABLED,
 } from "@/lib/default-wall";
 
 // POST /api/signup — create a wall with just a username and
@@ -159,6 +160,7 @@ export const Route = createFileRoute("/api/signup")({
           // every new wall points at the same two files.
           timeline_banner_url: NEW_WALL_BANNER,
           timeline_avatar_url: NEW_WALL_AVATAR,
+          reactions_enabled: NEW_WALL_REACTIONS_ENABLED,
         });
         let profileCreated = !profileError;
         if (profileError) {

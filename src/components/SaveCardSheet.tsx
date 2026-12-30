@@ -1,16 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Download, Share2, X } from "lucide-react";
+import { Check, ChevronDown, Download, Share2, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerTitle,
-} from "@/components/ui/drawer";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { CARD_STYLES, shareCardThemes, type CardStyle } from "@/lib/share-card";
-import { CUSTOM_THEME_NAME, themeLabel } from "@/lib/themes";
+import { CUSTOM_THEME_NAME } from "@/lib/themes";
 import type { CustomTheme } from "@/lib/custom-theme";
 
 export type SaveCardAction = "save" | "share";
@@ -33,12 +26,11 @@ interface Props {
   extra?: ReactNode;
 }
 
-// One bottom sheet for every save-a-card flow (fragment, Q&A,
-// quiz score). Style is the real choice, so the picker shows
-// four miniature cards rendered from the fragment itself:
-// Classic, Polaroid, Story and Minimal. Colour sits quietly
-// underneath as dots. Everything fits one screen, with Save /
-// Share pinned at the bottom where thumbs already are.
+// One compact centred modal for every save-a-card flow
+// (fragment, Q&A, quiz score). The yellow pocket is the
+// default; Simple Black, Alien and UFO get the black studio
+// version. Style is a dropdown, colour swipes sideways, and
+// the wall stays visible around the edges.
 export function SaveCardSheet({
   open,
   onOpenChange,
@@ -135,157 +127,124 @@ export function SaveCardSheet({
     })),
   ];
 
+  const variant = ["simplicity", "alien", "ufo"].includes(wallTheme)
+    ? "studio"
+    : "pocket";
+
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="mx-auto max-h-[94dvh] w-full max-w-md rounded-t-3xl">
-        <div className="flex items-start justify-between gap-3 px-5 pt-2">
-          <div className="text-left">
-            <DrawerTitle className="font-serif text-[22px] leading-tight">
-              Save your card
-            </DrawerTitle>
-            <DrawerDescription className="mt-0.5 text-[13px]">
-              Pick a style, then a colour. Light JPEG, kind on data.
-            </DrawerDescription>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="save-card-overlay" />
+        <DialogPrimitive.Content
+          className="save-card-modal"
+          data-variant={variant}
+          aria-describedby={undefined}
+        >
+          <div className="save-card-top">
+            <div>
+              <p className="save-card-eyebrow">Fragments card</p>
+              <DialogPrimitive.Title className="save-card-title">
+                Save your card
+              </DialogPrimitive.Title>
+              <p className="save-card-sub">Pick a style and colour.</p>
+            </div>
+            <DialogPrimitive.Close asChild>
+              <button type="button" aria-label="Close" className="save-card-close">
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            </DialogPrimitive.Close>
           </div>
-          <DrawerClose asChild>
+
+          <div className="save-card-preview">
+            {preview ? (
+              <img src={preview} alt={previewAlt} />
+            ) : (
+              <div className="save-card-preview-empty">
+                {rendering ? "Drawing your card…" : "Preview unavailable"}
+              </div>
+            )}
+          </div>
+
+          <div className="save-card-controls">
+            <div className="save-card-label-row">
+              <label htmlFor="save-card-style" className="save-card-label">
+                Style
+              </label>
+              <span className="save-card-hint">{CARD_STYLES.length} looks</span>
+            </div>
+            <div className="save-card-select-wrap">
+              <select
+                id="save-card-style"
+                value={style}
+                onChange={(event) => setStyle(event.target.value as CardStyle)}
+                aria-label="Card style"
+                className="save-card-select"
+              >
+                {CARD_STYLES.map((item) => (
+                  <option key={item.name} value={item.name}>
+                    {item.label} · {item.blurb}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden className="save-card-chevron" />
+            </div>
+
+            <div className="save-card-label-row" style={{ marginTop: 14 }}>
+              <p className="save-card-label">Colour</p>
+              {extra ? <div className="save-card-extra">{extra}</div> : <span className="save-card-hint">Swipe →</span>}
+            </div>
+            <div
+              className="save-card-colours"
+              role="radiogroup"
+              aria-label="Card colour"
+            >
+              {chips.map((chip) => {
+                const selected = theme === chip.name;
+                return (
+                  <button
+                    key={chip.name}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={`${chip.label} colour`}
+                    onClick={() => setTheme(chip.name)}
+                    className="save-card-chip"
+                  >
+                    <span
+                      aria-hidden
+                      className="save-card-swatch"
+                      style={{ background: chip.swatch }}
+                    />
+                    {chip.label}
+                    {selected && <Check className="h-3.5 w-3.5" aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="save-card-actions">
             <button
               type="button"
-              aria-label="Close"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary text-foreground"
+              disabled={busy !== null || rendering || !preview}
+              onClick={() => void act("save")}
+              className="save-card-action save-card-action-save"
             >
-              <X className="h-5 w-5" aria-hidden />
+              <Download className="h-4 w-4" aria-hidden />
+              {busy === "save" ? "Saving…" : "Save image"}
             </button>
-          </DrawerClose>
-        </div>
-
-        <div className="flex justify-center px-5 pt-3">
-          {preview ? (
-            <img
-              src={preview}
-              alt={previewAlt}
-              className="aspect-[4/5] h-[min(30dvh,260px)] w-auto rounded-2xl shadow-lg"
-            />
-          ) : (
-            <div className="grid aspect-[4/5] h-[min(30dvh,260px)] w-auto place-items-center rounded-2xl bg-muted px-6 text-center text-sm text-muted-foreground">
-              {rendering ? "Drawing your card…" : "Preview unavailable"}
-            </div>
-          )}
-        </div>
-
-        <div className="px-5 pt-4">
-          <p className="text-left text-sm font-semibold">
-            Style ·{" "}
-            <span className="font-normal text-muted-foreground">
-              {CARD_STYLES.find((item) => item.name === style)?.blurb}
-            </span>
-          </p>
-          <div className="grid grid-cols-4 gap-2 pt-2" role="radiogroup" aria-label="Card style">
-            {CARD_STYLES.map((item) => {
-              const selected = style === item.name;
-              const thumb = previews[item.name];
-              return (
-                <button
-                  key={item.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={`${item.label} style`}
-                  onClick={() => setStyle(item.name)}
-                  className="group min-w-0 text-center"
-                >
-                  <span
-                    className={`relative block aspect-[4/5] overflow-hidden rounded-xl bg-muted transition ${
-                      selected
-                        ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                        : "ring-1 ring-border"
-                    }`}
-                  >
-                    {thumb ? (
-                      <img src={thumb} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="grid h-full place-items-center px-1 text-[10px] text-muted-foreground">
-                        {rendering ? "Drawing…" : item.label}
-                      </span>
-                    )}
-                    {selected && (
-                      <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-foreground text-background shadow">
-                        <Check className="h-3 w-3" aria-hidden />
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={`mt-1.5 block truncate text-[12px] leading-tight ${
-                      selected ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              disabled={busy !== null || rendering || !preview}
+              onClick={() => void act("share")}
+              className="save-card-action save-card-action-share"
+            >
+              <Share2 className="h-4 w-4" aria-hidden />
+              {busy === "share" ? "Sharing…" : "Share"}
+            </button>
           </div>
-        </div>
-
-        <div className="px-5 pt-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-left text-sm font-semibold">
-              Colour ·{" "}
-              <span className="font-normal text-muted-foreground">{themeLabel(theme)}</span>
-            </p>
-            {extra}
-          </div>
-          <div
-            className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 pt-2 [scrollbar-width:none]"
-            role="radiogroup"
-            aria-label="Card colour"
-          >
-            {chips.map((chip) => {
-              const selected = theme === chip.name;
-              return (
-                <button
-                  key={chip.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={chip.label}
-                  title={chip.label}
-                  onClick={() => setTheme(chip.name)}
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition ${
-                    selected
-                      ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                      : "ring-1 ring-border"
-                  }`}
-                  style={{ background: chip.swatch }}
-                >
-                  {selected && <Check className="h-4 w-4 text-foreground drop-shadow-[0_0_3px_white]" aria-hidden />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="sticky bottom-0 mt-3 grid grid-cols-2 gap-2 border-t border-border bg-background/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy !== null || rendering || !preview}
-            onClick={() => void act("save")}
-            className="min-h-12 rounded-full text-[15px] font-semibold"
-          >
-            <Download className="mr-2 h-4 w-4" aria-hidden />
-            {busy === "save" ? "Saving…" : "Save image"}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy !== null || rendering || !preview}
-            onClick={() => void act("share")}
-            className="min-h-12 rounded-full text-[15px] font-semibold"
-          >
-            <Share2 className="mr-2 h-4 w-4" aria-hidden />
-            {busy === "share" ? "Sharing…" : "Share"}
-          </Button>
-        </div>
-      </DrawerContent>
-    </Drawer>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

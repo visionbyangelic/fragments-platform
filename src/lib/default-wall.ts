@@ -9,12 +9,14 @@ import type { ThemeOverrides } from "@/lib/theme-overrides";
 // store no more picture bytes than one. A theme carried in
 // from another wall still wins over the default. Existing
 // walls are never rewritten to this; it is only written at
-// creation. Reactions start on.
+// creation. Reactions start off (Angelic, 30 Dec 2026);
+// the owner can turn them on in the gate whenever.
 export const NEW_WALL_BIO =
   "A living archive of memories, questions and kind words. Leave something behind, signed or anonymous.";
 export const DEFAULT_AVATAR_URL = "/avatars/default-cat.jpg";
 export const NEW_WALL_BANNER: string | null = null;
 export const NEW_WALL_AVATAR = DEFAULT_AVATAR_URL;
+export const NEW_WALL_REACTIONS_ENABLED = false;
 export const NEW_WALL_CUSTOM_THEME: CustomTheme | null = null;
 export const NEW_WALL_OVERRIDES: ThemeOverrides = {
   decorations: [],

@@ -6,6 +6,7 @@ import {
   NEW_WALL_BIO,
   NEW_WALL_CUSTOM_THEME,
   NEW_WALL_OVERRIDES,
+  NEW_WALL_REACTIONS_ENABLED,
 } from "@/lib/default-wall";
 import type { CustomTheme } from "@/lib/custom-theme";
 import type { ThemeOverrides } from "@/lib/theme-overrides";
@@ -55,10 +56,9 @@ export type Profile = {
   newsletter_opt_in_at: string | null;
   custom_prompt: string | null;
   bio: string | null;
-  /** Profile richness (migration 012), all optional and all
-      words: there is no avatar anywhere on a wall. Null when
-      unset, and null before the migration, so the hero simply
-      renders without them. */
+  /** Profile richness (migration 012). Tagline, about and rules
+      are kept in the database but no longer shown or edited;
+      the introduction is enough. Currently remains visible. */
   tagline: string | null;
   about: string | null;
   rules: string | null;
@@ -162,7 +162,7 @@ const PUBLIC_PROFILE_COLUMNS =
 // down: richness reads as unset and approve-first as off,
 // exactly how walls behaved before each migration.
 const PUBLIC_PROFILE_COLUMNS_WITH_APPROVE = `${PUBLIC_PROFILE_COLUMNS}, approve_mode`;
-const PUBLIC_PROFILE_COLUMNS_FULL = `${PUBLIC_PROFILE_COLUMNS_WITH_APPROVE}, tagline, about, rules, currently_label, currently_text`;
+const PUBLIC_PROFILE_COLUMNS_FULL = `${PUBLIC_PROFILE_COLUMNS_WITH_APPROVE}, currently_label, currently_text`;
 const PUBLIC_PROFILE_COLUMNS_TIMELINE = `${PUBLIC_PROFILE_COLUMNS_FULL}, timeline_banner_url, timeline_avatar_url`;
 const PUBLIC_PROFILE_COLUMNS_REACTIONS = `${PUBLIC_PROFILE_COLUMNS_TIMELINE}, reactions_enabled`;
 
@@ -275,6 +275,7 @@ export async function createProfile(input: {
     theme_overrides: NEW_WALL_OVERRIDES,
     timeline_banner_url: NEW_WALL_BANNER,
     timeline_avatar_url: NEW_WALL_AVATAR,
+    reactions_enabled: NEW_WALL_REACTIONS_ENABLED,
   };
   for (let attempt = 0; attempt < 2; attempt++) {
     const { error: defaultsError } = await sb

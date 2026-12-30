@@ -26,6 +26,8 @@ interface Props {
   /** False when the theme is Custom: its colours live in the separate
       "Your colours" panel, not here. */
   showColors: boolean;
+  /** Fixed looks that only let the owner choose decorations. */
+  decorationsOnly?: boolean;
 }
 
 const COLOR_FIELDS: { key: keyof ThemeColors; label: string; blurb: string }[] = [
@@ -40,7 +42,7 @@ function sameDecorations(a: Decoration[], b: Decoration[]): boolean {
   return a.length === b.length && a.every((d) => b.includes(d));
 }
 
-export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
+export function ThemeEditor({ theme, overrides, onChange, showColors, decorationsOnly = false }: Props) {
   // Custom has no preset to inherit from: neutral defaults.
   const base =
     theme === CUSTOM_THEME_NAME
@@ -83,6 +85,16 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
       out.decorations = next.decorations;
     }
     if (next.cardStyle !== base.cardStyle) out.cardStyle = next.cardStyle;
+    if (decorationsOnly) {
+      // Preserve preset/saved fields that have no controls here
+      // (Twitter's pink accent and floating cards, for example);
+      // only the decoration choice changes.
+      const kept: ThemeOverrides = { ...(overrides ?? {}) };
+      if (out.decorations) kept.decorations = out.decorations;
+      else delete kept.decorations;
+      onChange(Object.keys(kept).length ? kept : null);
+      return;
+    }
     onChange(Object.keys(out).length ? out : null);
   }
 
@@ -104,7 +116,7 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
 
   return (
     <div className="space-y-5">
-      {fullLook && (
+      {fullLook && !decorationsOnly && (
         <p className="rounded-3xl border border-border bg-background/40 p-4 text-xs leading-relaxed text-muted-foreground">
           {themeLabel} is a full look, and it is yours to bend:
           change any colour, the type, the cards or the
@@ -113,7 +125,7 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
           and Reset to theme defaults brings the original back.
         </p>
       )}
-      {showColors && (
+      {showColors && !decorationsOnly && (
         <div className="space-y-3">
           <p className="text-sm font-medium">Colours</p>
           {COLOR_FIELDS.map(({ key, label, blurb }) => (
@@ -138,6 +150,7 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
         </div>
       )}
 
+      {!decorationsOnly && (
       <div className="space-y-3">
         <p className="text-sm font-medium">Typography</p>
         <div className="flex flex-wrap gap-2">
@@ -159,6 +172,7 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
           ))}
         </div>
       </div>
+      )}
 
       <div className="space-y-3">
         <p className="text-sm font-medium">Decorations</p>
@@ -187,6 +201,7 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
         </div>
       </div>
 
+      {!decorationsOnly && (
       <div className="space-y-3">
         <p className="text-sm font-medium">Message cards</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -211,6 +226,7 @@ export function ThemeEditor({ theme, overrides, onChange, showColors }: Props) {
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

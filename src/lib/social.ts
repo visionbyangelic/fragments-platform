@@ -19,6 +19,7 @@ export type SocialPlatform =
   | "linkedin"
   | "spotify"
   | "twitch"
+  | "github"
   | "website";
 
 export const SOCIAL_PLATFORMS: {
@@ -33,6 +34,9 @@ export const SOCIAL_PLATFORMS: {
       where a username works, a paste-your-link prompt where a
       full link is needed. */
   placeholder: string;
+  /** A stricter handle shape for platforms whose usernames do
+      not allow every character in the shared pattern. */
+  usernameRe?: RegExp;
 }[] = [
   { platform: "instagram", label: "Instagram", hosts: ["instagram.com", "www.instagram.com"], usernameUrl: (u) => `https://instagram.com/${u}`, placeholder: "yourname" },
   { platform: "tiktok", label: "TikTok", hosts: ["tiktok.com", "www.tiktok.com"], usernameUrl: (u) => `https://tiktok.com/@${u}`, placeholder: "yourname" },
@@ -44,6 +48,7 @@ export const SOCIAL_PLATFORMS: {
   { platform: "linkedin", label: "LinkedIn", hosts: ["linkedin.com", "www.linkedin.com"], usernameUrl: null, placeholder: "paste your profile link" },
   { platform: "spotify", label: "Spotify", hosts: ["open.spotify.com", "spotify.com"], usernameUrl: null, placeholder: "paste your profile link" },
   { platform: "twitch", label: "Twitch", hosts: ["twitch.tv", "www.twitch.tv"], usernameUrl: (u) => `https://twitch.tv/${u}`, placeholder: "yourname" },
+  { platform: "github", label: "GitHub", hosts: ["github.com", "www.github.com"], usernameUrl: (u) => `https://github.com/${u}`, placeholder: "yourname", usernameRe: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/ },
   { platform: "website", label: "Website", hosts: null, usernameUrl: null, placeholder: "https://your site" },
 ];
 
@@ -77,6 +82,12 @@ export function validateSocialUrl(platform: SocialPlatform, raw: string): string
     }
     if (parsed.protocol !== "https:") return null;
     if (def.hosts && !def.hosts.includes(parsed.hostname.toLowerCase())) return null;
+    if (platform === "github") {
+      // Find me elsewhere is a profile link, not a repository.
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if (parts.length !== 1 || !def.usernameRe?.test(parts[0]) || parts[0].includes("--")) return null;
+      return `https://github.com/${parts[0]}`;
+    }
     return parsed.toString();
   };
 
@@ -93,7 +104,7 @@ export function validateSocialUrl(platform: SocialPlatform, raw: string): string
   // Just a username — @you and you are the same handle.
   const handle = input.replace(/^@+/, "");
   if (!def.usernameUrl) return null;
-  if (!USERNAME_RE.test(handle)) return null;
+  if (!(def.usernameRe ?? USERNAME_RE).test(handle) || (platform === "github" && handle.includes("--"))) return null;
   return check(def.usernameUrl(handle));
 }
 

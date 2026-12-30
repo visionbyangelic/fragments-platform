@@ -10,6 +10,8 @@
 @import "./theme-overrides-finish.css";
 @import "./readability-finish.css";
 @import "./simplicity.css";
+@import "./alien.css";
+@import "./save-card.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -860,13 +862,15 @@
   --sidebar-accent-foreground: #f5f5f5;
   --sidebar-border: #2e2e2e;
   --sidebar-ring: #f5f5f5;
-  --frag-blush: #1c1c1c;
-  --frag-lavender: #1c1c1c;
-  --frag-sky: #1c1c1c;
-  --frag-mint: #1c1c1c;
-  --frag-peach: #1c1c1c;
-  --frag-lilac: #1c1c1c;
-  --frag-accent: #f5f5f5;
+  /* Curated feed colours: deep jewel tints that sit quietly
+     on black and keep white words readable. */
+  --frag-blush: #3a1f2b;
+  --frag-lavender: #2b2440;
+  --frag-sky: #1d2f42;
+  --frag-mint: #1d352b;
+  --frag-peach: #3a2a1e;
+  --frag-lilac: #35213d;
+  --frag-accent: #4a4a4a;
   --frag-muted: #262626;
   --frag-foreground: #f5f5f5;
   --gradient-aura: none;
@@ -880,6 +884,119 @@
   --glass-border: #262626;
   --shadow-soft: none;
   --shadow-glow: none;
+}
+
+/* Simple White: white ground, black words, greys only. */
+[data-theme="simple-white"] {
+  color-scheme: light;
+  --radius: 1.75rem;
+  --card-radius: var(--radius);
+  --font-serif: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --wall-pattern-size: auto;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #f7f7f7;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f7f7f7;
+  --muted-foreground: #5c5c5c;
+  --accent: #f0f0f0;
+  --accent-foreground: #0a0a0a;
+  --destructive: #0a0a0a;
+  --destructive-foreground: #ffffff;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #0a0a0a;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0a0a0a;
+  --sidebar-primary: #0a0a0a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0f0f0;
+  --sidebar-accent-foreground: #0a0a0a;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #0a0a0a;
+  /* Curated feed colours: soft pastels on white, dark words. */
+  --frag-blush: #ffe4ec;
+  --frag-lavender: #ece7ff;
+  --frag-sky: #e0f0ff;
+  --frag-mint: #e2f4e8;
+  --frag-peach: #ffecd9;
+  --frag-lilac: #f6e3ff;
+  --frag-accent: #d9d9d9;
+  --frag-muted: #eeeeee;
+  --frag-foreground: #171717;
+  --letter-cream: #f0f0f0;
+  --letter-aged: #f0f0f0;
+  --letter-pink: #f0f0f0;
+  --letter-blue: #f0f0f0;
+  --letter-foreground: #0a0a0a;
+  --gradient-aura: none;
+  --gradient-sanctuary: linear-gradient(#ffffff, #ffffff);
+  --glass-bg: #f7f7f7;
+  --glass-border: #e5e5e5;
+  --shadow-soft: none;
+  --shadow-glow: none;
+}
+
+/* Alien and UFO: deep green space, alien-green primary. */
+[data-theme="alien"], [data-theme="ufo"] {
+  color-scheme: dark;
+  --radius: 1.375rem;
+  --card-radius: var(--radius);
+  --font-serif: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --wall-pattern-size: auto;
+  --background: #03110d;
+  --foreground: #f2fff5;
+  --card: #0a2b1e;
+  --card-foreground: #f2fff5;
+  --popover: #0a2b1e;
+  --popover-foreground: #f2fff5;
+  --primary: #69ff9d;
+  --primary-foreground: #042716;
+  --secondary: #0d2b1e;
+  --secondary-foreground: #eaffef;
+  --muted: #0d2b1e;
+  --muted-foreground: #a9d8b7;
+  --accent: #57e88b;
+  --accent-foreground: #042716;
+  --destructive: #ff6b81;
+  --destructive-foreground: #2b0710;
+  --border: #2e6b49;
+  --input: #2e6b49;
+  --ring: #69ff9d;
+  --sidebar: #03110d;
+  --sidebar-foreground: #f2fff5;
+  --sidebar-primary: #69ff9d;
+  --sidebar-primary-foreground: #042716;
+  --sidebar-accent: #0d2b1e;
+  --sidebar-accent-foreground: #eaffef;
+  --sidebar-border: #2e6b49;
+  --sidebar-ring: #69ff9d;
+  --frag-blush: #102f22;
+  --frag-lavender: #123f2c;
+  --frag-sky: #0a2b1e;
+  --frag-mint: #145c38;
+  --frag-peach: #102f22;
+  --frag-lilac: #1d3a5f;
+  --frag-foreground: #f2fff5;
+  --letter-cream: #102f22;
+  --letter-aged: #0d2b1e;
+  --letter-pink: #123f2c;
+  --letter-blue: #0a2b1e;
+  --letter-foreground: #f2fff5;
+  --gradient-sanctuary: linear-gradient(180deg, #03140f, #061d18 42%, #020b09);
+  --gradient-aura: radial-gradient(ellipse 260px 150px at 92% 4%, rgb(53 229 138 / 0.33), transparent 68%);
+  --glass-bg: rgb(8 29 21 / 0.92);
+  --glass-border: rgb(186 255 208 / 0.22);
+  --shadow-soft: 0 18px 42px rgb(0 0 0 / 0.6);
+  --shadow-glow: 0 0 34px rgb(57 255 136 / 0.35);
 }
 
 [data-theme="timeline"] {

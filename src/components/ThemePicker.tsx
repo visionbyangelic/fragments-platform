@@ -518,7 +518,12 @@ export function ThemePicker({
             activeLayout.theme !== null && (
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                 {activeLayout.label} is a complete layout with its own colours. Classic Wall is the
-                one with colour presets; every layout can still be fine-tuned under Make it yours.
+                one with colour presets
+                {["alien", "ufo"].includes(value)
+                  ? "; this fixed look wears itself exactly as designed."
+                  : ["timeline", "simplicity", "simple-white"].includes(value)
+                    ? "; decorations can be added under Make it yours."
+                    : "; it can still be fine-tuned under Make it yours."}
               </p>
             )
           )}

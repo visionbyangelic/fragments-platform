@@ -17,12 +17,6 @@ interface Props {
   bio?: string | null;
   /** Validated social links, shown as "Find me elsewhere". */
   socialLinks?: SocialLink[];
-  /** One short line under the name, when the owner set one. */
-  tagline?: string | null;
-  /** The owner's own words about themselves, in a small card. */
-  about?: string | null;
-  /** What is welcome on this wall, in a small card. */
-  rules?: string | null;
   /** A "currently" line: a label like "listening to" and the
       thing itself. Words only, never a player. */
   currentlyLabel?: string | null;
@@ -50,7 +44,7 @@ interface Props {
   onShareProfile?: () => void;
 }
 
-export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, bio, socialLinks, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, previewMode = false, myUsername, isTimeline = false, onShareProfile }: Props) {
   const name = displayName.trim() || username;
   const statItems = stats
     ? [
@@ -157,15 +151,6 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
           </div>
         )}
         <h1 className="font-serif text-[32px] leading-[1.08] sm:text-5xl">{name}</h1>
-        {/* A div, not a p: every full theme styles the handle
-            as the hero's first p and the bio as its second, so a
-            tagline p would steal the handle's clothes and push
-            the bio card onto the handle. */}
-        {tagline?.trim() && (
-          <div className="profile-tagline mt-2 text-sm font-semibold tracking-wide text-primary">
-            {tagline.trim()}
-          </div>
-        )}
         <p className="mt-2 text-sm text-muted-foreground">@{username}</p>
         <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed sm:text-base text-muted-foreground">
           {bio?.trim() ||
@@ -188,34 +173,6 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
                 <span className="opacity-70">{label}</span>
               </span>
             ))}
-          </div>
-        )}
-        {(about?.trim() || rules?.trim()) && (
-          <div
-            className={`mx-auto mt-4 grid max-w-2xl gap-3 text-left ${
-              about?.trim() && rules?.trim() ? "sm:grid-cols-2" : ""
-            }`}
-          >
-            {about?.trim() && (
-              <section className="frag-card glass rounded-[var(--card-radius)] p-4">
-                <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                  About
-                </h2>
-                <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">
-                  {about.trim()}
-                </p>
-              </section>
-            )}
-            {rules?.trim() && (
-              <section className="frag-card glass rounded-[var(--card-radius)] p-4">
-                <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                  Rules of this wall
-                </h2>
-                <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">
-                  {rules.trim()}
-                </p>
-              </section>
-            )}
           </div>
         )}
         <SocialLinks links={socialLinks} iconOnly={isTimeline} />

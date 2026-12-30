@@ -296,6 +296,53 @@ export const THEMES: ThemeDef[] = [
     card: { bg: ["#1c1c1c", "#141414", "#262626"], ink: "#f5f5f5", muted: "#a8a8a8", accent: "#f5f5f5", letter: "#1c1c1c", letterInk: "#f5f5f5" },
   },
   {
+    // Simple White (30 Dec 2026): Simple Black turned over.
+    // White ground, black words, plain light rows, shared
+    // glasses-cat picture, no colour and no decorations.
+    name: "simple-white",
+    fullLook: true,
+    label: "Simple White",
+    blurb: "White and black, plain rows, nothing else",
+    category: "New",
+    font: "inter",
+    cardStyle: "minimal",
+    decorations: [],
+    defaults: { bg: "#ffffff", accent: "#0a0a0a", secondary: "#f0f0f0", card: "#f7f7f7", ink: "#0a0a0a" },
+    card: { bg: ["#f7f7f7", "#ffffff", "#f0f0f0"], ink: "#0a0a0a", muted: "#5c5c5c", accent: "#0a0a0a", letter: "#f7f7f7", letterInk: "#0a0a0a" },
+  },
+  {
+    // Alien (30 Dec 2026): the calmer first preview Angelic
+    // approved. Deep green space, ringed planet, small saucer.
+    // The little alien is the fixed profile picture for
+    // everybody; it cannot be changed and costs no storage.
+    // Header in components/AlienWall.tsx, finish in alien.css.
+    name: "alien",
+    fullLook: true,
+    label: "Alien",
+    blurb: "Deep green space, planet, little alien",
+    category: "New",
+    font: "inter",
+    cardStyle: "rounded",
+    decorations: [],
+    defaults: { bg: "#03110d", accent: "#74ff9f", secondary: "#0d2b1e", card: "#102f22", ink: "#eaffef" },
+    card: { bg: ["#102f22", "#081d15", "#0d2b1e"], ink: "#eaffef", muted: "#9fd8ae", accent: "#74ff9f", letter: "#102f22", letterInk: "#eaffef" },
+  },
+  {
+    // UFO (30 Dec 2026): the detailed second preview, beam
+    // lifting a note, nebula and planet horizon. Same fixed
+    // alien profile picture as Alien, never changeable.
+    name: "ufo",
+    fullLook: true,
+    label: "UFO",
+    blurb: "Saucer beam, nebula, signal received",
+    category: "New",
+    font: "inter",
+    cardStyle: "floating",
+    decorations: [],
+    defaults: { bg: "#03140f", accent: "#69ff9d", secondary: "#0a2b1e", card: "#0a2b1e", ink: "#f2fff5" },
+    card: { bg: ["#0a2b1e", "#061812", "#123f2c"], ink: "#f2fff5", muted: "#a9d8b7", accent: "#69ff9d", letter: "#0a2b1e", letterInk: "#f2fff5" },
+  },
+  {
     // Retro Arcade (29 Dec 2026): neon cabinet, pixel type, high
     // score cards. Third preview batch; finish in
     // full-themes-batch3.css.
@@ -790,9 +837,12 @@ export const CLASSIC_PRESETS: string[] = [...THEMES, ...LEGACY_THEMES]
 // after these rather than vanishing.
 const THEME_LAYOUT_ORDER: string[] = [
   "simplicity",
+  "simple-white",
   "study-panel",
   "timeline",
   "profile-grid",
+  "alien",
+  "ufo",
   "phone-diary",
   "sakura",
   "strawberry-lemonade",

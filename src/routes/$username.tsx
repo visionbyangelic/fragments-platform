@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Hero } from "@/components/Hero";
 import { SimplicityHeader } from "@/components/SimplicityWall";
+import { AlienHeader } from "@/components/AlienWall";
 import {
   ProfileGridBody,
   ProfileGridHeader,
@@ -125,7 +126,6 @@ export const Route = createFileRoute("/$username")({
       : `@${params.username} · Fragments`;
     const rawDescription =
       loaderData?.bio ||
-      loaderData?.profile.tagline?.trim() ||
       `Leave a message for ${name} on Fragments. Send a fragment, memory or question, signed or anonymous. No account needed.`;
     const description =
       rawDescription.length > 155
@@ -734,7 +734,9 @@ function Wall() {
   // wall with ?preview=1 still gets their real wall.
   const isPreviewVisitor = previewMode && !isOwner;
   const isProfileGrid = profile.theme === "profile-grid";
-  const isSimplicity = profile.theme === "simplicity";
+  const isSimplicity = profile.theme === "simplicity" || profile.theme === "simple-white";
+  const isSimpleWhite = profile.theme === "simple-white";
+  const isAlien = profile.theme === "alien" || profile.theme === "ufo";
   // Parsed once and handed to every header variant. Simple
   // Black and Instagram used to get none, so their owners'
   // Find me elsewhere links never showed (30 Dec 2026).
@@ -811,7 +813,7 @@ function Wall() {
   // theme's own defaults.
   const wallThemeName = isThemeName(profile.theme) ? profile.theme : "moonlight";
   const isTimeline = wallThemeName === "timeline";
-  const wallDecorations = isSimplicity
+  const wallDecorations = isSimplicity || isAlien
     ? []
     : parseThemeOverrides(profile.theme_overrides)?.decorations ??
       themeDef(wallThemeName)?.decorations ??
@@ -917,7 +919,26 @@ function Wall() {
       )}
 
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
-      {isSimplicity ? (
+      {isAlien ? (
+        <AlienHeader
+          variant={profile.theme === "ufo" ? "ufo" : "alien"}
+          displayName={profile.display_name}
+          username={profile.username}
+          isOwner={isOwner || ownerPending}
+          editMode={editMode}
+          bio={profile.bio}
+          socialLinks={wallSocialLinks}
+          myUsername={myProfile?.username ?? null}
+          previewMode={isPreviewVisitor}
+          onBegin={scrollToForm}
+          onSerendipity={() => setSerendipityOpen(true)}
+          onShare={shareWall}
+          onToggleEdit={() => {
+            setEditMode(!editMode);
+            scrollToFragments();
+          }}
+        />
+      ) : isSimplicity ? (
         <SimplicityHeader
           displayName={profile.display_name}
           username={profile.username}
@@ -1002,9 +1023,6 @@ function Wall() {
         previewMode={isPreviewVisitor}
         myUsername={myProfile?.username ?? null}
         bio={profile.bio}
-        tagline={profile.tagline}
-        about={profile.about}
-        rules={profile.rules}
         currentlyLabel={profile.currently_label}
         currentlyText={profile.currently_text}
         timelineBannerUrl={
@@ -1065,8 +1083,8 @@ function Wall() {
         </div>
       )}
 
-      <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : isSimplicity ? "mx-auto w-full max-w-[680px] px-4 pb-24 pt-5" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
-        {isOwner && !isProfileGrid && !isTimeline && !isSimplicity && (
+      <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : isSimplicity || isAlien ? "mx-auto w-full max-w-[680px] px-4 pb-24 pt-5" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
+        {isOwner && !isProfileGrid && !isTimeline && !isSimplicity && !isAlien && (
           <div className="mb-4 flex items-center justify-end gap-2">
             <button
               onClick={() => setEditMode(!editMode)}
@@ -1076,7 +1094,7 @@ function Wall() {
             </button>
           </div>
         )}
-        <div className={isProfileGrid ? "hidden" : isTimeline || isSimplicity ? "mb-3 flex justify-start" : "mb-6 flex justify-center"}>
+        <div className={isProfileGrid ? "hidden" : isTimeline || isSimplicity || isAlien ? "mb-3 flex justify-start" : "mb-6 flex justify-center"}>
           <div
             role="tablist"
             aria-label="Wall sections"
@@ -1243,7 +1261,7 @@ function Wall() {
                 fragments (12 or more); a short wall is quicker
                 to read than to search. The count in the hint
                 says why it appeared. */}
-            {!isTimeline && !isSimplicity && (wallCounts?.fragments ?? publicFragments.length) >= 12 && (
+            {!isTimeline && !isSimplicity && !isAlien && (wallCounts?.fragments ?? publicFragments.length) >= 12 && (
               <div className="mx-auto mb-6 max-w-xl">
                 <div className="glass flex items-center gap-2 rounded-full p-1.5 pl-4">
                   <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -1301,8 +1319,8 @@ function Wall() {
             )}
 
             {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (
-              <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : isSimplicity ? "mb-3 text-left text-[20px] font-semibold leading-tight" : "mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl"}>
-                {isTimeline ? "Signatures" : isSimplicity ? "Fragments" : "Guestbook — signatures from visitors"}
+              <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : isSimplicity || isAlien ? "mb-3 text-left text-[20px] font-semibold leading-tight" : "mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl"}>
+                {isTimeline ? "Signatures" : isSimplicity || isAlien ? "Fragments" : "Guestbook — signatures from visitors"}
               </h2>
             )}
 
@@ -1648,13 +1666,17 @@ function Wall() {
           leave pill on phones, clear of the Study Panel rail on
           the left. Dismissible for the session. Signed-in visitors go to their own
           wall, the owner never sees it. */}
-      {!isOwner && !ownerPending && !previewMode && (!createDismissed || isSimplicity || isTimeline) && !isProfileGrid && (
+      {!isOwner && !ownerPending && !previewMode && (!createDismissed || isSimplicity || isTimeline || isAlien) && !isProfileGrid && (
         <div
           className={`visitor-only preview-hide fixed bottom-[calc(env(safe-area-inset-bottom,0px)+68px)] right-3 z-50 flex items-center overflow-hidden rounded-full border shadow-lg sm:bottom-6 sm:right-6 ${
-            isSimplicity
-              ? "border-white bg-white text-black shadow-[0_10px_36px_rgba(255,255,255,0.28)]"
-              : isTimeline
-                ? "border-[#1d9bf0] bg-white text-[#0f1419] shadow-[0_10px_36px_rgba(29,155,240,0.35)]"
+            isSimpleWhite
+              ? "border-black bg-white text-black shadow-[0_10px_36px_rgba(0,0,0,0.18)]"
+              : isSimplicity
+                ? "border-white bg-white text-black shadow-[0_10px_36px_rgba(255,255,255,0.28)]"
+                : isAlien
+                ? "border-white bg-white text-[#052716] shadow-[0_12px_30px_rgba(0,0,0,0.55)]"
+                : isTimeline
+                  ? "border-[#1d9bf0] bg-white text-[#0f1419] shadow-[0_10px_36px_rgba(29,155,240,0.35)]"
                 : "border-border bg-card text-card-foreground"
           }`}
         >
@@ -1662,9 +1684,9 @@ function Wall() {
             <Link
               to="/$username"
               params={{ username: myProfile.username }}
-              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 text-[13px] font-semibold transition hover:opacity-80 ${isSimplicity || isTimeline ? "pr-4" : "pr-2"}`}
+              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 text-[13px] font-semibold transition hover:opacity-80 ${isSimplicity || isTimeline || isAlien ? "pr-4" : "pr-2"}`}
             >
-              <Sparkles className={`h-4 w-4 ${isSimplicity ? "text-black" : "text-primary"}`} aria-hidden />
+              <Sparkles className={`h-4 w-4 ${isSimplicity || isAlien ? "text-black" : "text-primary"}`} aria-hidden />
               My wall
             </Link>
           ) : (
@@ -1675,13 +1697,13 @@ function Wall() {
                   ? { theme: wallThemeName }
                   : undefined
               }
-              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 text-[13px] font-semibold transition hover:opacity-80 ${isSimplicity || isTimeline ? "pr-4" : "pr-2"}`}
+              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 text-[13px] font-semibold transition hover:opacity-80 ${isSimplicity || isTimeline || isAlien ? "pr-4" : "pr-2"}`}
             >
-              <Sparkles className={`h-4 w-4 ${isSimplicity ? "text-black" : "text-primary"}`} aria-hidden />
+              <Sparkles className={`h-4 w-4 ${isSimplicity || isAlien ? "text-black" : "text-primary"}`} aria-hidden />
               Create your wall
             </Link>
           )}
-          {!isSimplicity && !isTimeline && (
+          {!isSimplicity && !isTimeline && !isAlien && (
           <button
             type="button"
             aria-label="Hide create your wall"
@@ -1718,10 +1740,14 @@ function Wall() {
           aria-hidden={!showPill}
           tabIndex={showPill ? 0 : -1}
           className={`visitor-only preview-hide fixed z-50 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-semibold shadow-lg transition-all duration-300 motion-reduce:transition-none ${
-            isSimplicity
-              ? "border-white bg-white text-black shadow-[0_10px_36px_rgba(255,255,255,0.28)]"
-              : isTimeline
-                ? "border-[#1d9bf0] bg-[#1d9bf0] text-white shadow-[0_10px_36px_rgba(29,155,240,0.4)]"
+            isSimpleWhite
+              ? "border-black bg-[#0a0a0a] text-white shadow-[0_10px_36px_rgba(0,0,0,0.25)]"
+              : isSimplicity
+                ? "border-white bg-white text-black shadow-[0_10px_36px_rgba(255,255,255,0.28)]"
+                : isAlien
+                ? "border-[#baffd0] bg-gradient-to-br from-[#baffd0] to-[#57e88b] text-[#042716] shadow-[0_0_34px_rgba(57,255,136,0.45)]"
+                : isTimeline
+                  ? "border-[#1d9bf0] bg-[#1d9bf0] text-white shadow-[0_10px_36px_rgba(29,155,240,0.4)]"
                 : "border-transparent bg-primary text-primary-foreground sm:hidden"
           } ${
             showPill

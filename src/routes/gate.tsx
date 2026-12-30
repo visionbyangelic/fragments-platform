@@ -87,7 +87,7 @@ import {
 } from "@/lib/custom-theme";
 import { parseThemeOverrides } from "@/lib/theme-overrides";
 import { toast } from "sonner";
-import { Copy, Lock, Share2, ShieldCheck, Home, Inbox, Palette, User, Plus, Hourglass, Mail, BarChart3, Gamepad2, Trophy } from "lucide-react";
+import { ChevronDown, Copy, Lock, Share2, ShieldCheck, Home, Inbox, Palette, User, Plus, Hourglass, Mail, BarChart3, Gamepad2, Trophy } from "lucide-react";
 
 // Toasts dedupe by kind and message: tapping Share, Keep or a
 // switch five times replaces the one toast instead of stacking
@@ -627,6 +627,7 @@ function GatePage() {
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [socialDraft, setSocialDraft] = useState<Record<string, string>>({});
+  const [showMoreSocials, setShowMoreSocials] = useState(false);
   const [sections, setSections] = useState<WallSections>({});
   const [qotd, setQotd] = useState("");
   const [wallOpen, setWallOpen] = useState(true);
@@ -637,13 +638,9 @@ function GatePage() {
   const [savingEmail, setSavingEmail] = useState(false);
   const [reactionsEnabled, setReactionsEnabled] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
-  // Profile richness (migration 012): tagline, about, rules and
-  // the currently line. They save on their own button so a wall
-  // that has not applied the migration only fails these fields,
-  // never the whole settings save.
-  const [tagline, setTagline] = useState("");
-  const [about, setAbout] = useState("");
-  const [rules, setRules] = useState("");
+  // The currently line saves on its own button. Older tagline,
+  // about and rules values stay stored but are not shown or
+  // edited; the introduction is enough.
   const [currentlyLabel, setCurrentlyLabel] = useState("");
   const [currentlyText, setCurrentlyText] = useState("");
   const [savingExtras, setSavingExtras] = useState(false);
@@ -696,9 +693,6 @@ function GatePage() {
       setNewsletterOptIn(profile.newsletter_opt_in ?? false);
       setReactionsEnabled(profile.reactions_enabled ?? true);
       setCustomPrompt(profile.custom_prompt ?? "");
-      setTagline(profile.tagline ?? "");
-      setAbout(profile.about ?? "");
-      setRules(profile.rules ?? "");
       setCurrentlyLabel(profile.currently_label ?? "");
       setCurrentlyText(profile.currently_text ?? "");
     }
@@ -1078,6 +1072,31 @@ function GatePage() {
   const shareButtonLabel = canNativeShare() ? "Share my link" : "Copy link";
   const socialSaved: Record<string, string> = {};
   for (const l of parseSocialLinks(profile.social_links)) socialSaved[l.platform] = l.url;
+  // The five people reach for first stay open. Everything else
+  // waits behind More, so Find me elsewhere does not become a
+  // long form before the rest of Profile.
+  const commonSocialPlatforms = ["x", "instagram", "tiktok", "github", "youtube"] as const;
+  const commonSocials = commonSocialPlatforms.flatMap((platform) =>
+    SOCIAL_PLATFORMS.filter((p) => p.platform === platform),
+  );
+  const moreSocials = SOCIAL_PLATFORMS.filter(
+    (p) => !commonSocialPlatforms.includes(p.platform as (typeof commonSocialPlatforms)[number]),
+  );
+  const filledMoreSocials = moreSocials.filter((p) => socialDraft[p.platform]?.trim()).length;
+  const socialField = (p: (typeof SOCIAL_PLATFORMS)[number]) => (
+    <div key={p.platform} className="flex items-center gap-3">
+      <Label htmlFor={`social-${p.platform}`} className="w-20 shrink-0 text-sm">
+        {p.label}
+      </Label>
+      <Input
+        id={`social-${p.platform}`}
+        value={socialDraft[p.platform] ?? ""}
+        onChange={(e) => setSocialDraft({ ...socialDraft, [p.platform]: e.target.value })}
+        placeholder={p.placeholder}
+        className="bg-background/70"
+      />
+    </div>
+  );
   const draftEntries = (draft: Record<string, string>) =>
     JSON.stringify(
       Object.entries(draft)
@@ -1096,9 +1115,6 @@ function GatePage() {
     wallOpen !== profile.wall_open ||
     (hasRealEmail && emailNotifications !== (profile.email_notifications ?? true));
   const extrasDirty =
-    tagline !== (profile.tagline ?? "") ||
-    about !== (profile.about ?? "") ||
-    rules !== (profile.rules ?? "") ||
     currentlyLabel !== (profile.currently_label ?? "") ||
     currentlyText !== (profile.currently_text ?? "");
   const unanswered = questions.filter((q) => !q.answer).length;
@@ -1151,16 +1167,13 @@ function GatePage() {
     setSavingExtras(true);
     try {
       await updateProfile(profile!.id, {
-        tagline: tagline.trim() || null,
-        about: about.trim() || null,
-        rules: rules.trim() || null,
         currently_label: currentlyLabel.trim() || null,
         currently_text: currentlyText.trim() || null,
       });
-      notify.success("Profile extras saved");
+      notify.success("Currently saved");
       refreshProfile(session);
     } catch {
-      notify.error("Those extras need the database update first. Nothing changed");
+      notify.error("That needs the database update first. Nothing changed");
     } finally {
       setSavingExtras(false);
     }
@@ -2056,31 +2069,15 @@ function GatePage() {
             </div>
             <div className="space-y-4 rounded-3xl border border-border bg-background/40 p-5">
               <div>
-                <Label>Profile extras</Label>
+                <Label>Currently</Label>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  The words around your name: a tagline, an about card,
-                  your rules, and what you are currently into. Each one
-                  shows on your wall only when you fill it in. No
-                  picture needed; your theme carries the look.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="settings-tagline">Tagline</Label>
-                <Input
-                  id="settings-tagline"
-                  value={tagline}
-                  onChange={(e) => setTagline(e.target.value)}
-                  placeholder="she/her · computational neuroscience · soft heart"
-                  maxLength={80}
-                  className="bg-background/70"
-                />
-                <p className="text-xs text-muted-foreground">
-                  One short line under your name. {tagline.length}/80
+                  One small line about what you are into right now.
+                  It shows on your wall only when you fill it in.
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
                 <div className="space-y-2">
-                  <Label htmlFor="settings-currently-label">Currently</Label>
+                  <Label htmlFor="settings-currently-label">Label</Label>
                   <Input
                     id="settings-currently-label"
                     value={currentlyLabel}
@@ -2106,60 +2103,43 @@ function GatePage() {
                 Shown as one line on your wall, like "listening to" and
                 the song. Words only, no player.
               </p>
-              <div className="space-y-2">
-                <Label htmlFor="settings-about">About</Label>
-                <Textarea
-                  id="settings-about"
-                  value={about}
-                  onChange={(e) => setAbout(e.target.value)}
-                  placeholder="Who this wall belongs to, in your own words…"
-                  rows={3}
-                  maxLength={500}
-                  className="bg-background/70"
-                />
-                <p className="text-xs text-muted-foreground">{about.length}/500</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="settings-rules">Rules of this wall</Label>
-                <Textarea
-                  id="settings-rules"
-                  value={rules}
-                  onChange={(e) => setRules(e.target.value)}
-                  placeholder="Be kind. No spoilers. Anonymous honesty welcome…"
-                  rows={3}
-                  maxLength={500}
-                  className="bg-background/70"
-                />
-                <p className="text-xs text-muted-foreground">{rules.length}/500</p>
-              </div>
               <p className="text-xs text-muted-foreground">
-                Profile extras save on their own button in the bar
+                This saves on its own button in the bar
                 below, separate from the rest of your settings.
               </p>
             </div>
             <div className="space-y-3">
               <Label>Find me elsewhere</Label>
               <p className="text-xs text-muted-foreground">
-                For most, just your username works — type it alone and the
-                link is made for you. Spotify and LinkedIn need your full
-                profile link, so paste that in instead. Your website takes
-                a link or just your domain. Anything that does not match
-                is left out.
+                Just your username works for these. Anything that does
+                not match is left out.
               </p>
-              {SOCIAL_PLATFORMS.map((p) => (
-                <div key={p.platform} className="flex items-center gap-3">
-                  <Label htmlFor={`social-${p.platform}`} className="w-20 shrink-0 text-sm">
-                    {p.label}
-                  </Label>
-                  <Input
-                    id={`social-${p.platform}`}
-                    value={socialDraft[p.platform] ?? ""}
-                    onChange={(e) => setSocialDraft({ ...socialDraft, [p.platform]: e.target.value })}
-                    placeholder={p.placeholder}
-                    className="bg-background/70"
-                  />
+              {commonSocials.map(socialField)}
+              <button
+                type="button"
+                aria-expanded={showMoreSocials}
+                aria-controls="more-social-platforms"
+                onClick={() => setShowMoreSocials((open) => !open)}
+                className="flex min-h-11 w-full items-center justify-between rounded-2xl border border-border bg-background/50 px-4 text-sm font-semibold text-foreground transition hover:bg-background/80"
+              >
+                <span>
+                  More places
+                  {filledMoreSocials > 0 ? ` · ${filledMoreSocials} added` : ""}
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className={`h-4 w-4 transition-transform ${showMoreSocials ? "rotate-180" : ""}`}
+                />
+              </button>
+              {showMoreSocials && (
+                <div id="more-social-platforms" className="space-y-3 pt-1">
+                  <p className="text-xs text-muted-foreground">
+                    Spotify and LinkedIn need your full profile link.
+                    Your website takes a link or just your domain.
+                  </p>
+                  {moreSocials.map(socialField)}
                 </div>
-              ))}
+              )}
             </div>
             </section>
             <section id="gate-wall-settings" className="glass scroll-mt-20 space-y-6 rounded-4xl p-6 sm:p-8">

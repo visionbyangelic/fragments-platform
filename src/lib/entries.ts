@@ -61,7 +61,7 @@ const ENTRY_COLUMNS =
 
 export const FRAGMENT_COLORS = [
   { value: "blush", label: "Blush", token: "--frag-blush" },
-  { value: "lavender", label: "Lavender", token: "--frag-lavender" },
+  { value: "lavender", label: "Violet", token: "--frag-lavender" },
   { value: "lilac", label: "Lilac", token: "--frag-lilac" },
   { value: "sky", label: "Sky", token: "--frag-sky" },
   { value: "mint", label: "Mint", token: "--frag-mint" },
