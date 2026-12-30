@@ -277,11 +277,13 @@ export async function updateProfile(
 // A no-op for every other signed-in user (the database function checks
 // the caller's email).
 export async function claimAngelicProfile(): Promise<void> {
-  try {
-    await sb.rpc("claim_angelic_profile");
-  } catch {
-    /* not the owner, nothing to claim */
-  }
+  // The database function is a no-op for everyone but the
+  // owner, so a real error here means the linking step
+  // failed, not "not the owner". It used to be swallowed,
+  // which made an existing wall look unclaimed and brought
+  // the claim form back. Callers decide what a failure means.
+  const { error } = await sb.rpc("claim_angelic_profile");
+  if (error) throw error;
 }
 
 export async function reportWall(profileId: string, reason: string | null): Promise<void> {

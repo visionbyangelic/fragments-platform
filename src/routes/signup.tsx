@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   isReservedUsername,
@@ -53,6 +53,30 @@ function SignupPage() {
   // in localStorage at once, so Google and the confirmation
   // email both keep it.
   const [carried] = useState<string | null>(() => rememberThemeFromUrl());
+  const submitting = useRef(false);
+
+  // Already signed in? Account creation is done; the gate is
+  // the next step, whether the wall still needs claiming or
+  // is already live. Showing this form again is what made
+  // people ask why creating an account sent them back to
+  // sign in. A sign-up submitted here verifies itself below
+  // before navigating, so the listener stands aside while
+  // one is in flight.
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled && data.session && !submitting.current) {
+        navigate({ to: "/gate" });
+      }
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (s && !submitting.current) navigate({ to: "/gate" });
+    });
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate]);
 
   useEffect(() => {
     const name = normalizeUsername(username);
@@ -98,6 +122,7 @@ function SignupPage() {
       toast.error("Those passwords do not match");
       return;
     }
+    submitting.current = true;
     setBusy(true);
     try {
       mergePendingProfile({
@@ -121,16 +146,29 @@ function SignupPage() {
       if (!data.access_token || !data.refresh_token) {
         throw new Error("Sign up failed");
       }
-      const { error } = await supabase.auth.setSession({
+      const { data: set, error } = await supabase.auth.setSession({
         access_token: data.access_token,
         refresh_token: data.refresh_token,
       });
       if (error) throw error;
+      // Read the session back before moving: the gate must
+      // open for this new account, not bounce to sign in
+      // because the session had not landed yet.
+      const { data: readBack, error: readError } =
+        await supabase.auth.getSession();
+      if (readError) throw readError;
+      if (
+        !readBack.session ||
+        (set.user && readBack.session.user.id !== set.user.id)
+      ) {
+        throw new Error("Account created, but sign in did not stick. Sign in with your wall name.");
+      }
       toast.success("Account created. One last step: claim your wall");
       navigate({ to: "/gate" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sign up failed");
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }

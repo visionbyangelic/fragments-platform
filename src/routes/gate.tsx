@@ -104,11 +104,13 @@ function ClaimWallForm({
   email,
   googleName,
   onClaimed,
+  onSignOut,
 }: {
   userId: string;
   email?: string | null;
   googleName?: string | null;
   onClaimed: () => void;
+  onSignOut: () => Promise<void>;
 }) {
   const { setTheme } = useTheme();
   const navigate = useNavigate();
@@ -233,6 +235,15 @@ function ClaimWallForm({
 
   const linkName = normalizeUsername(username);
   const firstName = googleName?.split(" ")[0];
+  // The name remembered from before sign-up already has a
+  // wall. That wall belongs to some account, maybe this
+  // person's other sign-in, so say it plainly and offer the
+  // door back to sign-in instead of a bare "taken" that
+  // reads like the name they picked was stolen.
+  const pendingNameHasWall =
+    Boolean(pending.username) &&
+    normalizeUsername(pending.username ?? "") === linkName &&
+    state === "taken";
   // Warm cream, one card (V1, approved by Angelic 30 Dec 2026
   // after the pocket-of-notes shell read as mad ugly). The
   // link preview line explains itself, fields stay prefilled,
@@ -286,10 +297,38 @@ function ClaimWallForm({
           </div>
           <p className="mt-1.5 min-h-4 text-xs font-medium text-[#8a7466]" aria-live="polite">
             {state === "checking" && "Checking that name…"}
-            {state === "taken" && "That username is taken. Try another."}
+            {state === "taken" && !pendingNameHasWall && "That username is taken. Try another."}
             {state === "reserved" && "That name belongs to Fragments. Pick another one."}
             {state === "invalid" && "3 to 20 characters: small letters, numbers, underscores."}
           </p>
+          {pendingNameHasWall && (
+            <div className="mt-3 rounded-2xl bg-[#fdf6ec] px-4 py-3.5 text-[14px] leading-relaxed text-[#6b5546]">
+              <p>
+                <strong className="font-semibold">myfragment.link/{linkName}</strong>{" "}
+                already has a wall. If that wall is yours, you are
+                signed in with a different account. Sign out and
+                sign in the way you made it. If it is not yours,
+                pick a different name above.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    clearPendingProfile();
+                    await onSignOut();
+                    navigate({ to: "/login" });
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="mt-3 w-full rounded-full border-[1.5px] border-[#c65d3b] py-2.5 text-[14px] font-semibold text-[#c65d3b] disabled:opacity-50"
+              >
+                Sign out and sign in
+              </button>
+            </div>
+          )}
           <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[14px] leading-snug text-[#6b5546]">
             <input
               type="checkbox"
@@ -493,8 +532,19 @@ function PlatformSection() {
 
 function GatePage() {
   const navigate = useNavigate();
-  const { session, user, profile, loading, loadError, retry, refreshProfile, signOut } =
-    useSession();
+  const {
+    session,
+    user,
+    profile,
+    profileStatus,
+    profileUserId,
+    initialised,
+    loading,
+    loadError,
+    retry,
+    refreshProfile,
+    signOut,
+  } = useSession();
   const { setTheme } = useTheme();
   const [tab, setTab] = useState<"home" | "inbox" | "themes" | "profile" | "platform">("home");
   const [inboxTab, setInboxTab] = useState<"fragments" | "questions" | "memory">("fragments");
@@ -545,8 +595,15 @@ function GatePage() {
     [];
 
   useEffect(() => {
-    if (!loading && !user && !loadError) navigate({ to: "/login" });
-  }, [loading, user, loadError, navigate]);
+    // Only a settled "nobody is signed in" may bounce to the
+    // sign-in page. Before initialised, the stored session
+    // may not be read yet, or a Google return code may still
+    // be exchanging; bouncing then is what sent people who
+    // had just created an account back to sign in.
+    if (initialised && !loading && !user && !loadError) {
+      navigate({ to: "/login" });
+    }
+  }, [initialised, loading, user, loadError, navigate]);
 
   useEffect(() => {
     if (profile) {
@@ -787,7 +844,7 @@ function GatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, profileId, entries, sealed, questions]);
 
-  if (loading) {
+  if (loading || !initialised) {
     return (
       <div
         role="status"
@@ -801,7 +858,7 @@ function GatePage() {
       </div>
     );
   }
-  if (loadError && !profile) {
+  if (loadError && profileStatus !== "found") {
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-6 text-foreground">
         <div className="max-w-sm text-center">
@@ -828,7 +885,12 @@ function GatePage() {
     );
   }
   if (!user) return null;
-  if (!profile) {
+  // The claim form shows only on a confirmed "this account
+  // has no wall yet". Unknown, still loading, an error, or a
+  // status earned by a different account all keep it shut;
+  // reading any of those as "no wall" is what asked people
+  // who already picked a name to pick one again.
+  if (profileStatus === "none" && profileUserId === user.id && !profile) {
     return (
       <ClaimWallForm
         userId={user.id}
@@ -839,7 +901,22 @@ function GatePage() {
           null
         }
         onClaimed={() => refreshProfile(session)}
+        onSignOut={signOut}
       />
+    );
+  }
+  if (!profile) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background text-foreground"
+      >
+        <p className="flex items-center gap-2 text-muted-foreground">
+          <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+          Opening your gate…
+        </p>
+      </div>
     );
   }
 

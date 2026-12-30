@@ -110,8 +110,14 @@ export function CuteAuthShell({
     <div
       className="frag-auth"
       style={{
+        // The one and only scroller on this page. The canvas
+        // below is 844 tall, so on a shorter screen (or with
+        // the keyboard up) the whole design scrolls as one
+        // piece, pocket included, instead of the pocket
+        // trapping the drag in its own little scroll box.
         height: "100dvh",
         overflowY: "auto",
+        overflowX: "clip",
         overscrollBehavior: "contain",
         background: PAPER,
       }}
@@ -124,7 +130,12 @@ export function CuteAuthShell({
           width: "min(390px, 100%)",
           height: "max(844px, 100dvh)",
           margin: "0 auto",
-          overflow: "hidden",
+          // Visible, not hidden: when the forgot-password or
+          // resend box opens, the pocket grows past the canvas
+          // and the page scroller above must be able to reach
+          // it. At 844 nothing moves; the pocket still runs
+          // off the bottom exactly as drawn.
+          overflow: "visible",
           lineHeight: "normal",
           background: PAPER,
           color: INK,
@@ -181,24 +192,32 @@ export function CuteAuthShell({
         )}
 
         {/* The pocket, running off the bottom edge exactly as
-            drawn. The inside scrolls only when extra boxes
-            (forgot password, resend) open below the form. */}
+            drawn: at least tall enough to end 30px past the
+            canvas, and taller when extra boxes (forgot
+            password, resend) open below the form. It never
+            scrolls on its own; dragging anywhere on it
+            scrolls the page. */}
         <div
           style={{
             position: "absolute",
             left: 12,
             right: 12,
             top: variant === "signup" ? 212 : 360,
-            bottom: -30,
+            minHeight: `calc(max(844px, 100dvh) - ${
+              (variant === "signup" ? 212 : 360) - 30
+            }px)`,
             background: POCKET,
             color: "#fff",
             borderRadius: "18px 18px 56px 56px",
             padding: 10,
+            boxSizing: "border-box",
           }}
         >
           <div
             style={{
-              height: "100%",
+              minHeight: `calc(max(844px, 100dvh) - ${
+                (variant === "signup" ? 212 : 360) - 10
+              }px)`,
               boxSizing: "border-box",
               border: "2px dashed rgba(255,255,255,.6)",
               borderRadius: "12px 12px 48px 48px",
@@ -206,8 +225,6 @@ export function CuteAuthShell({
               display: "flex",
               flexDirection: "column",
               gap: 10,
-              overflowY: "auto",
-              overscrollBehavior: "contain",
             }}
           >
             {children}

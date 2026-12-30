@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   CuteAuthShell,
@@ -44,19 +44,59 @@ function LoginPage() {
   // account lands here; the theme they loved is remembered in
   // case this account has not claimed its wall yet.
   const [carried] = useState<string | null>(() => rememberThemeFromUrl());
+  const submitting = useRef(false);
+
+  // Already signed in? This page has nothing to ask. Go
+  // straight to the gate instead of showing a sign-in form
+  // to a person whose account is already open, which reads
+  // as "it forgot me". A sign-in submitted here verifies
+  // itself below before navigating, so the listener stands
+  // aside while one is in flight.
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled && data.session && !submitting.current) {
+        navigate({ to: "/gate" });
+      }
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (s && !submitting.current) navigate({ to: "/gate" });
+    });
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate]);
+
+  // The session must be readable back, as the same account,
+  // before the gate is asked to open. Navigating on trust is
+  // how a fresh sign-in could land on a gate that still saw
+  // nobody and bounced straight back here.
+  async function verifySession(expectedUserId?: string) {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      throw new Error("Sign in did not stick. Try again.");
+    }
+    if (expectedUserId && data.session.user.id !== expectedUserId) {
+      throw new Error("Sign in did not stick. Try again.");
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    submitting.current = true;
     setBusy(true);
     try {
       const value = login.trim();
       if (value.includes("@")) {
         // Email sign-in goes straight to Supabase, as before.
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: value,
           password,
         });
         if (error) throw error;
+        await verifySession(data.user?.id);
       } else {
         // A wall name: the server finds the account's email and signs
         // in with it, so the email never reaches the browser.
@@ -74,11 +114,12 @@ function LoginPage() {
         if (!data.access_token || !data.refresh_token) {
           throw new Error("Sign in failed");
         }
-        const { error } = await supabase.auth.setSession({
+        const { data: set, error } = await supabase.auth.setSession({
           access_token: data.access_token,
           refresh_token: data.refresh_token,
         });
         if (error) throw error;
+        await verifySession(set.user?.id);
       }
       navigate({ to: "/gate" });
     } catch (err) {
@@ -93,6 +134,7 @@ function LoginPage() {
         toast.error(message);
       }
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
