@@ -705,14 +705,10 @@ export function themeDef(name: string): ThemeDef | undefined {
   return THEMES.find((t) => t.name === name) ?? LEGACY_THEMES.find((t) => t.name === name);
 }
 
-// A new wall is born in a random theme — there is no fixed default.
-// The pool is the current gallery (the 20 presets), not the
-// Classics and not the retired lookalikes, so every new wall starts
-// on something designed.
-export function randomThemeName(): ThemeName {
-  const pool = THEMES.filter((t) => !t.retired);
-  return pool[Math.floor(Math.random() * pool.length)].name;
-}
+// A new wall starts in Timeline unless the person arrived
+// through a wall whose theme was carried into sign-up. That
+// carried theme wins; this is only the no-choice default.
+export const NEW_WALL_THEME: ThemeName = "timeline";
 
 // "custom" is not a preset: it means the owner picked their own three
 // colours, stored on the profile as custom_theme. It is a valid theme

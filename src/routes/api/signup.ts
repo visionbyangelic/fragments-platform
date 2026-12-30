@@ -3,7 +3,7 @@ import type {} from "@tanstack/react-start";
 import { internalEmailFor } from "@/lib/auth-email";
 import { isReservedUsername, USERNAME_RE } from "@/lib/platform";
 import { carriedTheme } from "@/lib/pending-wall";
-import { randomThemeName } from "@/lib/themes";
+import { NEW_WALL_THEME } from "@/lib/themes";
 
 // POST /api/signup — create a wall with just a username and
 // password, no email (Angelic, 30 Dec 2026). Supabase Auth
@@ -144,7 +144,7 @@ export const Route = createFileRoute("/api/signup")({
           username: name,
           display_name: name,
           auth_user_id: userId,
-          theme: theme ?? randomThemeName(),
+          theme: theme ?? NEW_WALL_THEME,
           custom_theme: null,
         });
         let profileCreated = !profileError;

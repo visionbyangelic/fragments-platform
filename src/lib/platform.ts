@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { isThemeName, randomThemeName } from "@/lib/themes";
+import { isThemeName, NEW_WALL_THEME } from "@/lib/themes";
 import type { CustomTheme } from "@/lib/custom-theme";
 import type { ThemeOverrides } from "@/lib/theme-overrides";
 import type { SocialLink, WallSections } from "@/lib/social";
@@ -248,7 +248,7 @@ export async function createProfile(input: {
       username,
       display_name: input.display_name.trim(),
       auth_user_id: input.auth_user_id,
-      theme: isThemeName(input.theme) ? input.theme : randomThemeName(),
+      theme: isThemeName(input.theme) ? input.theme : NEW_WALL_THEME,
       custom_theme: input.custom_theme ?? null,
     })
     .select(PUBLIC_PROFILE_COLUMNS)

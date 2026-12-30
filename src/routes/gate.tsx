@@ -118,7 +118,7 @@ function ClaimWallForm({
   // The theme of the wall they fell for before signing up,
   // carried through Google or email in localStorage. Their
   // wall is born wearing it; an unknown or retired name in
-  // storage is ignored and the usual random theme stands.
+  // storage is ignored and Timeline, the new-wall default, stands.
   const carried = carriedTheme(pending.theme);
   const [username, setUsername] = useState<string>(pending.username ?? "");
   const [displayName, setDisplayName] = useState<string>(
@@ -2165,7 +2165,7 @@ function GatePage() {
               Your wall is live. Make it yours.
             </DialogTitle>
             <DialogDescription>
-              Your wall was born in a random theme. Take a minute to make
+              Take a minute to make
               it yours: pick a theme you love, add a bio, set your
               question of the day. Then share your link, because that
               is the moment your wall comes alive.
