@@ -132,8 +132,12 @@ function ClaimWallForm({
   // records permission to use it for updates (30 Dec 2026).
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
 
-  // Google gives a name and an email but no wall address, and the
-  // address must be unique, so this one step stays. Everything
+  // This form is recovery now, not a step everyone passes
+  // through. Username sign-up creates the wall with the
+  // account, and a username typed before Google is created
+  // on the return. It shows only when no name was picked
+  // (plain Google) or the picked name could not be created.
+  // Everything
   // else is prefilled: display name from the Google profile, and
   // a suggested username from the email (or name) that is checked
   // against taken names, with a number added until one is free.
@@ -245,11 +249,14 @@ function ClaimWallForm({
     normalizeUsername(pending.username ?? "") === linkName &&
     state === "taken";
   // Warm cream, one card (V1, approved by Angelic 30 Dec 2026
-  // after the pocket-of-notes shell read as mad ugly). The
+  // after the pocket-of-notes shell read as mad ugly). Height
+  // is capped at the screen so this box itself scrolls: the
+  // body never scrolls, and a min-height box just grew past
+  // it and clipped the Claim button out of reach. The
   // link preview line explains itself, fields stay prefilled,
   // one tap still claims. Logic unchanged.
   return (
-    <div className="min-h-[100dvh] overflow-y-auto bg-[#fdf6ec] px-5 py-7 text-[#3d2c22]">
+    <div className="h-[100dvh] max-h-[100dvh] touch-pan-y overflow-y-auto overscroll-contain bg-[#fdf6ec] px-5 py-7 text-[#3d2c22]">
       <p className="text-center font-serif text-[20px] font-bold tracking-tight">
         fragments<span className="text-[#c65d3b]">.</span>
       </p>
@@ -258,7 +265,7 @@ function ClaimWallForm({
           {firstName ? `Welcome, ${firstName}` : "Welcome"}
         </h1>
         <p className="mt-2.5 text-[15px] leading-relaxed text-[#8a7466]">
-          One last step. Pick the name people see and the link they tap.
+          Pick the name people see and the link they tap.
         </p>
         <p className="mt-6 overflow-hidden text-ellipsis whitespace-nowrap rounded-2xl bg-[#fdf6ec] px-3.5 py-3.5 text-[12.5px]">
           <strong className="font-semibold">myfragment.link/{linkName || "yourname"}</strong>
@@ -849,7 +856,7 @@ function GatePage() {
       <div
         role="status"
         aria-busy="true"
-        className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background text-foreground"
+        className="flex h-[100dvh] max-h-[100dvh] touch-pan-y items-center justify-center overflow-y-auto overscroll-contain bg-background py-6 text-foreground"
       >
         <p className="flex items-center gap-2 text-muted-foreground">
           <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
@@ -860,7 +867,7 @@ function GatePage() {
   }
   if (loadError && profileStatus !== "found") {
     return (
-      <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-6 text-foreground">
+      <div className="flex h-[100dvh] max-h-[100dvh] touch-pan-y items-center justify-center overflow-y-auto overscroll-contain bg-background px-6 py-6 text-foreground">
         <div className="max-w-sm text-center">
           <p className="text-lg font-semibold">Your gate did not open</p>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -910,7 +917,7 @@ function GatePage() {
       <div
         role="status"
         aria-busy="true"
-        className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background text-foreground"
+        className="flex h-[100dvh] max-h-[100dvh] touch-pan-y items-center justify-center overflow-y-auto overscroll-contain bg-background py-6 text-foreground"
       >
         <p className="flex items-center gap-2 text-muted-foreground">
           <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
@@ -1281,7 +1288,7 @@ function GatePage() {
         </div>
       </nav>
 
-      <main className="mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-5 pb-8 pt-2 [overscroll-behavior:contain] sm:px-6">
+      <main className="mx-auto min-h-0 w-full max-w-6xl flex-1 touch-pan-y overflow-y-auto px-5 pb-8 pt-2 [overscroll-behavior:contain] sm:px-6">
         {tab === "home" && (
           <div className="space-y-8">
             <div>

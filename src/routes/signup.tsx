@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import {
   PENDING_PROFILE_KEY,
+  clearPendingProfile,
   mergePendingProfile,
   rememberThemeFromUrl,
 } from "@/lib/pending-wall";
@@ -55,9 +56,8 @@ function SignupPage() {
   const [carried] = useState<string | null>(() => rememberThemeFromUrl());
   const submitting = useRef(false);
 
-  // Already signed in? Account creation is done; the gate is
-  // the next step, whether the wall still needs claiming or
-  // is already live. Showing this form again is what made
+  // Already signed in? Account creation is done; their gate
+  // is the next step. Showing this form again is what made
   // people ask why creating an account sent them back to
   // sign in. A sign-up submitted here verifies itself below
   // before navigating, so the listener stands aside while
@@ -135,12 +135,13 @@ function SignupPage() {
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: name, password }),
+        body: JSON.stringify({ username: name, password, theme: carried }),
       });
       const data = (await res.json()) as {
         error?: string;
         access_token?: string;
         refresh_token?: string;
+        profile_created?: boolean;
       };
       if (!res.ok) throw new Error(data.error ?? "Sign up failed");
       if (!data.access_token || !data.refresh_token) {
@@ -163,7 +164,19 @@ function SignupPage() {
       ) {
         throw new Error("Account created, but sign in did not stick. Sign in with your wall name.");
       }
-      toast.success("Account created. One last step: claim your wall");
+      if (data.profile_created) {
+        // The wall was created with the account, in the name
+        // they just picked. Nothing is left to claim, so the
+        // remembered name and theme have done their job.
+        clearPendingProfile();
+        toast.success("Your wall is live");
+      } else {
+        // Rare recovery: account made, wall not. The gate
+        // claim form stays as the way back, prefilled.
+        toast.error(
+          "Account created, but your wall needs one more step in your gate.",
+        );
+      }
       navigate({ to: "/gate" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sign up failed");
@@ -175,9 +188,11 @@ function SignupPage() {
 
   async function handleGoogle() {
     // The typed username rides through the Google redirect in
-    // the same pending-profile slot the email path uses, so the
-    // claim form after the return is already filled with it.
-    // Before this, tapping Google silently threw the name away.
+    // the same pending-profile slot the password path uses.
+    // On the return their wall is created from it at once if
+    // it is still free, so Google people who picked a name
+    // skip the claim form too. Before this, tapping Google
+    // silently threw the name away.
     const name = normalizeUsername(username);
     if (name) {
       if (!USERNAME_RE.test(name)) {

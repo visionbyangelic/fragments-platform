@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { internalEmailFor } from "@/lib/auth-email";
 import { isReservedUsername, USERNAME_RE } from "@/lib/platform";
+import { carriedTheme } from "@/lib/pending-wall";
+import { randomThemeName } from "@/lib/themes";
 
 // POST /api/signup — create a wall with just a username and
 // password, no email (Angelic, 30 Dec 2026). Supabase Auth
@@ -42,6 +44,10 @@ export const Route = createFileRoute("/api/signup")({
         }
         const username = (body as { username?: unknown })?.username;
         const password = (body as { password?: unknown })?.password;
+        // The look of the wall they came from, if they tapped
+        // Create your wall on one. Only a real, currently
+        // offered theme is honoured; anything else is ignored.
+        const theme = carriedTheme((body as { theme?: unknown })?.theme);
         if (typeof username !== "string" || typeof password !== "string") {
           return json({ error: "Bad request" }, 400);
         }
@@ -109,18 +115,58 @@ export const Route = createFileRoute("/api/signup")({
         }
 
         const email = internalEmailFor(name);
-        const { error: createError } = await admin.auth.admin.createUser({
-          email,
-          password,
-          email_confirm: true,
-          user_metadata: { username: name, username_only: true },
-        });
-        if (createError) {
-          const taken = /already|exists|registered/i.test(createError.message);
+        const { data: created, error: createError } =
+          await admin.auth.admin.createUser({
+            email,
+            password,
+            email_confirm: true,
+            user_metadata: { username: name, username_only: true },
+          });
+        if (createError || !created?.user) {
+          const taken =
+            !!createError &&
+            /already|exists|registered/i.test(createError.message);
           return json(
             { error: taken ? "That username is taken" : "Sign up failed. Try again." },
             taken ? 409 : 500,
           );
+        }
+        const userId = created.user.id;
+
+        // The wall is born with the account. Display name
+        // starts as the username they picked; newsletter
+        // consent stays off (the column default) because
+        // sign-up never asked. The username unique constraint
+        // is the last word in a race: whoever inserts first
+        // owns the name, and the loser's account is removed
+        // again so no half-made sign-in is left behind.
+        const { error: profileError } = await admin.from("profiles").insert({
+          username: name,
+          display_name: name,
+          auth_user_id: userId,
+          theme: theme ?? randomThemeName(),
+          custom_theme: null,
+        });
+        let profileCreated = !profileError;
+        if (profileError) {
+          const { error: deleteError } =
+            await admin.auth.admin.deleteUser(userId);
+          if (!deleteError) {
+            const taken = profileError.code === "23505";
+            return json(
+              {
+                error: taken
+                  ? "That username is taken"
+                  : "Your wall could not be created. Try again.",
+              },
+              taken ? 409 : 500,
+            );
+          }
+          // The account exists but its wall does not, and the
+          // account could not be undone. Hand back a session
+          // anyway: the gate's claim form is the recovery for
+          // exactly this, prefilled with the name they picked.
+          profileCreated = false;
         }
 
         const { data, error } = await admin.auth.signInWithPassword({
@@ -136,6 +182,7 @@ export const Route = createFileRoute("/api/signup")({
         return json({
           access_token: data.session.access_token,
           refresh_token: data.session.refresh_token,
+          profile_created: profileCreated,
         });
       },
     },

@@ -3,10 +3,19 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import {
   claimAngelicProfile,
+  createProfile,
   fetchProfileByAuthUserId,
+  isReservedUsername,
+  isUsernameAvailable,
+  normalizeUsername,
+  USERNAME_RE,
   type Profile,
 } from "@/lib/platform";
-import { clearPendingProfile } from "@/lib/pending-wall";
+import {
+  carriedTheme,
+  clearPendingProfile,
+  readPendingProfile,
+} from "@/lib/pending-wall";
 
 // A stalled token refresh or a held auth lock can leave these
 // promises unsettled forever, which used to mean an endless
@@ -69,6 +78,11 @@ export function useSession() {
   // signed-out visitors to /login wait for this.
   const [initialised, setInitialised] = useState(false);
   const claimedFor = useRef<string | null>(null);
+  // One automatic wall creation per account and picked name.
+  // Auth events repeat; a name that was taken or a create
+  // that failed must not be retried on every event. The
+  // claim form is the recovery for those.
+  const autoCreateTried = useRef<string | null>(null);
   // Every lookup takes a number. Only the newest lookup may
   // write state, so a slow answer for a previous account (or
   // a signed-out moment) can never land on top of the current
@@ -123,6 +137,54 @@ export function useSession() {
         );
       }
       if (!current()) return;
+      if (!found && !claimError) {
+        // They already picked a username before signing in
+        // (typed on the sign-up page, then Continue with
+        // Google). Asking them to pick it again on a claim
+        // page is pointless (Angelic, 30 Dec 2026): if the
+        // name is still free, their wall is created from it
+        // right here and the gate opens on their account.
+        // Taken, invalid, or a failed create falls through
+        // to the claim form, which is recovery only now.
+        const pending = readPendingProfile();
+        const picked = normalizeUsername(pending.username ?? "");
+        const attemptKey = `${userId}:${picked}`;
+        if (
+          picked &&
+          USERNAME_RE.test(picked) &&
+          !isReservedUsername(picked) &&
+          autoCreateTried.current !== attemptKey
+        ) {
+          autoCreateTried.current = attemptKey;
+          try {
+            if (await withTimeout(isUsernameAvailable(picked), "Opening your gate")) {
+              const carried = carriedTheme(pending.theme);
+              const created = await withTimeout(
+                createProfile({
+                  username: picked,
+                  display_name: pending.display_name?.trim() || picked,
+                  auth_user_id: userId,
+                  ...(carried ? { theme: carried } : {}),
+                }),
+                "Opening your gate",
+              );
+              if (!current()) return;
+              // Read the owner's own row back, so the gate
+              // gets every owner-only field, not the public
+              // shape the insert returned.
+              found =
+                (await withTimeout(
+                  fetchProfileByAuthUserId(userId),
+                  "Opening your gate",
+                ).catch(() => null)) ?? created;
+            }
+          } catch {
+            // Recovery below: claim form, prefilled.
+            found = null;
+          }
+          if (!current()) return;
+        }
+      }
       if (found) {
         setProfile(found);
         setProfileStatus("found");
@@ -231,6 +293,7 @@ export function useSession() {
   const signOut = useCallback(async () => {
     generation.current++;
     claimedFor.current = null;
+    autoCreateTried.current = null;
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);
