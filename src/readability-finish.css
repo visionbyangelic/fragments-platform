@@ -295,3 +295,75 @@ html[data-theme] .wall-page header nav a.wall-gate-action[class*="bg-card"] {
   font-size: 13px;
   line-height: 1;
 }
+
+/* Decorations actually move (30 Dec 2026). The default new
+   wall wears hearts, stars and flowers; each motif gets its
+   own little animation instead of one slow shared drift, and
+   owner-picked decorations sit above card edges (pointer
+   events stay off) at an opacity you can see, instead of
+   vanishing behind full-width phone cards. */
+html[data-override-decorations] .wall-page .wall-decorations,
+html[data-theme] .gate-page .wall-decorations {
+  z-index: 5;
+}
+html[data-theme] .wall-page .wall-decorations .decor,
+html[data-theme] .gate-page .wall-decorations .decor {
+  animation-duration: var(--decor-duration, 7s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+html[data-override-decorations] .wall-page .wall-decorations .decor {
+  width: 30px !important;
+  height: 30px !important;
+  max-width: 30px;
+  max-height: 30px;
+  opacity: 0.55;
+}
+.wall-decorations .decor[data-motif="hearts"] {
+  animation-name: decor-heartbeat;
+}
+.wall-decorations .decor[data-motif="stars"],
+.wall-decorations .decor[data-motif="sparkles"] {
+  animation-name: decor-twinkle;
+}
+.wall-decorations .decor[data-motif="flowers"],
+.wall-decorations .decor[data-motif="daisies"] {
+  animation-name: decor-sway;
+}
+.wall-decorations .decor[data-motif="clouds"] {
+  animation-name: decor-drift;
+}
+.wall-decorations .decor[data-motif="butterflies"] {
+  animation-name: decor-flutter;
+}
+@keyframes decor-heartbeat {
+  0%, 100% { transform: translateY(0) rotate(var(--decor-rot, 0deg)) scale(1); }
+  18% { transform: translateY(-7px) rotate(var(--decor-rot, 0deg)) scale(1.14); }
+  36% { transform: translateY(-3px) rotate(var(--decor-rot, 0deg)) scale(1.02); }
+  54% { transform: translateY(-9px) rotate(var(--decor-rot, 0deg)) scale(1.12); }
+}
+@keyframes decor-twinkle {
+  0%, 100% { transform: translateY(0) rotate(var(--decor-rot, 0deg)) scale(0.88); opacity: 0.35; }
+  50% { transform: translateY(-10px) rotate(calc(var(--decor-rot, 0deg) + 18deg)) scale(1.12); opacity: 0.75; }
+}
+@keyframes decor-sway {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--decor-rot, 0deg) - 10deg)); }
+  50% { transform: translateY(-9px) rotate(calc(var(--decor-rot, 0deg) + 14deg)); }
+}
+@keyframes decor-drift {
+  0%, 100% { transform: translate(0, 0) rotate(var(--decor-rot, 0deg)); }
+  50% { transform: translate(12px, -6px) rotate(var(--decor-rot, 0deg)); }
+}
+@keyframes decor-flutter {
+  0%, 100% { transform: translate(0, 0) rotate(var(--decor-rot, 0deg)) scaleX(1); }
+  25% { transform: translate(6px, -10px) rotate(calc(var(--decor-rot, 0deg) + 10deg)) scaleX(0.72); }
+  50% { transform: translate(12px, -4px) rotate(var(--decor-rot, 0deg)) scaleX(1); }
+  75% { transform: translate(6px, -12px) rotate(calc(var(--decor-rot, 0deg) - 10deg)) scaleX(0.72); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .wall-page .wall-decorations .decor,
+  html[data-theme] .gate-page .wall-decorations .decor {
+    animation: none;
+  }
+}

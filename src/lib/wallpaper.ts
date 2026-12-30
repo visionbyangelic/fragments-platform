@@ -6,6 +6,7 @@
 // decorations stay exactly as they are.
 import { supabase } from "@/integrations/supabase/client";
 import { LEGACY_THEMES, THEMES } from "@/lib/themes";
+import { DEFAULT_AVATAR_URL } from "@/lib/default-wall";
 
 const BUCKET = "wallpapers";
 const AVATAR_BUCKET = "avatars";
@@ -50,6 +51,13 @@ export function isWallpaperUrl(url: string): boolean {
       parsed.pathname.startsWith(`/storage/v1/object/public/${AVATAR_BUCKET}/`)) &&
     /\.(jpe?g|png|webp|gif)$/i.test(parsed.pathname)
   );
+}
+
+/** A profile picture is either the owner's own upload in our
+    storage, or the one shared default picture in the repo.
+    The exact shared path only; no other local path passes. */
+export function isAvatarUrl(url: string): boolean {
+  return url === DEFAULT_AVATAR_URL || isWallpaperUrl(url);
 }
 
 /** The dark scrim that sits between a wallpaper picture and the

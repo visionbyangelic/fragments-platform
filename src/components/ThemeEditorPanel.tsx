@@ -10,6 +10,7 @@ import { deleteWallpaperByUrl, themeOwnsWallpaper, uploadTimelineImage, uploadWa
 import { loadAllFonts } from "@/lib/fonts";
 import { COVER_PRESETS, TEXT_COVER_MAX, TEXT_COVER_SWATCHES, coverPresetFromValue, coverStyle, encodeTextCover, textCoverFromValue, type CoverPresetName, type TextCoverSwatchName } from "@/lib/covers";
 import { ThemePicker, ThemeSaveBar } from "@/components/ThemePicker";
+import { DEFAULT_AVATAR_URL } from "@/lib/default-wall";
 import { ThemeEditor } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -195,13 +196,19 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setTimelineError(null);
     try {
       await updateProfile(profile.id, {
-        [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]: null,
+        [kind === "banner" ? "timeline_banner_url" : "timeline_avatar_url"]:
+          kind === "avatar" ? DEFAULT_AVATAR_URL : null,
       });
       // Removing a profile picture only clears it from the
       // profile. The stored picture itself is not deleted.
       if (kind === "banner") await deleteWallpaperByUrl(previous);
-      setTimelineUrls((u) => ({ ...u, [kind]: null }));
-      toast.success(kind === "banner" ? "Banner removed" : "Profile picture removed");
+      setTimelineUrls((u) => ({
+        ...u,
+        [kind]: kind === "avatar" ? DEFAULT_AVATAR_URL : null,
+      }));
+      toast.success(
+        kind === "banner" ? "Banner removed" : "Back to the default picture",
+      );
       refreshProfile(session);
       onSaved?.();
     } catch {
@@ -300,76 +307,50 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
 
   return (
     <div className="space-y-6">
+      <section className="rounded-3xl border border-border bg-background/40 p-4" aria-label="Current look">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Current look
+        </p>
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className="font-serif text-2xl leading-tight">
+            {savedTheme === CUSTOM_THEME_NAME ? "Your custom colours" : themeLabel(savedTheme)}
+          </p>
+          {draftTheme !== savedTheme ? (
+            <span className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
+              Previewing {draftTheme === CUSTOM_THEME_NAME ? "your custom colours" : themeLabel(draftTheme)}
+            </span>
+          ) : (
+            <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground">
+              Saved
+            </span>
+          )}
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {savedTheme === "timeline"
+            ? "Twitter with the shared cat cover and glasses-cat picture. They are one shared file each, not stored per wall."
+            : "Pick a layout below. Pictures and fine-tuning are optional."}
+        </p>
+      </section>
+
       <ThemePicker
         value={draftTheme}
         savedValue={savedTheme}
         onChange={setDraftTheme}
         customTheme={draftCustom}
+        simple
       />
-
-      {draftTheme === CUSTOM_THEME_NAME && (
-        <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
-          <p className="text-sm font-medium">Custom editor — your colours</p>
-          <p className="text-xs text-muted-foreground">
-            This is an editor, not a preset theme. Pick three colours
-            and the whole wall follows them. The preview changes as
-            you pick, and nothing is saved until Save theme below.
-          </p>
-          {(
-            [
-              ["bg", "Background", "The page behind everything"],
-              ["accent", "Accent", "Buttons, links and highlights"],
-              ["ink", "Text", "The writing on the wall"],
-            ] as const
-          ).map(([key, label, blurb]) => (
-            <div key={key} className="flex items-center gap-3">
-              <input
-                type="color"
-                value={draftCustom[key]}
-                onChange={(e) =>
-                  setDraftCustom({ ...draftCustom, [key]: e.target.value })
-                }
-                aria-label={label}
-                className="h-11 w-12 shrink-0 cursor-pointer rounded-full border border-border bg-transparent p-1"
-              />
-              <div className="min-w-0">
-                <Label className="text-sm">{label}</Label>
-                <p className="truncate text-xs text-muted-foreground">
-                  {blurb} · {draftCustom[key]}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <ThemeEditor
-        theme={draftTheme}
-        overrides={draftOverrides}
-        onChange={setDraftOverrides}
-        showColors={draftTheme !== CUSTOM_THEME_NAME}
-      />
-
-      {draftTheme !== savedTheme && draftOverrides && (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Your saved tweaks come with you to this theme, the same
-          way they do from the wall's theme sheet. Nothing is
-          deleted. Use Reset to theme defaults below if you want
-          this theme exactly as it comes.
-        </p>
-      )}
 
       {(draftTheme === "timeline" || draftTheme === "profile-grid") && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
-          <p className="text-sm font-medium">{draftTheme === "timeline" ? "Twitter pictures" : "Profile picture"}</p>
+          <p className="text-sm font-medium">{draftTheme === "timeline" ? "Pictures (optional)" : "Profile picture (optional)"}</p>
           <p className="text-xs text-muted-foreground">
             {draftTheme === "timeline"
-              ? "Twitter is a profile feed, so it gets a cover and a profile picture. Pick a cover below, upload your own profile picture. They show on Twitter and Instagram only, and wait here if you switch away and back."
-              : "Instagram is a profile page, so it gets a round profile picture, the same one Twitter uses. It shows on those two themes only and waits here if you switch away and back."}
+              ? "Your wall starts with the shared cat cover and glasses-cat picture, one file for everybody. Change either only if you want your own. Your own profile picture is shrunk before upload."
+              : "Your wall starts with the shared glasses-cat picture, one file for everybody. Change it only if you want your own; yours is shrunk before upload and shared with Twitter."}
           </p>
           {draftTheme === "timeline" && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Cover</p>
+              <p className="text-xs font-medium text-muted-foreground">Cover (optional)</p>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cover">
                 {COVER_PRESETS.map((cover) => {
                   const selected = coverPresetFromValue(timelineUrls.banner)?.name === cover.name;
@@ -490,18 +471,20 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
             >
               {timelineBusy === "avatar"
                 ? "Uploading…"
-                : timelineUrls.avatar
-                  ? "Change profile picture"
-                  : "Add a profile picture"}
+                : timelineUrls.avatar === DEFAULT_AVATAR_URL
+                  ? "Use my own picture"
+                  : timelineUrls.avatar
+                    ? "Change profile picture"
+                    : "Add a profile picture"}
             </Button>
-            {timelineUrls.avatar ? (
+            {timelineUrls.avatar && timelineUrls.avatar !== DEFAULT_AVATAR_URL ? (
               <Button
                 variant="ghost"
                 disabled={timelineBusy !== null}
                 onClick={() => handleRemoveTimeline("avatar")}
                 className="rounded-full"
               >
-                Remove picture
+                Use default picture
               </Button>
             ) : null}
           </div>
@@ -519,6 +502,92 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
             <p className="text-xs text-destructive">{timelineError}</p>
           ) : null}
         </div>
+      )}
+
+      <details
+        className="group rounded-3xl border border-border bg-background/40"
+        open={draftTheme === CUSTOM_THEME_NAME || undefined}
+      >
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block text-sm font-semibold">Make it yours</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Colours, typography, decorations, cards and wallpaper
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground group-open:hidden">
+            Open
+          </span>
+          <span className="hidden shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground group-open:block">
+            Close
+          </span>
+        </summary>
+        <div className="space-y-6 border-t border-border p-4">
+          {draftTheme !== CUSTOM_THEME_NAME ? (
+            <button
+              type="button"
+              onClick={() => setDraftTheme(CUSTOM_THEME_NAME)}
+              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-card/60 px-4 py-3 text-left transition hover:bg-card"
+            >
+              <span>
+                <span className="block text-sm font-semibold">Custom colours</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  Build the wall from your own three colours.
+                </span>
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-primary">Open editor</span>
+            </button>
+          ) : null}
+      {draftTheme === CUSTOM_THEME_NAME && (
+        <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
+          <p className="text-sm font-medium">Custom editor — your colours</p>
+          <p className="text-xs text-muted-foreground">
+            This is an editor, not a preset theme. Pick three colours
+            and the whole wall follows them. The preview changes as
+            you pick, and nothing is saved until Save theme below.
+          </p>
+          {(
+            [
+              ["bg", "Background", "The page behind everything"],
+              ["accent", "Accent", "Buttons, links and highlights"],
+              ["ink", "Text", "The writing on the wall"],
+            ] as const
+          ).map(([key, label, blurb]) => (
+            <div key={key} className="flex items-center gap-3">
+              <input
+                type="color"
+                value={draftCustom[key]}
+                onChange={(e) =>
+                  setDraftCustom({ ...draftCustom, [key]: e.target.value })
+                }
+                aria-label={label}
+                className="h-11 w-12 shrink-0 cursor-pointer rounded-full border border-border bg-transparent p-1"
+              />
+              <div className="min-w-0">
+                <Label className="text-sm">{label}</Label>
+                <p className="truncate text-xs text-muted-foreground">
+                  {blurb} · {draftCustom[key]}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ThemeEditor
+        theme={draftTheme}
+        overrides={draftOverrides}
+        onChange={setDraftOverrides}
+        showColors={draftTheme !== CUSTOM_THEME_NAME}
+      />
+
+      {draftTheme !== savedTheme && draftOverrides && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Your saved tweaks come with you to this theme, the same
+          way they do from the wall's theme sheet. Nothing is
+          deleted. Use Reset to theme defaults below if you want
+          this theme exactly as it comes.
+        </p>
       )}
 
       <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
@@ -620,6 +689,9 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
           loads fast for visitors.
         </p>
       </div>
+
+        </div>
+      </details>
 
       {/* Sticky, so Save is reachable from anywhere in the
           picker or the editor, and a preview can never read

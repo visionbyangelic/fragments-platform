@@ -1,5 +1,6 @@
 import { ImageResponse } from "@vercel/og";
 import { SITE_URL } from "@/lib/seo";
+import { DEFAULT_AVATAR_URL } from "@/lib/default-wall";
 
 // Share thumbnails follow Angelic's supplied designs exactly:
 // the general card is yellow paper, handwritten notes and the
@@ -358,6 +359,7 @@ export async function ogImageResponse(wall?: OgWall): Promise<Response> {
 export function safeOgImageUrl(value: string | null | undefined): string | null {
   if (!value) return null;
   if (value === "preset:cat") return `${SITE_URL}/covers/cat.jpg`;
+  if (value === DEFAULT_AVATAR_URL) return `${SITE_URL}${DEFAULT_AVATAR_URL}`;
   if (value.startsWith("preset:")) return null;
   try {
     const url = new URL(value);

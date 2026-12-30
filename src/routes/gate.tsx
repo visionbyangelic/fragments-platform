@@ -1987,9 +1987,9 @@ function GatePage() {
 
         {tab === "themes" && (
           <div className="mx-auto max-w-2xl">
-            <h1 className="mb-2 text-center font-serif text-4xl">Make it yours</h1>
+            <h1 className="mb-2 text-center font-serif text-4xl">Look</h1>
             <p className="mb-8 text-center text-sm text-muted-foreground">
-              Pick a theme to preview it live — save it below to keep it.
+              Start with a layout. Pictures and fine-tuning are optional.
             </p>
             <ThemeEditorPanel profile={profile} onSaved={() => refreshProfile(session)} />
           </div>
@@ -2312,7 +2312,7 @@ function GatePage() {
                 <Label htmlFor="email-notifications">Email notifications</Label>
                 <p className="text-xs text-muted-foreground">
                   {hasRealEmail
-                    ? `Get an email from hello@myfragment.link when someone leaves a fragment, asks a question, adds to a time capsule, votes in your poll or plays your quiz — sent to ${visibleEmail(user?.email)}.`
+                    ? `One email a day from hello@myfragment.link, only on days something lands: new fragments, questions, reactions, poll votes, quiz plays and capsule additions, sent to ${visibleEmail(user?.email)}.`
                     : "Off until you add a real email above. A username-only account has no address these could go to."}
                 </p>
               </div>

@@ -1,5 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isThemeName, NEW_WALL_THEME } from "@/lib/themes";
+import {
+  NEW_WALL_AVATAR,
+  NEW_WALL_BANNER,
+  NEW_WALL_BIO,
+  NEW_WALL_CUSTOM_THEME,
+  NEW_WALL_OVERRIDES,
+} from "@/lib/default-wall";
 import type { CustomTheme } from "@/lib/custom-theme";
 import type { ThemeOverrides } from "@/lib/theme-overrides";
 import type { SocialLink, WallSections } from "@/lib/social";
@@ -249,7 +256,7 @@ export async function createProfile(input: {
       display_name: input.display_name.trim(),
       auth_user_id: input.auth_user_id,
       theme: isThemeName(input.theme) ? input.theme : NEW_WALL_THEME,
-      custom_theme: input.custom_theme ?? null,
+      custom_theme: input.custom_theme ?? NEW_WALL_CUSTOM_THEME,
     })
     .select(PUBLIC_PROFILE_COLUMNS)
     .single();
@@ -257,6 +264,31 @@ export async function createProfile(input: {
   const profile = asProfile(data as Record<string, unknown>);
   if (!profile) throw new Error("Profile did not come back");
   profile.auth_user_id = input.auth_user_id;
+  // Insert grants do not cover these columns, update grants
+  // do, so Angelic's starting look lands in a second write.
+  // The pictures are shared repo references, not uploads.
+  // Best effort with one retry: the wall exists either way,
+  // and a failed styling write must not strand the account
+  // back on the claim form.
+  const defaults = {
+    bio: NEW_WALL_BIO,
+    theme_overrides: NEW_WALL_OVERRIDES,
+    timeline_banner_url: NEW_WALL_BANNER,
+    timeline_avatar_url: NEW_WALL_AVATAR,
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { error: defaultsError } = await sb
+      .from("profiles")
+      .update(defaults)
+      .eq("id", profile.id);
+    if (!defaultsError) {
+      Object.assign(profile, defaults);
+      break;
+    }
+    if (attempt === 1) {
+      console.error("[fragments] new wall defaults not saved", defaultsError);
+    }
+  }
   return profile;
 }
 

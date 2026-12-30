@@ -4,6 +4,13 @@ import { internalEmailFor } from "@/lib/auth-email";
 import { isReservedUsername, USERNAME_RE } from "@/lib/platform";
 import { carriedTheme } from "@/lib/pending-wall";
 import { NEW_WALL_THEME } from "@/lib/themes";
+import {
+  NEW_WALL_AVATAR,
+  NEW_WALL_BANNER,
+  NEW_WALL_BIO,
+  NEW_WALL_CUSTOM_THEME,
+  NEW_WALL_OVERRIDES,
+} from "@/lib/default-wall";
 
 // POST /api/signup — create a wall with just a username and
 // password, no email (Angelic, 30 Dec 2026). Supabase Auth
@@ -145,7 +152,13 @@ export const Route = createFileRoute("/api/signup")({
           display_name: name,
           auth_user_id: userId,
           theme: theme ?? NEW_WALL_THEME,
-          custom_theme: null,
+          custom_theme: NEW_WALL_CUSTOM_THEME,
+          theme_overrides: NEW_WALL_OVERRIDES,
+          bio: NEW_WALL_BIO,
+          // Shared repo references, not per-user uploads:
+          // every new wall points at the same two files.
+          timeline_banner_url: NEW_WALL_BANNER,
+          timeline_avatar_url: NEW_WALL_AVATAR,
         });
         let profileCreated = !profileError;
         if (profileError) {

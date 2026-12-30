@@ -29,6 +29,9 @@ interface Props {
   /** Where the custom colours get edited, in this caller's
       words. The editor is a tool, not a theme tile. */
   customHint?: string;
+  /** Gate Look screen: layouts first, no search or Custom row.
+      Custom colours live under Make it yours there. */
+  simple?: boolean;
 }
 
 // What a tile is, honestly: the saved look (Current), the
@@ -305,6 +308,7 @@ export function ThemePicker({
   onChange,
   customTheme,
   customHint = "Build the wall from your own three colours, below.",
+  simple = false,
 }: Props) {
   const saved = savedValue ?? value;
   const [query, setQuery] = useState("");
@@ -357,7 +361,7 @@ export function ThemePicker({
   );
   const showPresets =
     shownPresets.length > 0 && (q !== "" || activeLayout?.id === CLASSIC_LAYOUT_ID);
-  const showCustom = matches("Custom editor", "your own colours custom");
+  const showCustom = !simple && matches("Custom editor", "your own colours custom");
   const previewing = value !== saved;
   const customVars = buildCustomThemeVars(customTheme).vars as CSSProperties;
 
@@ -372,6 +376,7 @@ export function ThemePicker({
 
   return (
     <div>
+      {!simple && (
       <div className="sticky top-0 z-20 -mx-1 bg-background/95 px-1 pb-2 pt-1 backdrop-blur">
         <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3.5">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -409,6 +414,7 @@ export function ThemePicker({
           )}
         </p>
       </div>
+      )}
 
       {shownLayouts.length === 0 && !showPresets && !showCustom && !pinnedSaved ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
@@ -442,7 +448,7 @@ export function ThemePicker({
               </div>
             </>
           )}
-          <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className={`mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground ${simple ? "mt-0" : "mt-6"}`}>
             Layouts
           </p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
@@ -512,7 +518,7 @@ export function ThemePicker({
             activeLayout.theme !== null && (
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                 {activeLayout.label} is a complete layout with its own colours. Classic Wall is the
-                one with colour presets; every layout can still be fine-tuned in the editor.
+                one with colour presets; every layout can still be fine-tuned under Make it yours.
               </p>
             )
           )}

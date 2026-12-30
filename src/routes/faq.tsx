@@ -86,9 +86,10 @@ function FaqPage() {
           Email alerts need a real email address on your account. If you
           signed up with a username and password only, there is no inbox to
           send to, so no email arrives until you add an address in your
-          gate. With an address added and notifications on, you get an
-          email when a fragment or question arrives, someone adds to your
-          time capsule, or a poll vote or quiz play lands. You can turn
+          gate. With an address added and notifications on, you get one
+          email a day, only on days something lands: new fragments and
+          questions, reactions, poll votes, quiz plays and capsule
+          additions, gathered into a single morning digest. You can turn
           notifications off in your gate at any time.
         </p>
       </LegalSection>

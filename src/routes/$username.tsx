@@ -41,7 +41,7 @@ import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
 import { carriedTheme } from "@/lib/pending-wall";
 import { OG_IMAGE_VERSION, profileJsonLd, seoHead } from "@/lib/seo";
-import { applyWallpaperForTheme, clearWallpaperImage, isWallpaperUrl } from "@/lib/wallpaper";
+import { applyWallpaperForTheme, clearWallpaperImage, isAvatarUrl, isWallpaperUrl } from "@/lib/wallpaper";
 import type { Decoration } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -918,7 +918,7 @@ function Wall() {
           currentlyLabel={profile.currently_label}
           currentlyText={profile.currently_text}
           avatarUrl={
-            profile.timeline_avatar_url && isWallpaperUrl(profile.timeline_avatar_url)
+            profile.timeline_avatar_url && isAvatarUrl(profile.timeline_avatar_url)
               ? profile.timeline_avatar_url
               : null
           }
@@ -986,7 +986,7 @@ function Wall() {
         timelineAvatarUrl={
           wallThemeName === "timeline" &&
           profile.timeline_avatar_url &&
-          isWallpaperUrl(profile.timeline_avatar_url)
+          isAvatarUrl(profile.timeline_avatar_url)
             ? profile.timeline_avatar_url
             : null
         }

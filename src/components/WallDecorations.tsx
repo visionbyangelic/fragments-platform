@@ -2,7 +2,7 @@
 // (hearts, stars, flowers...). Never emoji, never external images.
 // The layer is fixed and pointer-events-none, rendered first so the
 // page content — which is positioned — sits above it. The motifs are
-// faint (opacity 0.32) and few (two per enabled type, at most eight),
+// visible at the edges and few (two per enabled type, at most eight),
 // so they decorate without cluttering. Reduced motion stops the drift.
 import type { CSSProperties, ReactNode } from "react";
 import type { Decoration } from "@/lib/themes";
@@ -98,6 +98,7 @@ export function WallDecorations({ decorations }: { decorations: Decoration[] }) 
         <svg
           key={`${item.motif}-${i}`}
           className="decor"
+          data-motif={item.motif}
           viewBox="0 0 24 24"
           fill="currentColor"
           style={
@@ -107,7 +108,10 @@ export function WallDecorations({ decorations }: { decorations: Decoration[] }) 
               width: item.spot.size,
               height: item.spot.size,
               "--decor-rot": `${item.spot.rot}deg`,
-              animationDelay: `${item.spot.delay}s`,
+              "--decor-duration": `${5.5 + (i % 4) * 0.9}s`,
+              // Negative delay: each motif starts mid-animation
+              // instead of sitting still until its delay passes.
+              animationDelay: `-${item.spot.delay}s`,
             } as CSSProperties
           }
         >
