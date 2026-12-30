@@ -14,7 +14,6 @@ import {
   mergePendingProfile,
   rememberThemeFromUrl,
 } from "@/lib/pending-wall";
-import { CarriedThemeCard } from "@/components/CarriedTheme";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (
@@ -156,7 +155,6 @@ function LoginPage() {
       subtitle="Your fragments missed you."
       tape="your link"
     >
-      <CarriedThemeCard theme={carried} />
       <form onSubmit={handleSubmit}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
         <CuteDivider>or with email or wall name</CuteDivider>
@@ -192,8 +190,7 @@ function LoginPage() {
       {unconfirmed && (
         <form onSubmit={handleResend} className="mt-4 rounded-[24px] bg-[var(--auth-input)] p-4">
           <p className="text-sm font-semibold text-[#8a7768]">
-            You signed up but have not confirmed your email yet. Check
-            your spam or junk folder for the first link, or resend it:
+            Confirm your email first. Check spam, or resend it:
           </p>
           <CuteField id="resend-email" label="Your signup email">
             <input

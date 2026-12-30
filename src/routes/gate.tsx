@@ -231,7 +231,6 @@ function ClaimWallForm({
 
   const linkName = normalizeUsername(username);
   const firstName = googleName?.split(" ")[0];
-  const carriedDef = carried ? themeDef(carried) : undefined;
   // Warm cream, one card (V1, approved by Angelic 30 Dec 2026
   // after the pocket-of-notes shell read as mad ugly). The
   // link preview line explains itself, fields stay prefilled,
@@ -289,12 +288,6 @@ function ClaimWallForm({
             {state === "reserved" && "That name belongs to Fragments. Pick another one."}
             {state === "invalid" && "3 to 20 characters: small letters, numbers, underscores."}
           </p>
-          {carriedDef && !carriedDef.retired && (
-            <p className="mt-3 text-[13.5px] text-[#8a7466]">
-              <span aria-hidden className="mr-1.5 inline-block h-[9px] w-[9px] rounded-full bg-[#f4a7bb] align-middle" />
-              Your wall starts in {carriedDef.label}
-            </p>
-          )}
           <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[14px] leading-snug text-[#6b5546]">
             <input
               type="checkbox"

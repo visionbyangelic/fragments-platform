@@ -21,7 +21,6 @@ import {
   mergePendingProfile,
   rememberThemeFromUrl,
 } from "@/lib/pending-wall";
-import { CarriedThemeCard } from "@/components/CarriedTheme";
 
 export const Route = createFileRoute("/signup")({
   // ?theme= carries the look of the wall a visitor fell for,
@@ -192,16 +191,11 @@ function SignupPage() {
       <CuteAuthShell
         title="Check your"
         titleAccent="email"
-        subtitle="One tap in your inbox and your wall is yours."
+        subtitle="One tap and your wall is yours."
         tape="almost there"
       >
         <p className="text-[15px] font-semibold leading-relaxed">
-          We sent a confirmation link to {email}. Open it, then sign in and
-          your wall @{normalizeUsername(username)} will be waiting to claim.
-        </p>
-        <p className="mt-3 text-sm font-semibold text-[#8a7768]">
-          No email yet? Check your spam or junk folder first, it loves
-          hiding there. Still nothing after a minute? Resend it below.
+          Confirmation link sent to {email}. Check spam if you cannot see it.
         </p>
         <button
           type="button"
@@ -229,10 +223,9 @@ function SignupPage() {
     <CuteAuthShell
       title="Claim your"
       titleAccent="link"
-      subtitle="Notes from your people, all in one place."
+      subtitle="Notes from your people."
       tape="my link"
     >
-      <CarriedThemeCard theme={carried} />
       <form onSubmit={handleSubmit}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
         <CuteDivider>or with email</CuteDivider>
