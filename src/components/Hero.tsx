@@ -9,7 +9,8 @@ import {
   Linkedin,
   Music,
   Music2,
-  Dices,
+  ArrowUpRight,
+  Sparkles,
   Twitch,
   Twitter,
   Youtube,
@@ -60,6 +61,11 @@ interface Props {
   /** A signed-in visitor's own wall name: the top button
       takes them home to it instead of selling them a second. */
   myUsername?: string | null;
+  /** Timeline wears the compact profile actions from the
+      approved v3 preview: Share profile for everybody,
+      Gate for the owner, no middle stat pills. */
+  isTimeline?: boolean;
+  onShareProfile?: () => void;
 }
 
 const SOCIAL_ICONS: Record<SocialPlatform, typeof Instagram> = {
@@ -90,7 +96,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   website: "Website",
 };
 
-export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, createTheme, myUsername }: Props) {
+export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, themeControl, bio, socialLinks, tagline, about, rules, currentlyLabel, currentlyText, stats, timelineBannerUrl, timelineAvatarUrl, createTheme, myUsername, isTimeline = false, onShareProfile }: Props) {
   const name = displayName.trim() || username;
   const statItems = stats
     ? [
@@ -131,7 +137,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           Fragments
         </Link>
         <div className="flex items-center gap-2">
-          {isOwner ? (
+          {isTimeline ? null : isOwner ? (
             <Link
               to="/gate"
               className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
@@ -152,7 +158,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
               search={createTheme ? { theme: createTheme } : undefined}
               className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium transition hover:bg-secondary"
             >
-              Create your own wall
+              Create your wall
             </Link>
           )}
           {themeControl}
@@ -191,6 +197,23 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
         {timelineAvatarUrl && (
           <img src={timelineAvatarUrl} alt="" className="timeline-avatar" />
         )}
+        {isTimeline && (
+          <div className="timeline-profile-actions">
+            {isOwner && (
+              <Link to="/gate" className="timeline-profile-action">
+                Gate
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={onShareProfile}
+              className="timeline-profile-action timeline-profile-action--share"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              Share profile
+            </button>
+          </div>
+        )}
         <h1 className="font-serif text-[32px] leading-[1.08] sm:text-5xl">{name}</h1>
         {/* A div, not a p: every full theme styles the handle
             as the hero's first p and the bio as its second, so a
@@ -206,7 +229,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           {bio?.trim() ||
             "Leave something behind, signed or anonymous."}
         </p>
-        {(currently || statItems.length > 0) && (
+        {!isTimeline && (currently || statItems.length > 0) && (
           <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
             {currently && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-card-foreground">
@@ -254,11 +277,13 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
           </div>
         )}
         {socialLinks && socialLinks.length > 0 && (
-          <div className="mt-5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Find me elsewhere
-            </p>
-            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
+          <div className={isTimeline ? "timeline-socials" : "mt-5"}>
+            {!isTimeline && (
+              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                Find me elsewhere
+              </p>
+            )}
+            <div className={isTimeline ? "timeline-social-row" : "mt-2.5 flex flex-wrap justify-center gap-1.5"}>
               {socialLinks.map((link) => {
                 const Icon = SOCIAL_ICONS[link.platform];
                 return (
@@ -269,20 +294,21 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
                     rel="noopener noreferrer"
                     aria-label={SOCIAL_LABELS[link.platform]}
                     title={SOCIAL_LABELS[link.platform]}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium transition hover:bg-secondary"
+                    data-platform={link.platform}
+                    className={isTimeline ? "timeline-social" : "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium transition hover:bg-secondary"}
                   >
-                    <Icon className="h-3.5 w-3.5" aria-hidden />
-                    {SOCIAL_LABELS[link.platform]}
+                    <Icon className={isTimeline ? "h-4 w-4" : "h-3.5 w-3.5"} aria-hidden />
+                    {!isTimeline && SOCIAL_LABELS[link.platform]}
                   </a>
                 );
               })}
             </div>
           </div>
         )}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        <div className={isTimeline ? "timeline-hero-actions" : "mt-5 flex flex-wrap items-center justify-center gap-2.5"}>
           <button
             onClick={onBegin}
-            className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+            className={isTimeline ? "timeline-leave inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground transition hover:opacity-90" : "inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"}
           >
             Leave a fragment
           </button>
@@ -290,10 +316,10 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, t
             <button
               type="button"
               onClick={onSerendipity}
-              className="serendipity-trigger inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium text-card-foreground transition hover:bg-secondary"
+              className={isTimeline ? "serendipity-trigger timeline-surprise inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-[13px] font-bold text-card-foreground transition hover:bg-secondary" : "serendipity-trigger inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium text-card-foreground transition hover:bg-secondary"}
             >
-              <Dices className="h-4 w-4" aria-hidden />
-              Serendipity
+              <Sparkles className="h-4 w-4" aria-hidden />
+              Surprise me
             </button>
           )}
         </div>

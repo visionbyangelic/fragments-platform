@@ -4,7 +4,7 @@ import { themeDef } from "@/lib/themes";
 // account, kept in localStorage so it survives every door into
 // Fragments. A typed username rides through Google sign-in
 // here, and so does the theme of the wall they fell for: tap
-// "Create your own wall" on a Strawberry Lemonade wall and the
+// "Create your wall" on a Strawberry Lemonade wall and the
 // wall you claim is born wearing Strawberry Lemonade (Angelic,
 // 30 Dec 2026). localStorage is the carrier because the Google
 // OAuth round trip leaves this site entirely and comes back to

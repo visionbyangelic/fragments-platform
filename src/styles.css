@@ -8,6 +8,7 @@
 @import "./full-themes-batch3.css";
 @import "./profile-grid.css";
 @import "./theme-overrides-finish.css";
+@import "./readability-finish.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -69,7 +69,7 @@ export function SerendipityModal({ open, onOpenChange, profileId }: Props) {
               <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 sm:h-16 sm:w-16">
                 <Sparkles className="h-6 w-6 text-primary sm:h-8 sm:w-8" />
               </div>
-              <DialogTitle className="serendipity-title font-serif text-gradient">Serendipity</DialogTitle>
+              <DialogTitle className="serendipity-title font-serif text-gradient">Surprise me</DialogTitle>
               <DialogDescription className="text-base text-foreground/70">
                 A random fragment from the archive
               </DialogDescription>

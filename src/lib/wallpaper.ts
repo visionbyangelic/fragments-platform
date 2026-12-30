@@ -52,7 +52,7 @@ export function isWallpaperUrl(url: string): boolean {
     picture is: darkest behind the hero title, lighter toward the
     edges. ChatGPT's suggestion, applied as given. */
 const WALLPAPER_OVERLAY =
-  "linear-gradient(to bottom, rgba(20, 15, 25, 0.35), rgba(20, 15, 25, 0.55), rgba(20, 15, 25, 0.4))";
+  "linear-gradient(to bottom, rgba(20, 15, 25, 0.55), rgba(20, 15, 25, 0.68), rgba(20, 15, 25, 0.58))";
 
 /** The words over a wallpaper picture can only ever be light: a
     dark colour would vanish into the darkened picture. Six light

@@ -1,0 +1,222 @@
+/* Readability floor and Timeline v3 (30 Dec 2026).
+   Imported after every theme finish and after owner
+   overrides: a pretty theme must never make words hard
+   to read, and an override must not undo that floor.
+   Cards holding body text sit on at least 88% surface,
+   92% over an owner's wallpaper picture. Glass keeps its
+   blur and border; it stops being mostly see-through. */
+
+html[data-theme] .wall-page .glass,
+html[data-theme] .wall-page .frag-card.glass,
+html[data-theme] .wall-page form.glass {
+  background: color-mix(in oklch, var(--card) 88%, transparent);
+}
+html.has-wallpaper[data-theme] .wall-page .glass,
+html.has-wallpaper[data-theme] .wall-page .frag-card.glass,
+html.has-wallpaper[data-theme] .wall-page form.glass {
+  background: color-mix(in oklch, var(--card) 92%, transparent);
+}
+
+/* Translucent theme cards that are not glass: Tech Terminal
+   was 75% dark green over its scanlines. */
+html[data-theme="tech-terminal"] .wall-page .frag-card:not(.glass) {
+  background: rgb(6 26 13 / 0.92);
+}
+
+/* Aquarium was the worst case: 22% white cards and masthead
+   over bright water, white words, bubbles through the text.
+   Deep teal solid-tinted surfaces instead; the water, rays
+   and jellyfish stay around the words, not under them. */
+html[data-theme="aquarium"] {
+  --glass-bg: rgb(6 64 88 / 0.92);
+  --card: #0a4a66;
+}
+html[data-theme="aquarium"] .wall-page header nav {
+  background: rgb(6 64 88 / 0.88);
+}
+html[data-theme="aquarium"] .wall-page header > div[class*="max-w-3xl"] > p:nth-of-type(2) {
+  background: rgb(6 64 88 / 0.88);
+}
+html[data-theme="aquarium"] .wall-page .frag-card:not(.glass),
+html[data-theme="aquarium"] .wall-page .frag-card.glass,
+html[data-theme="aquarium"] .wall-page form.glass {
+  background: rgb(6 64 88 / 0.92);
+}
+html[data-theme="aquarium"] .wall-page .frag-card.glass:has(svg) {
+  background: rgb(4 48 68 / 0.94);
+}
+html[data-theme="aquarium"] .wall-page header a[class*="bg-card"],
+html[data-theme="aquarium"] .wall-page header nav a[class*="bg-card"],
+html[data-theme="aquarium"] .wall-page header nav button,
+html[data-theme="aquarium"] .wall-page footer :is(a, button) {
+  background: rgb(6 64 88 / 0.88);
+}
+html[data-theme="aquarium"] .wall-page form.glass :is(input, textarea, select) {
+  background: rgb(4 48 68 / 0.92);
+}
+
+/* Muted words keep a contrast floor: signature, date and
+   helper text mix back toward the theme ink instead of
+   fading into the card. Pale pastel muted colours darken
+   a step on their own themes too. */
+html[data-theme] .wall-page :is(.frag-card, .glass) .text-muted-foreground {
+  color: color-mix(in oklch, var(--muted-foreground) 68%, var(--foreground));
+}
+html[data-theme] .wall-page .frag-card [class*="opacity-70"] {
+  opacity: 0.88;
+}
+html[data-theme="library"] { --muted-foreground: #7a5c33; }
+html[data-theme="sakura"] { --muted-foreground: #9c4a6e; }
+html[data-theme="strawberry-lemonade"] { --muted-foreground: #a83a68; }
+html[data-theme="reading-room"] { --muted-foreground: #7c5226; }
+html[data-theme="study-panel"] { --muted-foreground: #6e5a42; }
+
+/* Tabs: 88% surface, inactive words at 82% ink. */
+html[data-theme] .wall-page .wall-tabs {
+  background: color-mix(in oklch, var(--card) 88%, transparent);
+}
+html[data-theme] .wall-page .wall-tabs .wall-tab {
+  color: color-mix(in oklch, var(--foreground) 82%, transparent);
+}
+
+/* Decorations stay behind content, capped small and faint
+   where they pass behind cards. Owner-picked decorations
+   obey the same cap; they were the one layer allowed over
+   the cards, at 34px and 50%, and read as noise on text. */
+html[data-theme] .wall-page .wall-decorations {
+  z-index: 0;
+}
+html[data-theme] .wall-page .wall-decorations .decor {
+  max-width: 32px;
+  max-height: 32px;
+  opacity: 0.35;
+}
+html[data-theme="coquette"] .wall-page .wall-decorations .decor,
+html[data-theme="match-day"] .wall-page .wall-decorations .decor,
+html[data-theme="money-moves"] .wall-page .wall-decorations .decor,
+html[data-override-decorations] .wall-page .wall-decorations .decor {
+  width: 32px !important;
+  height: 32px !important;
+  opacity: 0.35;
+}
+
+/* Wallpaper pictures: hero words sit on the scrim, and the
+   muted step over a picture is 88% of the light text
+   colour, not 70%. The scrim itself darkened in
+   wallpaper.ts. */
+html.has-wallpaper[data-theme] .wall-page header .text-muted-foreground,
+html.has-wallpaper[data-theme] .wall-page main .text-muted-foreground {
+  color: color-mix(in srgb, var(--wallpaper-text, #fff) 88%, transparent);
+}
+
+/* ---- Timeline v3, approved preview 30 Dec 2026 ----
+   Cover, avatar, name and bio keep their current size.
+   Share profile for everybody beside the avatar, Gate
+   for the owner, no Edit, no middle pills, social icons,
+   smaller Leave and Surprise me, small tabs, Signatures. */
+[data-theme="timeline"] .wall-page .timeline-profile-actions {
+  position: absolute;
+  top: 138px;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  gap: 7px;
+}
+[data-theme="timeline"] .wall-page .timeline-profile-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #dfe6ec;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1c242c;
+  font-family: "Inter", sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-theme="timeline"] .wall-page .timeline-profile-action--share {
+  border-color: #14171a;
+}
+[data-theme="timeline"] .wall-page .timeline-socials {
+  margin-top: 14px;
+}
+[data-theme="timeline"] .wall-page .timeline-social-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+[data-theme="timeline"] .wall-page .timeline-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e3e8ec;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #14171a;
+  transition: background 0.18s ease;
+}
+[data-theme="timeline"] .wall-page .timeline-social:hover {
+  background: #f7f9f9;
+}
+[data-theme="timeline"] .wall-page .timeline-social[data-platform="youtube"] {
+  color: #ff0033;
+}
+[data-theme="timeline"] .wall-page .timeline-hero-actions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-top: 16px;
+}
+[data-theme="timeline"] .wall-page .timeline-leave {
+  flex: 1;
+  padding: 11px 18px;
+  font-family: "Inter", sans-serif;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+[data-theme="timeline"] .wall-page .timeline-surprise {
+  padding: 11px 14px;
+  background: #ffffff;
+  border-color: #dfe6ec;
+  color: #1c242c;
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-theme="timeline"] .wall-page main {
+  padding-top: 8px;
+}
+html[data-theme="timeline"] .wall-page .wall-tabs {
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: color-mix(in srgb, #ffffff 88%, transparent);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html[data-theme="timeline"] .wall-page .wall-tabs .wall-tab {
+  min-height: 36px;
+  padding: 7px 16px;
+  color: #5b6b7a;
+  font-family: "Inter", sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+html[data-theme="timeline"] .wall-page .wall-tabs .wall-tab.is-active {
+  background: color-mix(in oklch, var(--primary) 16%, #ffffff);
+  color: color-mix(in oklch, var(--primary) 78%, #000000);
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+[data-theme="timeline"] .wall-page .timeline-signatures {
+  color: #14171a;
+  font-family: "Inter", sans-serif;
+  letter-spacing: -0.02em;
+}

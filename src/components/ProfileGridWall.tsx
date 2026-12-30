@@ -119,7 +119,7 @@ export function ProfileGridHeader({
             <button
               type="button"
               onClick={onSerendipity}
-              aria-label="Serendipity"
+              aria-label="Surprise me"
               className="grid h-11 w-11 place-items-center"
             >
               <Sparkles className="h-6 w-6" aria-hidden />
@@ -632,7 +632,7 @@ export function ProfileGridNav({ isOwner, myUsername, createTheme, onWall, onBeg
             to="/signup"
             search={createTheme ? { theme: createTheme } : undefined}
             className={item}
-            aria-label="Create your own wall"
+            aria-label="Create your wall"
           >
             <span className="pg-avatar-fallback grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold text-white">
               +

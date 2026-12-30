@@ -53,7 +53,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Dices,
   Flag,
   Lock,
   PenLine,
@@ -218,14 +217,14 @@ function Wall() {
     queryKey: [
       "entries",
       profileId,
-      debouncedSearch,
+      profile?.theme === "timeline" ? "" : debouncedSearch,
       profile?.theme === "profile-grid" && pgFavouritesOnly,
       profile?.featured_entry_id ?? null,
     ],
     queryFn: ({ pageParam }) =>
       fetchEntriesPage(profileId!, {
         cursor: pageParam,
-        search: debouncedSearch || undefined,
+        search: profile?.theme === "timeline" ? undefined : debouncedSearch || undefined,
         featuredId: profile?.featured_entry_id ?? null,
         favouritesOnly:
           profile?.theme === "profile-grid" && pgFavouritesOnly,
@@ -576,6 +575,7 @@ function Wall() {
   // theme's own defaults — or the theme panel's preview, while it is
   // open.
   const wallThemeName = isThemeName(profile.theme) ? profile.theme : "moonlight";
+  const isTimeline = wallThemeName === "timeline";
   const wallDecorations =
     previewDecorations ??
     parseThemeOverrides(profile.theme_overrides)?.decorations ??
@@ -751,6 +751,8 @@ function Wall() {
         isOwner={isOwner}
         onBegin={scrollToForm}
         onSerendipity={() => setSerendipityOpen(true)}
+        isTimeline={isTimeline}
+        onShareProfile={shareWall}
         createTheme={carriedTheme(wallThemeName)}
         myUsername={myProfile?.username ?? null}
         bio={profile.bio}
@@ -832,14 +834,14 @@ function Wall() {
               }
               className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
             >
-              Create your own wall
+              Create your wall
             </Link>
           </div>
         </div>
       )}
 
       <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
-        {isOwner && !isProfileGrid && (
+        {isOwner && !isProfileGrid && !isTimeline && (
           <div className="mb-4 flex items-center justify-end gap-2">
             <Link
               to="/gate"
@@ -855,7 +857,7 @@ function Wall() {
             </button>
           </div>
         )}
-        <div className={isProfileGrid ? "hidden" : "mb-6 flex justify-center"}>
+        <div className={isProfileGrid ? "hidden" : isTimeline ? "mb-3 flex justify-start" : "mb-6 flex justify-center"}>
           <div
             role="tablist"
             aria-label="Wall sections"
@@ -1010,7 +1012,7 @@ function Wall() {
               </div>
             )}
 
-            {(wallCounts?.fragments ?? publicFragments.length) >= 12 && (
+            {!isTimeline && (wallCounts?.fragments ?? publicFragments.length) >= 12 && (
               <div className="glass mx-auto mb-6 flex max-w-xl items-center gap-2 rounded-full p-1.5 pl-4">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 <input
@@ -1061,8 +1063,8 @@ function Wall() {
             )}
 
             {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (
-              <h2 className="mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl">
-                Guestbook — signatures from visitors
+              <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : "mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl"}>
+                {isTimeline ? "Signatures" : "Guestbook — signatures from visitors"}
               </h2>
             )}
 
@@ -1228,7 +1230,7 @@ function Wall() {
                     }
                     className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition hover:opacity-90"
                   >
-                    Create your own wall
+                    Create your wall
                   </Link>
                 </div>
               ) : profile.wall_open ? (
@@ -1292,7 +1294,7 @@ function Wall() {
       <footer ref={footerRef} className="shrink-0 border-t border-border px-4 py-3 text-center text-sm text-muted-foreground sm:py-4">
         {/* The way in for a visitor who arrived on a shared
             link and loved what they saw (Angelic, 30 Dec
-            2026): create your own wall, born wearing this
+            2026): create your wall, born wearing this
             wall's theme. Someone who already has a wall goes
             to theirs instead. The owner sees none of this. */}
         {/* Divs, not paragraphs, in the card below: full
@@ -1313,8 +1315,8 @@ function Wall() {
               {myProfile
                 ? "Yours is waiting, with your own fragments on it."
                 : carriedTheme(wallThemeName)
-                  ? `Create your own wall and it starts in ${themeDef(wallThemeName)?.label}, just like this one. Notes from your people, signed or anonymous.`
-                  : "Create your own wall for notes from your people, signed or anonymous."}
+                  ? `Create your wall and it starts in ${themeDef(wallThemeName)?.label}, just like this one. Notes from your people, signed or anonymous.`
+                  : "Create your wall for notes from your people, signed or anonymous."}
             </div>
             {myProfile ? (
               <Link
@@ -1334,7 +1336,7 @@ function Wall() {
                 }
                 className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition hover:opacity-90"
               >
-                Create your own wall
+                Create your wall
               </Link>
             )}
           </div>
@@ -1372,7 +1374,7 @@ function Wall() {
               }
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
             >
-              Create your own wall
+              Create your wall
             </Link>
           ) : null}
           <Link
@@ -1385,7 +1387,7 @@ function Wall() {
             onClick={() => setSerendipityOpen(true)}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card/40 px-4 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-card/70"
           >
-            <Dices className="h-3.5 w-3.5" /> Serendipity
+            <Sparkles className="h-3.5 w-3.5" /> Surprise me
           </button>
           <Link
             to="/privacy"
@@ -1476,12 +1478,12 @@ function Wall() {
               className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 pr-2 text-[13px] font-semibold transition hover:opacity-80"
             >
               <Sparkles className="h-4 w-4 text-primary" aria-hidden />
-              Create your own wall
+              Create your wall
             </Link>
           )}
           <button
             type="button"
-            aria-label="Hide create your own wall"
+            aria-label="Hide create your wall"
             onClick={() => {
               setCreateDismissed(true);
               try {
