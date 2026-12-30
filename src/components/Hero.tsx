@@ -90,7 +90,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
               to="/gate"
               className="wall-gate-action inline-flex items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold transition hover:bg-secondary"
             >
-              Gate
+              Manage wall
             </Link>
           ) : myUsername ? (
             <Link

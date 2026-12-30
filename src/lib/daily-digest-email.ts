@@ -89,7 +89,7 @@ export function digestHtml(d: DailyDigest): string {
     ? `<p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:#2a1430;">Reactions: ${d.reactionCounts.heart} hearts, ${d.reactionCounts.laugh} laughter, ${d.reactionCounts.warm} warmth.</p>`
     : "";
   const sealedLine = d.sealedOrPrivateCount
-    ? `<p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:#2a1430;">${plural(d.sealedOrPrivateCount, "of those fragments is", "of those fragments are")} sealed or private, so nothing about ${d.sealedOrPrivateCount === 1 ? "it" : "them"} is quoted here. Open your gate to see what is waiting.</p>`
+    ? `<p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:#2a1430;">${plural(d.sealedOrPrivateCount, "of those fragments is", "of those fragments are")} sealed or private, so nothing about ${d.sealedOrPrivateCount === 1 ? "it" : "them"} is quoted here. Open Manage wall to see what is waiting.</p>`
     : "";
   return [
     `<div style="background:#ffe7a3;padding:32px 16px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">`,
@@ -101,9 +101,9 @@ export function digestHtml(d: DailyDigest): string {
     excerptHtml("QUESTIONS WAITING", d.questionExcerpts),
     reactionLine,
     sealedLine,
-    `<p style="margin:28px 0 0;"><a href="${gateUrl}" style="display:inline-block;background:#a91458;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:999px;">Open your gate</a></p>`,
+    `<p style="margin:28px 0 0;"><a href="${gateUrl}" style="display:inline-block;background:#a91458;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:999px;">Manage wall</a></p>`,
     `<p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#8a7580;">Your wall: <a href="${escapeHtml(wallUrl)}" style="color:#a91458;">${escapeHtml(wallUrl.replace("https://", ""))}</a></p>`,
-    `<p style="margin:6px 0 0;font-size:13px;line-height:1.6;color:#8a7580;">One email a day, only when something lands. Turn it off any time in your gate, under Profile, Email notifications.</p>`,
+    `<p style="margin:6px 0 0;font-size:13px;line-height:1.6;color:#8a7580;">One email a day, only when something lands. Turn it off any time in Manage wall, under Profile, Email notifications.</p>`,
     `</div></div>`,
   ].join("");
 }
@@ -125,10 +125,10 @@ export function digestText(d: DailyDigest): string {
     );
   lines.push(
     ``,
-    `Open your gate: ${SITE}/gate`,
+    `Manage wall: ${SITE}/gate`,
     `Your wall: ${SITE}/${d.username}`,
     ``,
-    `One email a day, only when something lands. Turn it off in your gate, under Profile, Email notifications.`,
+    `One email a day, only when something lands. Turn it off in Manage wall, under Profile, Email notifications.`,
   );
   return lines.join("\n");
 }

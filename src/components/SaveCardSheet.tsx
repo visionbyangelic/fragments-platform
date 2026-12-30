@@ -16,12 +16,13 @@ interface Props {
   previewAlt: string;
   /** Draw the card preview in the picked colour and style. */
   renderPreview: (theme: string, style: CardStyle) => Promise<string>;
-  /** Save downloads the JPEG; Share opens the share sheet. */
+  /** Save opens the iPhone share sheet for Photos, downloads
+      elsewhere; Share opens the share sheet where available. */
   onAction: (
     theme: string,
     action: SaveCardAction,
     style: CardStyle,
-  ) => Promise<"shared" | "downloaded">;
+  ) => Promise<"shared" | "downloaded" | "cancelled">;
   /** Small extra row above the buttons, e.g. copy fragment link. */
   extra?: ReactNode;
 }
@@ -87,7 +88,8 @@ export function SaveCardSheet({
     setBusy(action);
     try {
       const how = await onAction(theme, action, style);
-      if (how === "downloaded") toast.success("Card saved. Post it anywhere");
+      if (how === "cancelled") return;
+      if (how === "downloaded") toast.success("Card downloaded. Post it anywhere");
       onOpenChange(false);
     } catch {
       toast.error("Could not make the card");

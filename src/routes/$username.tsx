@@ -257,7 +257,6 @@ function Wall() {
   const scrolledForRef = useRef<string | null>(null);
   const themedFor = useRef<string | null>(null);
   const [serendipityOpen, setSerendipityOpen] = useState(false);
-  const [editMode, setEditMode] = useState(false);
   const [tab, setTab] = useState<"board" | "ama" | "leaderboard">("board");
   const [pgTab, setPgTab] = useState<ProfileGridTab>("grid");
   const [pgFavouritesOnly, setPgFavouritesOnly] = useState(false);
@@ -925,7 +924,6 @@ function Wall() {
           displayName={profile.display_name}
           username={profile.username}
           isOwner={isOwner || ownerPending}
-          editMode={editMode}
           bio={profile.bio}
           socialLinks={wallSocialLinks}
           myUsername={myProfile?.username ?? null}
@@ -933,17 +931,12 @@ function Wall() {
           onBegin={scrollToForm}
           onSerendipity={() => setSerendipityOpen(true)}
           onShare={shareWall}
-          onToggleEdit={() => {
-            setEditMode(!editMode);
-            scrollToFragments();
-          }}
         />
       ) : isSimplicity ? (
         <SimplicityHeader
           displayName={profile.display_name}
           username={profile.username}
           isOwner={isOwner || ownerPending}
-          editMode={editMode}
           bio={profile.bio}
           socialLinks={wallSocialLinks}
           avatarUrl={
@@ -955,10 +948,6 @@ function Wall() {
           previewMode={isPreviewVisitor}
           onBegin={scrollToForm}
           onShare={shareWall}
-          onToggleEdit={() => {
-            setEditMode(!editMode);
-            scrollToFragments();
-          }}
         />
       ) : isProfileGrid ? (
         <ProfileGridHeader
@@ -1084,16 +1073,6 @@ function Wall() {
       )}
 
       <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : isSimplicity || isAlien ? "mx-auto w-full max-w-[680px] px-4 pb-24 pt-5" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
-        {isOwner && !isProfileGrid && !isTimeline && !isSimplicity && !isAlien && (
-          <div className="mb-4 flex items-center justify-end gap-2">
-            <button
-              onClick={() => setEditMode(!editMode)}
-              className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition hover:opacity-90"
-            >
-              {editMode ? "Done editing" : "Edit wall"}
-            </button>
-          </div>
-        )}
         <div className={isProfileGrid ? "hidden" : isTimeline || isSimplicity || isAlien ? "mb-3 flex justify-start" : "mb-6 flex justify-center"}>
           <div
             role="tablist"
@@ -1167,8 +1146,7 @@ function Wall() {
                     questions={questions}
                     isOwner={isOwner}
                     ownerName={ownerName}
-                    editMode={editMode}
-                    wallUsername={profile.username}
+                              wallUsername={profile.username}
                     wallTheme={profile.theme}
                     customTheme={parseCustomTheme(profile.custom_theme)}
                     previewMode={isPreviewVisitor}
@@ -1415,8 +1393,7 @@ function Wall() {
                     entry={entry}
                     index={i}
                     isOwner={isOwner}
-                    editMode={editMode}
-                    ownerName={ownerName}
+                              ownerName={ownerName}
                     reactions={reactionsMap.get(entry.id)}
                     reactionsEnabled={reactionsEnabled}
                     reply={repliesMap.get(entry.id) ?? null}
@@ -1426,7 +1403,7 @@ function Wall() {
                     }}
                     highlighted={highlightId === entry.id}
                     featured={profile.featured_entry_id === entry.id}
-                    onFeature={isOwner && editMode ? () => toggleFeatured(entry.id) : undefined}
+                    onFeature={undefined}
                     wallUsername={profile.username}
                     wallTheme={wallThemeName}
                     customTheme={parseCustomTheme(profile.custom_theme)}
@@ -1518,7 +1495,7 @@ function Wall() {
               </p>
               {activeQuiz && !activeQuiz.leaderboard_public && isOwner && (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Only you can see this board — flip it public in your gate to show everyone.
+                  Only you can see this board — flip it public in Manage wall to show everyone.
                 </p>
               )}
               {quizLeaderboard.length === 0 ? (
@@ -1536,8 +1513,7 @@ function Wall() {
               questions={questions}
               isOwner={isOwner}
               ownerName={ownerName}
-              editMode={editMode}
-              wallUsername={profile.username}
+                  wallUsername={profile.username}
               wallTheme={profile.theme}
               customTheme={parseCustomTheme(profile.custom_theme)}
               previewMode={isPreviewVisitor}

@@ -6,14 +6,13 @@ import { SocialLinks } from "@/components/SocialLinks";
 // idea. Avatar, name, handle and bio, then two plain pills and
 // the fragments underneath as dark rows. No colour, no
 // decorations, no cover. Visitor gets Leave a fragment and
-// Share; the owner gets Edit (fragment editing on the wall)
-// and Share, with Gate top-right like every other wall.
+// Share. The owner gets Manage wall top-right; fragment
+// hide and delete live in the Manage wall inbox.
 
 interface Props {
   displayName: string;
   username: string;
   isOwner: boolean;
-  editMode: boolean;
   bio?: string | null;
   socialLinks?: SocialLink[];
   avatarUrl?: string | null;
@@ -21,14 +20,12 @@ interface Props {
   previewMode?: boolean;
   onBegin: () => void;
   onShare: () => void;
-  onToggleEdit: () => void;
 }
 
 export function SimplicityHeader({
   displayName,
   username,
   isOwner,
-  editMode,
   bio,
   socialLinks,
   avatarUrl,
@@ -36,7 +33,6 @@ export function SimplicityHeader({
   previewMode = false,
   onBegin,
   onShare,
-  onToggleEdit,
 }: Props) {
   const name = displayName.trim() || username;
   return (
@@ -55,7 +51,7 @@ export function SimplicityHeader({
               to="/gate"
               className="wall-gate-action inline-flex items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold"
             >
-              Gate
+              Manage wall
             </Link>
           ) : myUsername ? (
             <Link
@@ -99,17 +95,8 @@ export function SimplicityHeader({
 
         <SocialLinks links={socialLinks} align="left" />
 
-        <div className={`mt-5 grid gap-2.5 ${previewMode && !isOwner ? "grid-cols-1" : "grid-cols-2"}`}>
-          {isOwner ? (
-            <button
-              type="button"
-              onClick={onToggleEdit}
-              aria-pressed={editMode}
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-secondary px-4 text-[16px] font-medium transition hover:opacity-90"
-            >
-              {editMode ? "Done" : "Edit"}
-            </button>
-          ) : previewMode ? null : (
+        <div className={`mt-5 grid gap-2.5 ${isOwner || (previewMode && !isOwner) ? "grid-cols-1" : "grid-cols-2"}`}>
+          {isOwner ? null : previewMode ? null : (
             <button
               type="button"
               onClick={onBegin}

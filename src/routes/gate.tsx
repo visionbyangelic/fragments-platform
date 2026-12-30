@@ -102,7 +102,7 @@ const notify = {
 export const Route = createFileRoute("/gate")({
   head: () =>
     seoHead({
-      title: "Your gate · Fragments",
+      title: "Your wall manager · Fragments",
       description: "Manage your Fragments wall.",
       path: "/gate",
       noindex: true,
@@ -232,7 +232,7 @@ function ClaimWallForm({
           });
         } catch {
           notify.error(
-            "Your wall is claimed, but the newsletter signup could not save yet. You can turn it on in your gate.",
+            "Your wall is claimed, but the newsletter signup could not save yet. You can turn it on in your wall manager.",
           );
         }
       }
@@ -357,7 +357,7 @@ function ClaimWallForm({
             <span>
               Email me Fragments updates and the newsletter
               <span className="mt-0.5 block text-xs text-[#8a7466]">
-                Optional, off unless you tick it. Turn it off any time in your gate.
+                Optional, off unless you tick it. Turn it off any time in your wall manager.
               </span>
             </span>
           </label>
@@ -369,7 +369,7 @@ function ClaimWallForm({
             {busy ? "Claiming…" : "Claim my wall"}
           </button>
           <p className="mt-4 text-center text-[13px] text-[#b09a88]">
-            Change the name, link and theme anytime in your gate.
+            Change the name, link and theme anytime in your wall manager.
           </p>
         </form>
       </div>
@@ -992,7 +992,7 @@ function GatePage() {
       >
         <p className="flex items-center gap-2 text-muted-foreground">
           <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-          Opening your gate…
+          Opening your wall manager…
         </p>
       </div>
     );
@@ -1001,10 +1001,9 @@ function GatePage() {
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] touch-pan-y items-center justify-center overflow-y-auto overscroll-contain bg-background px-6 py-6 text-foreground">
         <div className="max-w-sm text-center">
-          <p className="text-lg font-semibold">Your gate did not open</p>
+          <p className="text-lg font-semibold">Your wall manager did not open</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            The sign-in check stalled. Your wall is safe, this is
-            just the door. Try again, or sign in fresh.
+            The sign-in check stalled. Your wall is safe. Try again, or sign in fresh.
           </p>
           <div className="mt-5 flex justify-center gap-3">
             <Button type="button" onClick={retry} className="rounded-full">
@@ -1053,7 +1052,7 @@ function GatePage() {
       >
         <p className="flex items-center gap-2 text-muted-foreground">
           <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-          Opening your gate…
+          Opening your wall manager…
         </p>
       </div>
     );
@@ -1499,7 +1498,7 @@ function GatePage() {
               <h1 className="font-serif text-4xl sm:text-5xl">
                 {greeting}. <span className="text-gradient">{ownerName}</span>
               </h1>
-              <p className="mt-2 text-muted-foreground">Your little corner is waiting.</p>
+              <p className="mt-2 text-muted-foreground">Your wall manager. Your little corner is waiting.</p>
               {unreadCount > 0 && (
                 <button
                   onClick={() => setTab("inbox")}

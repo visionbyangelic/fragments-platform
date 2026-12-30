@@ -281,7 +281,7 @@ function LoginPage() {
           style={{ display: "flex", flexDirection: "column", gap: 10, flexShrink: 0 }}
         >
           <p className="text-center text-xs text-white/85">
-            Signed up with a username only? Add an email in your gate first, then reset here.
+            Signed up with a username only? Add an email in Manage wall first, then reset here.
           </p>
           <CuteField id="reset-email" label="Email for the reset link">
             <input

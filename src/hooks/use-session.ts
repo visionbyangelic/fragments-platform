@@ -20,7 +20,7 @@ import {
 
 // A stalled token refresh or a held auth lock can leave these
 // promises unsettled forever, which used to mean an endless
-// "Opening your gate…". Every step gets a deadline now, and
+// "Opening your wall manager…". Every step gets a deadline now, and
 // loading always ends, with an error the page can retry from.
 const STEP_TIMEOUT_MS = 8000;
 
@@ -181,21 +181,21 @@ export function useSession() {
         // found anyway, the claim step clearly was not needed.
         if (claimedFor.current !== userId) {
           try {
-            await withTimeout(claimAngelicProfile(), "Opening your gate");
+            await withTimeout(claimAngelicProfile(), "Opening your wall manager");
             claimedFor.current = userId;
           } catch (err) {
-            claimError = err instanceof Error ? err : new Error("Opening your gate failed");
+            claimError = err instanceof Error ? err : new Error("Opening your wall manager failed");
           }
         }
         if (!current()) return;
         let found: Profile | null;
         try {
-          found = await withTimeout(fetchProfileByAuthUserId(userId), "Opening your gate");
+          found = await withTimeout(fetchProfileByAuthUserId(userId), "Opening your wall manager");
         } catch {
           // One fresh retry before calling it failed: a single
           // stalled read should not strand the owner.
           if (!current()) return;
-          found = await withTimeout(fetchProfileByAuthUserId(userId), "Opening your gate");
+          found = await withTimeout(fetchProfileByAuthUserId(userId), "Opening your wall manager");
         }
         if (!current()) return;
         if (!found && !claimError) {
@@ -218,7 +218,7 @@ export function useSession() {
           ) {
             autoCreateTried.current = attemptKey;
             try {
-              if (await withTimeout(isUsernameAvailable(picked), "Opening your gate")) {
+              if (await withTimeout(isUsernameAvailable(picked), "Opening your wall manager")) {
                 const carried = carriedTheme(pending.theme);
                 const created = await withTimeout(
                   createProfile({
@@ -227,14 +227,14 @@ export function useSession() {
                     auth_user_id: userId,
                     ...(carried ? { theme: carried } : {}),
                   }),
-                  "Opening your gate",
+                  "Opening your wall manager",
                 );
                 if (!current()) return;
                 // Read the owner's own row back, so the gate
                 // gets every owner-only field, not the public
                 // shape the insert returned.
                 found =
-                  (await withTimeout(fetchProfileByAuthUserId(userId), "Opening your gate").catch(
+                  (await withTimeout(fetchProfileByAuthUserId(userId), "Opening your wall manager").catch(
                     () => null,
                   )) ?? created;
               }
@@ -295,7 +295,7 @@ export function useSession() {
         setProfile(null);
         setProfileStatus("error");
         setProfileUserId(userId);
-        setLoadError(err instanceof Error ? err.message : "Could not open your gate");
+        setLoadError("Could not open your wall manager");
       } finally {
         if (current()) setLoading(false);
       }

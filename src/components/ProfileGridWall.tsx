@@ -111,7 +111,7 @@ export function ProfileGridHeader({
               to="/gate"
               className="wall-gate-action inline-flex items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold"
             >
-              Gate
+              Manage wall
             </Link>
           )}
         </div>
@@ -256,7 +256,7 @@ export function ProfileGridHeader({
               to="/gate"
               className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-secondary px-4 text-[15px] font-semibold transition hover:opacity-90"
             >
-              Edit profile
+              Manage wall
             </Link>
           ) : previewMode ? null : (
             <button
@@ -624,11 +624,11 @@ export function ProfileGridNav({ isOwner, myUsername, createTheme, previewMode =
           Q&amp;A
         </button>
         {isOwner ? (
-          <Link to="/gate" className={item} aria-label="Gate">
+          <Link to="/gate" className={item} aria-label="Manage wall">
             <span className="pg-avatar-fallback grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold text-white">
               {myUsername?.charAt(0).toUpperCase() ?? "G"}
             </span>
-            gate
+            manage
           </Link>
         ) : myUsername ? (
           <Link

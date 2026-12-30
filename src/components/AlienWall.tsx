@@ -15,7 +15,6 @@ interface Props {
   displayName: string;
   username: string;
   isOwner: boolean;
-  editMode: boolean;
   bio?: string | null;
   socialLinks?: SocialLink[];
   myUsername?: string | null;
@@ -23,7 +22,6 @@ interface Props {
   onBegin: () => void;
   onSerendipity: () => void;
   onShare: () => void;
-  onToggleEdit: () => void;
 }
 
 function AlienFace() {
@@ -162,7 +160,6 @@ export function AlienHeader({
   displayName,
   username,
   isOwner,
-  editMode,
   bio,
   socialLinks,
   myUsername,
@@ -170,7 +167,6 @@ export function AlienHeader({
   onBegin,
   onSerendipity,
   onShare,
-  onToggleEdit,
 }: Props) {
   const name = displayName.trim() || username;
   const isUfo = variant === "ufo";
@@ -188,7 +184,7 @@ export function AlienHeader({
           </Link>
           {isOwner ? (
             <Link to="/gate" className="alien-top-pill wall-gate-action inline-flex items-center">
-              Gate
+              Manage wall
             </Link>
           ) : myUsername ? (
             <Link
@@ -227,16 +223,7 @@ export function AlienHeader({
           <SocialLinks links={socialLinks} align="left" />
 
           <div className="alien-actions">
-            {isOwner ? (
-              <button
-                type="button"
-                onClick={onToggleEdit}
-                aria-pressed={editMode}
-                className="alien-btn alien-btn--primary"
-              >
-                {editMode ? "Done" : "Edit"}
-              </button>
-            ) : previewMode ? null : (
+            {isOwner ? null : previewMode ? null : (
               <button
                 type="button"
                 onClick={onBegin}

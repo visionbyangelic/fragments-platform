@@ -27,7 +27,7 @@ export const SEO_PAGES: Record<string, SeoPageContent> = {
     sections: [
       {
         heading: "How it works",
-        body: "Claim your link, like myfragment.link/you, and share it anywhere. Anyone who opens it can leave you a fragment, signed with their name or fully anonymous. They need no account and no app. You read everything from your gate, and you decide what stays on your wall.",
+        body: "Claim your link, like myfragment.link/you, and share it anywhere. Anyone who opens it can leave you a fragment, signed with their name or fully anonymous. They need no account and no app. You read everything in Manage wall, and you decide what stays on your wall.",
       },
       {
         heading: "Signed or anonymous, their choice",
@@ -72,7 +72,7 @@ export const SEO_PAGES: Record<string, SeoPageContent> = {
       },
       {
         heading: "Answer the ones worth answering",
-        body: "Questions wait in your gate. Answer the good ones and they publish on your wall as a proper Q&A your next visitors can read. Ignore the rest. Nothing posts itself.",
+        body: "Questions wait in Manage wall. Answer the good ones and they publish on your wall as a proper Q&A your next visitors can read. Ignore the rest. Nothing posts itself.",
       },
       {
         heading: "More than questions",
@@ -198,7 +198,7 @@ export const SEO_PAGES: Record<string, SeoPageContent> = {
       },
       {
         heading: "You decide what stays",
-        body: "Approve-first if you want it, private fragments only you can read, hide or delete anything. A wall with a gate, and you hold the key.",
+        body: "Approve-first if you want it, private fragments only you can read, hide or delete anything. A wall you manage, with private controls only you can open.",
       },
     ],
     faq: [

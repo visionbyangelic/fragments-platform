@@ -181,7 +181,7 @@ function SignupPage() {
       } else {
         // Rare recovery: account made, wall not. The gate
         // claim form stays as the way back, prefilled.
-        toast.error("Account created, but your wall needs one more step in your gate.");
+        toast.error("Account created, but your wall needs one more step in Manage wall.");
       }
       navigate({ to: "/gate" });
     } catch (err) {

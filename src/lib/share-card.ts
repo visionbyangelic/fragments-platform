@@ -80,8 +80,10 @@ export interface ShareCardOptions {
   size?: CardSize;
   /** Classic, Polaroid, Story or Minimal. Defaults to Classic. */
   style?: CardStyle;
-  /** Save always downloads; Share opens the share sheet and
-      only downloads where sharing files is unavailable. */
+  /** On iPhone and iPad, Save opens the native share sheet with
+      the image file, where Save Image puts it in Photos. Elsewhere
+      Save downloads. Share opens the native sheet where available
+      and downloads as the fallback. */
   action?: "save" | "share";
 }
 
@@ -595,6 +597,132 @@ function canvasToJpeg(
   });
 }
 
+export type CardDeliveryResult = "shared" | "downloaded" | "cancelled";
+
+// The save dialog renders every style for its preview. Keep the
+// matching compact JPEG file from that pass, so tapping Save can
+// call the iPhone share sheet immediately instead of spending the
+// tap's short-lived permission on another canvas render. Safari
+// can otherwise reject the sheet or fall back to a browser
+// download that lands in Files instead of Photos.
+const preparedCardFiles = new Map<string, File>();
+
+function preparedCardKey(
+  kind: string,
+  input: { username: string; theme: string; customTheme?: CustomTheme | null },
+  options: ShareCardOptions,
+): string {
+  return JSON.stringify({
+    kind,
+    input,
+    theme: options.theme ?? input.theme,
+    customTheme: options.customTheme ?? input.customTheme ?? null,
+    style: options.style ?? "classic",
+    size: options.size ?? "compact",
+  });
+}
+
+async function prepareCardFile(
+  kind: string,
+  input: { username: string; theme: string; customTheme?: CustomTheme | null },
+  options: ShareCardOptions,
+  canvas: HTMLCanvasElement,
+  fileName: string,
+): Promise<void> {
+  const blob = await canvasToJpeg(canvas, 720, 900, 0.85);
+  const key = preparedCardKey(kind, input, { ...options, size: "compact" });
+  preparedCardFiles.delete(key);
+  preparedCardFiles.set(key, new File([blob], fileName, { type: "image/jpeg" }));
+  // Four styles for the current colour are useful; older cards are not.
+  while (preparedCardFiles.size > 8) {
+    const oldest = preparedCardFiles.keys().next().value;
+    if (!oldest) break;
+    preparedCardFiles.delete(oldest);
+  }
+}
+
+function downloadCardFile(file: File): "downloaded" {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return "downloaded";
+}
+
+function isAppleTouchDevice(): boolean {
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+function deliverCardFile(
+  file: File,
+  action: ShareCardOptions["action"],
+): Promise<CardDeliveryResult> {
+  const nav = navigator as Navigator & {
+    canShare?: (data: { files: File[] }) => boolean;
+    share?: (data: { files: File[]; title?: string }) => Promise<void>;
+  };
+
+  // Save means Photos on iPhone, not Safari's download folder.
+  // The native sheet is the web route to Save Image. Desktop Save
+  // stays a direct download, while Share uses the sheet anywhere
+  // the browser supports sharing this exact file.
+  const useNativeSheet = action !== "save" || isAppleTouchDevice();
+  if (useNativeSheet && nav.share) {
+    let canShareFile = false;
+    try {
+      canShareFile = !nav.canShare || nav.canShare({ files: [file] });
+    } catch {
+      canShareFile = false;
+    }
+    if (canShareFile) {
+      try {
+        return nav
+          .share({ files: [file], title: "Fragments" })
+          .then(() => "shared" as const)
+          .catch((error: unknown) => {
+            // Closing the sheet is a choice, not a failure. Do not
+            // surprise the person with a download after they cancel.
+            if (error instanceof DOMException && error.name === "AbortError") {
+              return "cancelled" as const;
+            }
+            return downloadCardFile(file);
+          });
+      } catch {
+        return Promise.resolve(downloadCardFile(file));
+      }
+    }
+  }
+
+  return Promise.resolve(downloadCardFile(file));
+}
+
+async function renderAndDeliverCard(
+  kind: string,
+  input: { username: string; theme: string; customTheme?: CustomTheme | null },
+  options: ShareCardOptions,
+  fileName: string,
+  render: () => Promise<Blob>,
+): Promise<CardDeliveryResult> {
+  if ((options.size ?? "compact") === "compact") {
+    const prepared = preparedCardFiles.get(preparedCardKey(kind, input, options));
+    // Deliberately no await before this call: the prepared file
+    // lets the share sheet open inside the original tap.
+    if (prepared) return deliverCardFile(prepared, options.action);
+  }
+  const blob = await render();
+  return deliverCardFile(
+    new File([blob], fileName, { type: "image/jpeg" }),
+    options.action,
+  );
+}
+
 export async function renderAnswerCard(
   input: AnswerCardInput,
   options: ShareCardOptions = {},
@@ -620,6 +748,7 @@ export async function renderAnswerCardPreview(
     options.customTheme ?? input.customTheme,
     options.style ?? "classic",
   );
+  await prepareCardFile("answer", input, options, canvas, `fragments-${input.username}.jpg`);
   const small = document.createElement("canvas");
   small.width = 720;
   small.height = 900;
@@ -629,31 +758,17 @@ export async function renderAnswerCardPreview(
   return small.toDataURL("image/jpeg", 0.9);
 }
 
-export async function shareAnswerCard(
+export function shareAnswerCard(
   input: AnswerCardInput,
   options: ShareCardOptions = {},
-): Promise<"shared" | "downloaded"> {
-  const blob = await renderAnswerCard(input, options);
-  const file = new File([blob], `fragments-${input.username}.jpg`, { type: "image/jpeg" });
-
-  const nav = navigator as Navigator & {
-    canShare?: (data: { files: File[] }) => boolean;
-    share?: (data: { files: File[]; title?: string }) => Promise<void>;
-  };
-  if (options.action !== "save" && nav.canShare && nav.share && nav.canShare({ files: [file] })) {
-    await nav.share({ files: [file], title: "Fragments" });
-    return "shared";
-  }
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return "downloaded";
+): Promise<CardDeliveryResult> {
+  return renderAndDeliverCard(
+    "answer",
+    input,
+    options,
+    `fragments-${input.username}.jpg`,
+    () => renderAnswerCard(input, options),
+  );
 }
 
 export async function renderFragmentCard(
@@ -681,6 +796,7 @@ export async function renderFragmentCardPreview(
     options.customTheme ?? input.customTheme,
     options.style ?? "classic",
   );
+  await prepareCardFile("fragment", input, options, canvas, `fragments-${input.username}.jpg`);
   const small = document.createElement("canvas");
   small.width = 720;
   small.height = 900;
@@ -690,31 +806,17 @@ export async function renderFragmentCardPreview(
   return small.toDataURL("image/jpeg", 0.9);
 }
 
-export async function shareFragmentCard(
+export function shareFragmentCard(
   input: FragmentCardInput,
   options: ShareCardOptions = {},
-): Promise<"shared" | "downloaded"> {
-  const blob = await renderFragmentCard(input, options);
-  const file = new File([blob], `fragments-${input.username}.jpg`, { type: "image/jpeg" });
-
-  const nav = navigator as Navigator & {
-    canShare?: (data: { files: File[] }) => boolean;
-    share?: (data: { files: File[]; title?: string }) => Promise<void>;
-  };
-  if (options.action !== "save" && nav.canShare && nav.share && nav.canShare({ files: [file] })) {
-    await nav.share({ files: [file], title: "Fragments" });
-    return "shared";
-  }
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return "downloaded";
+): Promise<CardDeliveryResult> {
+  return renderAndDeliverCard(
+    "fragment",
+    input,
+    options,
+    `fragments-${input.username}.jpg`,
+    () => renderFragmentCard(input, options),
+  );
 }
 
 export interface ScoreCardInput {
@@ -839,6 +941,7 @@ export async function renderScoreCardPreview(
     options.customTheme ?? input.customTheme,
     options.style ?? "classic",
   );
+  await prepareCardFile("score", input, options, canvas, `fragments-${input.username}-quiz.jpg`);
   const small = document.createElement("canvas");
   small.width = 720;
   small.height = 900;
@@ -848,29 +951,15 @@ export async function renderScoreCardPreview(
   return small.toDataURL("image/jpeg", 0.9);
 }
 
-export async function shareScoreCard(
+export function shareScoreCard(
   input: ScoreCardInput,
   options: ShareCardOptions = {},
-): Promise<"shared" | "downloaded"> {
-  const blob = await renderScoreCard(input, options);
-  const file = new File([blob], `fragments-${input.username}-quiz.jpg`, { type: "image/jpeg" });
-
-  const nav = navigator as Navigator & {
-    canShare?: (data: { files: File[] }) => boolean;
-    share?: (data: { files: File[]; title?: string }) => Promise<void>;
-  };
-  if (options.action !== "save" && nav.canShare && nav.share && nav.canShare({ files: [file] })) {
-    await nav.share({ files: [file], title: "Fragments" });
-    return "shared";
-  }
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return "downloaded";
+): Promise<CardDeliveryResult> {
+  return renderAndDeliverCard(
+    "score",
+    input,
+    options,
+    `fragments-${input.username}-quiz.jpg`,
+    () => renderScoreCard(input, options),
+  );
 }
