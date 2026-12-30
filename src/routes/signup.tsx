@@ -13,7 +13,8 @@ import {
   CuteField,
   CuteGoogleButton,
   CuteSubmit,
-  cuteInputClass,
+  cuteInputStyle,
+  cuteLinkStyle,
 } from "@/components/CuteAuth";
 import { toast } from "sonner";
 import {
@@ -44,6 +45,7 @@ export { PENDING_PROFILE_KEY };
 function SignupPage() {
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
+  const [passwordAgain, setPasswordAgain] = useState("");
   const [username, setUsername] = useState("");
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
@@ -90,6 +92,10 @@ function SignupPage() {
     }
     if (usernameState === "reserved") {
       toast.error("That name belongs to Fragments — pick another one");
+      return;
+    }
+    if (password !== passwordAgain) {
+      toast.error("Those passwords do not match");
       return;
     }
     setBusy(true);
@@ -171,35 +177,38 @@ function SignupPage() {
 
   return (
     <CuteAuthShell
-      title="Claim your"
-      titleAccent="link"
-      subtitle="Notes from your people."
-      tape="my link"
+      title="Claim your corner of the internet."
+      variant="signup"
+      previewName={normalizeUsername(username)}
     >
-      <form onSubmit={handleSubmit}>
-        <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
-        <CuteDivider>or username and password</CuteDivider>
-        <CuteField id="username" label="Username">
+      <form onSubmit={handleSubmit} style={{display:"flex",flexDirection:"column",gap:10}}>
+        <CuteField
+          id="username"
+          label="Pick your wall name"
+          status={
+            usernameState === "checking"
+              ? "Checking…"
+              : usernameState === "taken"
+                ? "Taken"
+                : usernameState === "reserved"
+                  ? "Reserved"
+                  : usernameState === "invalid"
+                    ? "3-20 letters, numbers, _"
+                    : undefined
+          }
+        >
           <input
             id="username"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="@ yourname"
-            className={cuteInputClass}
+            placeholder="yourname"
+            style={cuteInputStyle}
             autoComplete="username"
           />
-          {usernameState !== "idle" && (
-            <p className="mx-1 mt-1.5 text-xs font-bold text-[#8a7a72]">
-              {usernameState === "checking" && "Checking…"}
-              {usernameState === "ok" && `Your link will be /${normalizeUsername(username)}`}
-              {usernameState === "taken" && "That username is taken."}
-              {usernameState === "reserved" && "That name belongs to Fragments — pick another one."}
-              {usernameState === "invalid" &&
-                "3 to 20 characters: small letters, numbers, underscores."}
-            </p>
-          )}
         </CuteField>
+        <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
+        <CuteDivider>or with a password</CuteDivider>
         <CuteField id="password" label="Password">
           <input
             id="password"
@@ -208,33 +217,37 @@ function SignupPage() {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className={cuteInputClass}
+            placeholder="Make one up"
+            style={cuteInputStyle}
             autoComplete="new-password"
           />
         </CuteField>
-        <p className="mx-1 mb-1 text-xs font-bold text-[#8a7a72]">
-          No email needed. Add one later in your gate so you can
-          recover your password.
-        </p>
+        <CuteField id="password-again" label="Password again">
+          <input
+            id="password-again"
+            type="password"
+            required
+            minLength={6}
+            value={passwordAgain}
+            onChange={(e) => setPasswordAgain(e.target.value)}
+            placeholder="Same one"
+            style={cuteInputStyle}
+            autoComplete="new-password"
+          />
+        </CuteField>
         <CuteSubmit disabled={busy}>
           {busy ? "Please wait…" : "Create my wall"}
         </CuteSubmit>
       </form>
-      <p className="mt-[10px] text-center text-sm font-bold text-[#8a7768]">
+      <p style={{margin:0,textAlign:"center",fontSize:14,flexShrink:0}}>
         Already have a wall?{" "}
         <Link
           to="/login"
-          search={carried ? { theme: carried } : undefined} className="font-extrabold text-[var(--auth-accent)] hover:underline">
+          search={carried ? { theme: carried } : undefined}
+          style={{...cuteLinkStyle,display:"inline-block",padding:4,textDecoration:"underline"}}
+        >
           Sign in
         </Link>
-      </p>
-      <p className="mt-3 text-center text-xs font-bold text-[#8a7768]">
-        <Link to="/privacy" className="hover:underline">Privacy</Link>
-        {" · "}
-        <Link to="/terms" className="hover:underline">Terms</Link>
-        {" · "}
-        <Link to="/faq" className="hover:underline">FAQ</Link>
       </p>
     </CuteAuthShell>
   );

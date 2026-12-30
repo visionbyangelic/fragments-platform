@@ -1,127 +1,237 @@
-import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { GoogleMark } from "@/components/GoogleMark";
-import { PALETTES, inheritedThemeIdx } from "@/lib/palettes";
+import type { CSSProperties, ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 
-// Signup and login wear whichever of the nine rotating colour
-// worlds the landing last showed, so arriving here feels like the
-// same place. The bubble mascot stays, smaller: adult and playful,
-// no hearts, no kids copy.
+// Landing, signup and login wear the design file Angelic sent on
+// 30 Dec 2026 (fragments-design.html), rebuilt at its exact
+// coordinates: yellow paper, plum ink, handwritten notes, and the
+// magenta pocket with dashed stitching. The canvas is 390 wide;
+// signup and login are 844 tall with the pocket running off the
+// bottom, the landing scrolls past its 740 hero into a second
+// section. Fixed colours, same for everyone every time.
 
-const authFont = { fontFamily: "'Baloo 2', 'Nunito', system-ui, sans-serif" } as const;
+export const PAPER = "#FFE7A3";
+export const POCKET = "#A91458";
+export const INK = "#2A1430";
+export const MINT = "#BFE8D4";
+export const PINK = "#FFC4DA";
 
-export function CuteAuthShell({
-  title,
-  titleAccent,
-  subtitle,
-  tape,
+export const designFont: CSSProperties = {
+  fontFamily: "'Bricolage Grotesque', sans-serif",
+  fontWeight: 500,
+};
+export const designHeavy: CSSProperties = {
+  fontFamily: "'Bricolage Grotesque', sans-serif",
+  fontWeight: 800,
+};
+export const designHand: CSSProperties = {
+  fontFamily: "'Gochi Hand', cursive",
+};
+
+// Self-hosted copies of the two families the design names, so the
+// first paint already wears them. The nudge is the design's own:
+// notes hop once every four seconds, staggered by delay, and sit
+// still for anyone who asked their phone for less motion.
+const DESIGN_CSS = `
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-display:swap;src:url('/fonts/bricolage-grotesque.woff2') format('woff2')}
+@font-face{font-family:'Gochi Hand';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/gochi-hand.woff2') format('woff2')}
+@keyframes frag-nudge{0%,88%,100%{translate:0 0}94%{translate:0 -8px}}
+.frag-nudge{animation:frag-nudge 4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.frag-nudge{animation:none}}
+.frag-auth input::placeholder{color:#6F5C74}
+.frag-auth a{color:#fff}
+.frag-auth a:hover{color:#FFE7A3}
+`;
+
+export function DesignStyle() {
+  return <style>{DESIGN_CSS}</style>;
+}
+
+// One handwritten note card, placed exactly where the design puts
+// it. Rotation uses the CSS rotate property, not transform, so
+// the nudge translate never fights it.
+export function DesignNote({
   children,
-  chips,
+  bg = "#fff",
+  left,
+  top,
+  width,
+  rotate,
+  nudgeDelay,
+  paddingBottom = 34,
 }: {
-  title: string;
-  titleAccent: string;
-  subtitle: string;
-  tape: string;
   children: ReactNode;
-  chips?: boolean;
+  bg?: string;
+  left: number;
+  top: number;
+  width: number;
+  rotate: number;
+  nudgeDelay?: number;
+  paddingBottom?: number;
 }) {
-  // Navy coral until the inherited world is read before paint.
-  const [themeIdx, setThemeIdx] = useState(2);
-  useLayoutEffect(() => {
-    try {
-      setThemeIdx(inheritedThemeIdx());
-    } catch {
-      // Private mode storage can throw; the default world still works.
-    }
-  }, []);
-  const theme = PALETTES[themeIdx];
-
   return (
     <div
-      className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-y-auto overscroll-contain px-4 pb-3 pt-3 [overscroll-behavior:none] sm:items-center sm:justify-center sm:py-6"
-      style={
-        {
-          ...authFont,
-          background: `linear-gradient(160deg, ${theme.bg}, ${theme.bg2})`,
-          color: theme.ink,
-          "--auth-accent": theme.accent,
-          "--auth-on-accent": theme.onAccent,
-          "--auth-card": theme.card,
-          "--auth-input": theme.notes[2],
-          "--auth-line": theme.line,
-        } as CSSProperties
-      }
+      className={nudgeDelay !== undefined ? "frag-nudge" : undefined}
+      style={{
+        ...designHand,
+        position: "absolute",
+        left,
+        top,
+        width,
+        boxSizing: "border-box",
+        rotate: `${rotate}deg`,
+        animationDelay:
+          nudgeDelay !== undefined ? `${nudgeDelay}s` : undefined,
+        background: bg,
+        color: INK,
+        padding: `12px 14px ${paddingBottom}px`,
+        borderRadius: 6,
+        boxShadow: "0 3px 0 rgba(42,20,48,.18)",
+        fontSize: 20,
+        lineHeight: 1.15,
+      }}
     >
-      <div className="mx-auto flex min-h-0 w-full max-w-[390px] flex-1 flex-col justify-center sm:max-h-[820px]">
-        <p style={authFont} className="text-center text-[17px] font-extrabold">
-          fragments<span style={{ color: theme.accent }}>.</span>
-        </p>
-
-        {/* Pocket-colour top with the small bubble mascot */}
-        <div
-          className="relative mt-2 flex min-h-[104px] shrink-0 [@media(max-height:720px)]:min-h-[88px] flex-col justify-center overflow-hidden rounded-[24px] px-5 pb-7 pt-4"
-          style={{ background: `linear-gradient(${theme.pocket}, ${theme.pocket2})`, color: theme.pocketInk }}
-        >
-          <h1 style={authFont} className="max-w-[190px] text-[25px] [@media(max-height:720px)]:text-[22px] font-extrabold leading-[1.08] tracking-tight">
-            {title} <span style={{ color: theme.pocketInk, borderBottom: `3px solid ${theme.accent}` }}>{titleAccent}</span>
-          </h1>
-          <p className="mt-1 max-w-[180px] text-[13px] font-bold leading-snug" style={{ color: theme.pocketMuted }}>
-            {subtitle}
-          </p>
-          <span className="absolute bottom-5 left-6 h-2.5 w-2.5 rounded-full bg-white/40" />
-          <span className="absolute bottom-9 left-12 h-[6px] w-[6px] rounded-full bg-white/40" />
-
-          {/* Speech bubble mascot, original to Fragments, kept small */}
-          <div
-            className="absolute right-[22px] top-1/2 -mt-[34px] h-[50px] w-[58px] rotate-[5deg] rounded-[26px] rounded-bl-[8px] shadow-[0_6px_0_rgba(0,0,0,0.14)]"
-            style={{ background: theme.card }}
-          >
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center leading-none">
-              <span className="flex justify-center gap-4">
-                <span className="block h-[6px] w-[6px] rounded-full bg-[#33261d]" />
-                <span className="block h-[6px] w-[6px] rounded-full bg-[#33261d]" />
-              </span>
-              <span className="mt-0.5 block text-[13px] text-[#33261d]">◡</span>
-            </span>
-          </div>
-
-          {/* Envelope tucked at the bubble's corner, plain seal */}
-          <div
-            className="absolute bottom-3 right-3 h-[28px] w-[40px] -rotate-[7deg] rounded-[11px] border-[3px] shadow-[0_6px_14px_rgba(0,0,0,0.16)]"
-            style={{ background: theme.notes[1], borderColor: theme.notes[3] }}
-          >
-            <span
-              className="absolute inset-0 rounded-[8px]"
-              style={{
-                background: `linear-gradient(to bottom right, transparent 49%, ${theme.notes[3]} 50%, transparent 51%), linear-gradient(to bottom left, transparent 49%, ${theme.notes[3]} 50%, transparent 51%)`,
-              }}
-            />
-            <span
-              className="absolute -right-[9px] -top-[10px] grid h-[22px] w-[22px] rotate-[10deg] place-items-center rounded-full border-[3px] text-[10px] font-extrabold"
-              style={{ background: theme.accent, color: theme.onAccent, borderColor: theme.pocket }}
-            >
-              F
-            </span>
-          </div>
-        </div>
-
-        {/* Form card in the theme's paper colour */}
-        <div
-          className="relative -mt-3 min-h-0 shrink overflow-y-auto rounded-[24px] px-5 pb-4 pt-11 text-[#2b2135] shadow-[0_10px_30px_rgba(0,0,0,0.18)] [overscroll-behavior:contain]"
-          style={{ background: theme.card }}
-        >
-          <span
-            className="absolute left-[34px] top-[10px] -rotate-3 rounded px-3.5 py-1.5 text-xs font-extrabold"
-            style={{ background: theme.notes[3], color: "#2b2135" }}
-          >
-            {tape}
-          </span>
-          {children}
-        </div>
-
-      </div>
+      {children}
     </div>
   );
 }
+
+export function CuteAuthShell({
+  title,
+  variant,
+  previewName,
+  children,
+}: {
+  title: string;
+  variant: "signup" | "login";
+  previewName?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className="frag-auth"
+      style={{
+        height: "100dvh",
+        overflowY: "auto",
+        overscrollBehavior: "contain",
+        background: PAPER,
+      }}
+    >
+      <DesignStyle />
+      <main
+        style={{
+          ...designFont,
+          position: "relative",
+          width: "min(390px, 100%)",
+          height: "max(844px, 100dvh)",
+          margin: "0 auto",
+          overflow: "hidden",
+          lineHeight: "normal",
+          background: PAPER,
+          color: INK,
+        }}
+      >
+        <Link
+          to="/"
+          style={{
+            ...designHeavy,
+            position: "absolute",
+            left: 24,
+            top: 20,
+            fontSize: 18,
+            color: INK,
+            textDecoration: "none",
+          }}
+        >
+          Fragments
+        </Link>
+        <h1
+          style={{
+            ...designHeavy,
+            position: "absolute",
+            left: 24,
+            right: 24,
+            top: 52,
+            margin: 0,
+            fontSize: 34,
+            lineHeight: 1.02,
+            letterSpacing: -1,
+          }}
+        >
+          {title}
+        </h1>
+
+        {variant === "signup" ? (
+          <DesignNote left={34} top={140} width={322} rotate={-4} paddingBottom={40}>
+            myfragment.link/
+            <br />
+            <b>{previewName || "yourname"}</b>
+          </DesignNote>
+        ) : (
+          <>
+            <DesignNote left={22} top={200} width={160} rotate={-9} paddingBottom={40}>
+              you still owe me that story
+            </DesignNote>
+            <DesignNote left={208} top={190} width={160} rotate={8} bg={MINT} paddingBottom={40}>
+              okay but who is your favourite?
+            </DesignNote>
+            <DesignNote left={112} top={262} width={170} rotate={2} bg={PINK} paddingBottom={40}>
+              proud of you. really.
+            </DesignNote>
+          </>
+        )}
+
+        {/* The pocket, running off the bottom edge exactly as
+            drawn. The inside scrolls only when extra boxes
+            (forgot password, resend) open below the form. */}
+        <div
+          style={{
+            position: "absolute",
+            left: 12,
+            right: 12,
+            top: variant === "signup" ? 212 : 360,
+            bottom: -30,
+            background: POCKET,
+            color: "#fff",
+            borderRadius: "18px 18px 56px 56px",
+            padding: 10,
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              boxSizing: "border-box",
+              border: "2px dashed rgba(255,255,255,.6)",
+              borderRadius: "12px 12px 48px 48px",
+              padding: "16px 18px",
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+              overflowY: "auto",
+              overscrollBehavior: "contain",
+            }}
+          >
+            {children}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+const buttonBase: CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  height: 46,
+  border: 0,
+  borderRadius: 12,
+  padding: "0 14px",
+  fontFamily: "'Bricolage Grotesque', sans-serif",
+  fontWeight: 500,
+  fontSize: 16,
+  background: "#fff",
+  color: INK,
+  flexShrink: 0,
+};
 
 export function CuteGoogleButton({
   onClick,
@@ -135,10 +245,18 @@ export function CuteGoogleButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-full border-2 bg-white text-[15px] font-extrabold text-[#33261d] shadow-[0_3px_0_rgba(0,0,0,0.06)] transition disabled:opacity-60"
-      style={{ borderColor: "var(--auth-input)" }}
+      style={{
+        ...buttonBase,
+        ...designHeavy,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 10,
+        minHeight: 48,
+        cursor: "pointer",
+        opacity: disabled ? 0.6 : 1,
+      }}
     >
-      <GoogleMark className="h-5 w-5" />
       Continue with Google
     </button>
   );
@@ -146,10 +264,8 @@ export function CuteGoogleButton({
 
 export function CuteDivider({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-1 mb-0 mt-[10px] flex items-center gap-3 text-xs font-bold text-[#8a7a72]">
-      <span className="h-px flex-1" style={{ background: "var(--auth-input)" }} />
+    <div style={{ textAlign: "center", fontSize: 13, flexShrink: 0 }}>
       {children}
-      <span className="h-px flex-1" style={{ background: "var(--auth-input)" }} />
     </div>
   );
 }
@@ -157,24 +273,59 @@ export function CuteDivider({ children }: { children: ReactNode }) {
 export function CuteField({
   id,
   label,
+  status,
   children,
 }: {
   id: string;
   label: string;
+  status?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div>
-      <label htmlFor={id} className="mx-1 mb-1 mt-2 block text-[12.5px] font-extrabold">
-        {label}
-      </label>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 4,
+        flexShrink: 0,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          gap: 8,
+        }}
+      >
+        <label htmlFor={id} style={{ fontSize: 14 }}>
+          {label}
+        </label>
+        {status ? (
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,.85)" }}>
+            {status}
+          </span>
+        ) : null}
+      </div>
       {children}
     </div>
   );
 }
 
-export const cuteInputClass =
-  "h-[44px] w-full rounded-[15px] border-2 border-transparent bg-[var(--auth-input)] px-4 text-[15px] font-semibold text-[#33261d] outline-none placeholder:text-[#9a8a7d] focus:border-[var(--auth-accent)]";
+export const cuteInputStyle: CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  height: 46,
+  border: 0,
+  borderRadius: 12,
+  padding: "0 14px",
+  fontFamily: "'Bricolage Grotesque', sans-serif",
+  fontWeight: 500,
+  fontSize: 16,
+  background: "#fff",
+  color: INK,
+  outline: "none",
+};
 
 export function CuteSubmit({
   children,
@@ -187,10 +338,20 @@ export function CuteSubmit({
     <button
       type="submit"
       disabled={disabled}
-      className="mt-[14px] h-12 w-full rounded-full text-base font-extrabold shadow-[0_5px_0_rgba(0,0,0,0.18)] transition disabled:opacity-60"
-      style={{ background: "var(--auth-accent)", color: "var(--auth-on-accent)" }}
+      style={{
+        ...buttonBase,
+        ...designHeavy,
+        height: 52,
+        background: INK,
+        color: "#fff",
+        fontSize: 18,
+        cursor: "pointer",
+        opacity: disabled ? 0.6 : 1,
+      }}
     >
       {children}
     </button>
   );
 }
+
+export const cuteLinkStyle: CSSProperties = { color: "#fff" };

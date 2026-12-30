@@ -7,7 +7,8 @@ import {
   CuteField,
   CuteGoogleButton,
   CuteSubmit,
-  cuteInputClass,
+  cuteInputStyle,
+  cuteLinkStyle,
 } from "@/components/CuteAuth";
 import { toast } from "sonner";
 import {
@@ -149,24 +150,19 @@ function LoginPage() {
   }
 
   return (
-    <CuteAuthShell
-      title="Welcome"
-      titleAccent="back"
-      subtitle="Your fragments missed you."
-      tape="your link"
-    >
-      <form onSubmit={handleSubmit}>
+    <CuteAuthShell title="Your people left you something." variant="login">
+      <form onSubmit={handleSubmit} style={{display:"flex",flexDirection:"column",gap:10}}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
-        <CuteDivider>or with email or wall name</CuteDivider>
-        <CuteField id="login" label="Email or wall name">
+        <CuteDivider>or with a password</CuteDivider>
+        <CuteField id="login" label="Wall name or email">
           <input
             id="login"
             type="text"
             required
             value={login}
             onChange={(e) => setLogin(e.target.value)}
-            placeholder="you@email.com or yourname"
-            className={cuteInputClass}
+            placeholder="angelic"
+            style={cuteInputStyle}
             autoComplete="username"
           />
         </CuteField>
@@ -178,18 +174,25 @@ function LoginPage() {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className={cuteInputClass}
+            placeholder="Your password"
+            style={cuteInputStyle}
             autoComplete="current-password"
           />
         </CuteField>
+        <button
+          type="button"
+          onClick={() => setForgot(true)}
+          style={{...cuteLinkStyle,alignSelf:"flex-end",fontSize:14,padding:"4px 0",background:"none",border:0,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}}
+        >
+          Forgot password?
+        </button>
         <CuteSubmit disabled={busy}>
-          {busy ? "Please wait…" : "Sign in"}
+          {busy ? "Please wait…" : "Open my wall"}
         </CuteSubmit>
       </form>
       {unconfirmed && (
-        <form onSubmit={handleResend} className="mt-4 rounded-[24px] bg-[var(--auth-input)] p-4">
-          <p className="text-sm font-semibold text-[#8a7768]">
+        <form onSubmit={handleResend} style={{display:"flex",flexDirection:"column",gap:10,flexShrink:0}}>
+          <p className="text-sm text-white/90">
             Confirm your email first. Check spam, or resend it:
           </p>
           <CuteField id="resend-email" label="Your signup email">
@@ -200,22 +203,22 @@ function LoginPage() {
               value={resendEmail}
               onChange={(e) => setResendEmail(e.target.value)}
               placeholder="you@email.com"
-              className={`${cuteInputClass} bg-white`}
+              style={cuteInputStyle}
               autoComplete="email"
             />
           </CuteField>
           <button
             type="submit"
             disabled={busy}
-            className="mt-3 h-[50px] w-full rounded-full border-2 border-[var(--auth-input)] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition  disabled:opacity-60"
+            className="h-[50px] w-full shrink-0 rounded-[12px] bg-white text-[15px] font-extrabold text-[#2A1430] transition disabled:opacity-60"
           >
             {busy ? "Please wait…" : "Resend confirmation email"}
           </button>
         </form>
       )}
-      {forgot ? (
-        <form onSubmit={handleForgot}>
-          <p className="mb-2 text-center text-xs font-bold text-[#8a7768]">
+      {forgot && (
+        <form onSubmit={handleForgot} style={{display:"flex",flexDirection:"column",gap:10,flexShrink:0}}>
+          <p className="text-center text-xs text-white/85">
             Signed up with a username only? Add an email in your
             gate first, then reset here.
           </p>
@@ -227,41 +230,28 @@ function LoginPage() {
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
               placeholder="you@email.com"
-              className={cuteInputClass}
+              style={cuteInputStyle}
               autoComplete="email"
             />
           </CuteField>
           <button
             type="submit"
             disabled={busy}
-            className="mt-3 h-[50px] w-full rounded-full border-2 border-[var(--auth-input)] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition  disabled:opacity-60"
+            className="h-[50px] w-full shrink-0 rounded-[12px] bg-white text-[15px] font-extrabold text-[#2A1430] transition disabled:opacity-60"
           >
             {busy ? "Please wait…" : "Send reset link"}
           </button>
         </form>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setForgot(true)}
-          className="mt-3 block w-full text-center text-sm font-bold text-[#8a7768] hover:text-[var(--auth-accent)]"
-        >
-          Forgot your password?
-        </button>
       )}
-      <p className="mt-2 text-center text-sm font-bold text-[#8a7768]">
+      <p style={{margin:0,textAlign:"center",fontSize:14,flexShrink:0}}>
         New here?{" "}
         <Link
           to="/signup"
-          search={carried ? { theme: carried } : undefined} className="font-extrabold text-[var(--auth-accent)] hover:underline">
-          Claim your link
+          search={carried ? { theme: carried } : undefined}
+          style={{...cuteLinkStyle,display:"inline-block",padding:4,textDecoration:"underline"}}
+        >
+          Create your wall
         </Link>
-      </p>
-      <p className="mt-3 text-center text-xs font-bold text-[#8a7768]">
-        <Link to="/privacy" className="hover:underline">Privacy</Link>
-        {" · "}
-        <Link to="/terms" className="hover:underline">Terms</Link>
-        {" · "}
-        <Link to="/faq" className="hover:underline">FAQ</Link>
       </p>
     </CuteAuthShell>
   );

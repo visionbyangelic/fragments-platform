@@ -493,7 +493,8 @@ function PlatformSection() {
 
 function GatePage() {
   const navigate = useNavigate();
-  const { session, user, profile, loading, refreshProfile, signOut } = useSession();
+  const { session, user, profile, loading, loadError, retry, refreshProfile, signOut } =
+    useSession();
   const { setTheme } = useTheme();
   const [tab, setTab] = useState<"home" | "inbox" | "themes" | "profile" | "platform">("home");
   const [inboxTab, setInboxTab] = useState<"fragments" | "questions" | "memory">("fragments");
@@ -544,8 +545,8 @@ function GatePage() {
     [];
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/login" });
-  }, [loading, user, navigate]);
+    if (!loading && !user && !loadError) navigate({ to: "/login" });
+  }, [loading, user, loadError, navigate]);
 
   useEffect(() => {
     if (profile) {
@@ -797,6 +798,32 @@ function GatePage() {
           <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
           Opening your gate…
         </p>
+      </div>
+    );
+  }
+  if (loadError && !profile) {
+    return (
+      <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-background px-6 text-foreground">
+        <div className="max-w-sm text-center">
+          <p className="text-lg font-semibold">Your gate did not open</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            The sign-in check stalled. Your wall is safe, this is
+            just the door. Try again, or sign in fresh.
+          </p>
+          <div className="mt-5 flex justify-center gap-3">
+            <Button type="button" onClick={retry} className="rounded-full">
+              Try again
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate({ to: "/login" })}
+              className="rounded-full"
+            >
+              Sign in
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
