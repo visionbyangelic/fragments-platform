@@ -43,42 +43,14 @@ export { PENDING_PROFILE_KEY };
 
 function SignupPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
-  const [confirmSent, setConfirmSent] = useState(false);
-  const [resendBusy, setResendBusy] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
   // The theme from the wall they came from, if any. Remembered
   // in localStorage at once, so Google and the confirmation
   // email both keep it.
   const [carried] = useState<string | null>(() => rememberThemeFromUrl());
-
-  useEffect(() => {
-    if (resendCooldown <= 0) return;
-    const t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [resendCooldown]);
-
-  async function handleResend() {
-    setResendBusy(true);
-    try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email,
-        options: { emailRedirectTo: `${window.location.origin}/gate` },
-      });
-      if (error) throw error;
-      toast.success("Confirmation email sent again. Check your inbox and spam folder");
-      setResendCooldown(60);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not resend the email");
-    } finally {
-      setResendBusy(false);
-    }
-  }
 
   useEffect(() => {
     const name = normalizeUsername(username);
@@ -127,18 +99,29 @@ function SignupPage() {
         display_name: name,
         ...(carried ? { theme: carried } : {}),
       });
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/gate` },
+      // Username and password only. The server creates the
+      // account; email can be added later in the gate.
+      const res = await fetch("/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: name, password }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        access_token?: string;
+        refresh_token?: string;
+      };
+      if (!res.ok) throw new Error(data.error ?? "Sign up failed");
+      if (!data.access_token || !data.refresh_token) {
+        throw new Error("Sign up failed");
+      }
+      const { error } = await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
       });
       if (error) throw error;
-      if (data.session) {
-        toast.success("Account created. One last step: claim your wall");
-        navigate({ to: "/gate" });
-      } else {
-        setConfirmSent(true);
-      }
+      toast.success("Account created. One last step: claim your wall");
+      navigate({ to: "/gate" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sign up failed");
     } finally {
@@ -186,39 +169,6 @@ function SignupPage() {
     }
   }
 
-  if (confirmSent) {
-    return (
-      <CuteAuthShell
-        title="Check your"
-        titleAccent="email"
-        subtitle="One tap and your wall is yours."
-        tape="almost there"
-      >
-        <p className="text-[15px] font-semibold leading-relaxed">
-          Confirmation link sent to {email}. Check spam if you cannot see it.
-        </p>
-        <button
-          type="button"
-          onClick={handleResend}
-          disabled={resendBusy || resendCooldown > 0}
-          className="mt-4 h-[50px] w-full rounded-full border-2 border-[var(--auth-input)] bg-white text-[15px] font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.06)] transition  disabled:opacity-60"
-        >
-          {resendBusy
-            ? "Sending…"
-            : resendCooldown > 0
-              ? `Resend in ${resendCooldown}s`
-              : "Resend confirmation email"}
-        </button>
-        <Link
-          to="/login"
-          className="mt-3 flex h-14 w-full items-center justify-center rounded-full bg-[var(--auth-accent)] text-base font-extrabold text-[var(--auth-on-accent)] shadow-[0_5px_0_rgba(0,0,0,0.18)] transition"
-        >
-          Go to sign in
-        </Link>
-      </CuteAuthShell>
-    );
-  }
-
   return (
     <CuteAuthShell
       title="Claim your"
@@ -228,7 +178,7 @@ function SignupPage() {
     >
       <form onSubmit={handleSubmit}>
         <CuteGoogleButton onClick={handleGoogle} disabled={busy} />
-        <CuteDivider>or with email</CuteDivider>
+        <CuteDivider>or username and password</CuteDivider>
         <CuteField id="username" label="Username">
           <input
             id="username"
@@ -250,18 +200,6 @@ function SignupPage() {
             </p>
           )}
         </CuteField>
-        <CuteField id="email" label="Email">
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@email.com"
-            className={cuteInputClass}
-            autoComplete="email"
-          />
-        </CuteField>
         <CuteField id="password" label="Password">
           <input
             id="password"
@@ -275,6 +213,10 @@ function SignupPage() {
             autoComplete="new-password"
           />
         </CuteField>
+        <p className="mx-1 mb-1 text-xs font-bold text-[#8a7a72]">
+          No email needed. Add one later in your gate so you can
+          recover your password.
+        </p>
         <CuteSubmit disabled={busy}>
           {busy ? "Please wait…" : "Create my wall"}
         </CuteSubmit>

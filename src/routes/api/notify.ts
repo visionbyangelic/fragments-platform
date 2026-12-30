@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isInternalEmail } from "@/lib/auth-email";
 import type {} from "@tanstack/react-start";
 
 // POST /api/notify — tells a wall owner by email that something new
@@ -326,7 +327,11 @@ export const Route = createFileRoute("/api/notify")({
             const { data } = await admin.auth.admin.getUserById(
               profile.auth_user_id,
             );
-            ownerEmail = data?.user?.email ?? undefined;
+            // Username-only accounts carry a hidden internal
+          // address that receives no mail; skip quietly.
+          ownerEmail = isInternalEmail(data?.user?.email)
+            ? undefined
+            : data?.user?.email ?? undefined;
           } catch {
             ownerEmail = undefined;
           }

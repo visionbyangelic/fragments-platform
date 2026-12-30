@@ -215,6 +215,10 @@ function LoginPage() {
       )}
       {forgot ? (
         <form onSubmit={handleForgot}>
+          <p className="mb-2 text-center text-xs font-bold text-[#8a7768]">
+            Signed up with a username only? Add an email in your
+            gate first, then reset here.
+          </p>
           <CuteField id="reset-email" label="Email for the reset link">
             <input
               id="reset-email"

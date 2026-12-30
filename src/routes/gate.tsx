@@ -51,6 +51,8 @@ import {
   type Collection,
 } from "@/lib/collections";
 import { getVisitorId } from "@/lib/visitor";
+import { supabase } from "@/integrations/supabase/client";
+import { isInternalEmail, visibleEmail } from "@/lib/auth-email";
 import { canNativeShare, shareOrCopyLink } from "@/lib/share";
 import QRCode from "react-qr-code";
 import { parseSocialLinks, showSection, SOCIAL_PLATFORMS, validateSocialUrl, type SocialLink, type WallSections } from "@/lib/social";
@@ -505,6 +507,8 @@ function GatePage() {
   const [approveMode, setApproveMode] = useState(false);
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
   const [reactionsEnabled, setReactionsEnabled] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
   // Profile richness (migration 012): tagline, about, rules and
@@ -801,7 +805,7 @@ function GatePage() {
     return (
       <ClaimWallForm
         userId={user.id}
-        email={user.email}
+        email={visibleEmail(user.email)}
         googleName={
           (user.user_metadata?.full_name as string | undefined) ??
           (user.user_metadata?.name as string | undefined) ??
@@ -945,6 +949,31 @@ function GatePage() {
     } catch {
       setNewsletterOptIn(!value);
       toast.error("That switch needs the database update first. Nothing changed");
+    }
+  }
+
+  // Username-only accounts add a real email here. Supabase
+  // emails a confirmation link to the new address; only after
+  // that tap does it become the sign-in and recovery address.
+  async function addRecoveryEmail() {
+    const email = recoveryEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("That email does not look right");
+      return;
+    }
+    setSavingEmail(true);
+    try {
+      const { error } = await supabase.auth.updateUser(
+        { email },
+        { emailRedirectTo: `${window.location.origin}/gate` },
+      );
+      if (error) throw error;
+      toast.success("Confirmation link sent. Tap it and this email is yours");
+      setRecoveryEmail("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add that email");
+    } finally {
+      setSavingEmail(false);
     }
   }
 
@@ -1866,6 +1895,41 @@ function GatePage() {
                 onCheckedChange={toggleReactionsEnabled}
               />
             </div>
+            <div>
+              <Label htmlFor="recovery-email">Recovery email</Label>
+              {visibleEmail(user?.email) ? (
+                <p className="text-xs text-muted-foreground">
+                  {visibleEmail(user?.email)} — use it to sign in or
+                  reset your password.
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    You signed up with a username only. Add an email
+                    so you can reset your password if you forget it.
+                    Without one, your password is the only key.
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <Input
+                      id="recovery-email"
+                      type="email"
+                      value={recoveryEmail}
+                      onChange={(e) => setRecoveryEmail(e.target.value)}
+                      placeholder="you@email.com"
+                      autoComplete="email"
+                    />
+                    <Button
+                      type="button"
+                      onClick={addRecoveryEmail}
+                      disabled={savingEmail}
+                      className="shrink-0 rounded-full"
+                    >
+                      {savingEmail ? "Sending…" : "Add email"}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
             <div className="flex items-center justify-between gap-4">
               <div>
                 <Label htmlFor="email-notifications">Email notifications</Label>
@@ -1873,7 +1937,7 @@ function GatePage() {
                   Get an email from hello@myfragment.link when someone
                   leaves a fragment, asks a question, adds to a time
                   capsule, votes in your poll or plays your quiz
-                  {user?.email ? ` — sent to ${user.email}` : ""}.
+                  {visibleEmail(user?.email) ? ` — sent to ${visibleEmail(user?.email)}` : ""}.
                 </p>
               </div>
               <Switch
@@ -1889,7 +1953,7 @@ function GatePage() {
                 </Label>
                 <p className="text-xs text-muted-foreground">
                   Email me Fragments updates and the newsletter
-                  {user?.email ? ` at ${user.email}` : ""}. Off unless
+                  {visibleEmail(user?.email) ? ` at ${visibleEmail(user?.email)}` : ""}. Off unless
                   you choose it, and only opted-in addresses are ever
                   used. This switch saves right away.
                 </p>
