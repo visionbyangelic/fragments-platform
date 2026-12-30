@@ -30,6 +30,13 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
+          // Ranking pages: sitemap and search only, never linked
+          // from the landing page or walls.
+          { path: "/anonymous-message-link", changefreq: "monthly", priority: "0.9" },
+          { path: "/ask-me-anything-link", changefreq: "monthly", priority: "0.9" },
+          { path: "/ngl-alternative", changefreq: "monthly", priority: "0.8" },
+          { path: "/sealed-notes", changefreq: "monthly", priority: "0.8" },
+          { path: "/message-wall", changefreq: "monthly", priority: "0.9" },
           { path: "/faq", changefreq: "monthly", priority: "0.7" },
           { path: "/privacy", changefreq: "monthly", priority: "0.4" },
           { path: "/terms", changefreq: "monthly", priority: "0.4" },

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLayoutEffect, useState, type CSSProperties } from "react";
 import { readOwnWallHint, useSession } from "@/hooks/use-session";
-import { seoHead, SITE_DESCRIPTION, websiteJsonLd } from "@/lib/seo";
+import { seoHead, SHARE_DESCRIPTION, SHARE_TITLE, SITE_DESCRIPTION, websiteJsonLd } from "@/lib/seo";
 import {
   DesignNote,
   DesignStyle,
@@ -20,6 +20,8 @@ export const Route = createFileRoute("/")({
     seoHead({
       title: "Fragments: one link for everything people want to tell you",
       description: SITE_DESCRIPTION,
+      ogTitle: SHARE_TITLE,
+      ogDescription: SHARE_DESCRIPTION,
       path: "/",
       keywords:
         "anonymous messages, message wall, ask me anything, anonymous questions, polls, quizzes, sealed notes, personal link",

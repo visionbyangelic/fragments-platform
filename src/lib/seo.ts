@@ -6,8 +6,17 @@ export const SITE_URL = "https://www.myfragment.link";
 export const SITE_NAME = "Fragments";
 export const SITE_DESCRIPTION =
   "Create your own wall with one link. Friends leave messages signed or anonymous, ask questions, vote in polls, take quizzes and seal notes for later. No account needed to write.";
-export const OG_IMAGE = `${SITE_URL}/og-image.png`;
+// Versioned so platforms holding the old purple thumbnail in
+// cache fetch the new card instead of serving the stale one.
+// Bump this whenever the share card design changes.
+export const OG_IMAGE_VERSION = "20261230-2";
+export const OG_IMAGE = `${SITE_URL}/og-image.png?v=${OG_IMAGE_VERSION}`;
 export const OG_IMAGE_ALT = "Fragments, one link for everything people want to tell you";
+// Share text is written for the tap, SEO text for the search
+// result. They are allowed to differ, and now they do.
+export const SHARE_TITLE = "People have things to tell you.";
+export const SHARE_DESCRIPTION =
+  "Create your wall and let them leave signed or anonymous fragments.";
 
 export function canonical(path: string): string {
   return path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path}`;
@@ -32,6 +41,7 @@ interface SeoOptions {
   imageAlt?: string;
   keywords?: string;
   ogTitle?: string;
+  ogDescription?: string;
   /** Private and account pages: keep them out of search. */
   noindex?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
@@ -50,7 +60,7 @@ export function seoHead(options: SeoOptions): SeoHead {
     { name: "robots", content: robots },
     { name: "application-name", content: SITE_NAME },
     { property: "og:title", content: options.ogTitle ?? options.title },
-    { property: "og:description", content: options.description },
+    { property: "og:description", content: options.ogDescription ?? options.description },
     { property: "og:type", content: options.type ?? "website" },
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:url", content: url },
@@ -63,7 +73,7 @@ export function seoHead(options: SeoOptions): SeoHead {
     { property: "og:locale", content: "en_US" },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: options.ogTitle ?? options.title },
-    { name: "twitter:description", content: options.description },
+    { name: "twitter:description", content: options.ogDescription ?? options.description },
     { name: "twitter:image", content: image },
     { name: "twitter:image:alt", content: imageAlt },
   ];

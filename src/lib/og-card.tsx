@@ -1,10 +1,10 @@
 import { ImageResponse } from "@vercel/og";
 import { SITE_URL } from "@/lib/seo";
 
-// The share thumbnail: yellow paper, handwritten notes and the
-// magenta pocket from the landing design, with the wall owner's
-// name and picture when they have one. Rendered per wall so a
-// shared link looks like a person, not a purple placeholder.
+// Share thumbnails follow Angelic's supplied designs exactly:
+// the general card is yellow paper, handwritten notes and the
+// magenta pocket; a wall card is the magenta stitched card with
+// the owner's picture and one clear invitation.
 
 export interface OgWall {
   name: string;
@@ -16,8 +16,8 @@ export interface OgWall {
 const PAPER = "#ffe7a3";
 const INK = "#2a1430";
 const POCKET = "#a91458";
-const MINT = "#bfe8cf";
-const PINK = "#ffd3e2";
+const PINK = "#ffc7dc";
+const CREAM = "#ffedb8";
 
 async function loadFont(family: string, weight: number): Promise<ArrayBuffer | null> {
   try {
@@ -25,7 +25,7 @@ async function loadFont(family: string, weight: number): Promise<ArrayBuffer | n
       `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&display=swap`,
       { headers: { "User-Agent": "Mozilla/5.0" } },
     ).then((r) => r.text());
-    const url = css.match(/src: url\((https:[^)]+)\) format\('woff2?'\)/)?.[1];
+    const url = css.match(/src: url\((https:[^)]+)\) format\('(?:woff2?|truetype)'\)/)?.[1];
     if (!url) return null;
     return await fetch(url).then((r) => r.arrayBuffer());
   } catch {
@@ -54,34 +54,271 @@ async function imageDataUri(url?: string | null): Promise<string | null> {
   }
 }
 
-function Note({
-  children,
-  bg,
-  rotate,
-  width,
-}: {
-  children: string;
-  bg: string;
-  rotate: string;
-  width: number;
-}) {
+function GeneralCard() {
   return (
     <div
       style={{
+        width: "100%",
+        height: "100%",
         display: "flex",
-        width,
-        padding: "18px 22px",
-        backgroundColor: bg,
-        borderRadius: 10,
-        boxShadow: "0 10px 24px rgba(42,20,48,0.18)",
-        fontFamily: "Gochi Hand",
-        fontSize: 30,
-        lineHeight: 1.15,
+        position: "relative",
+        backgroundColor: PAPER,
         color: INK,
-        transform: `rotate(${rotate})`,
+        fontFamily: "Bricolage Grotesque",
+        overflow: "hidden",
       }}
     >
-      {children}
+      <div
+        style={{
+          position: "absolute",
+          top: 54,
+          left: 70,
+          display: "flex",
+          fontSize: 42,
+          fontWeight: 800,
+          letterSpacing: -1,
+        }}
+      >
+        Fragments
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          top: 126,
+          left: 68,
+          width: 940,
+          display: "flex",
+          flexDirection: "column",
+          fontSize: 104,
+          fontWeight: 800,
+          lineHeight: 1.02,
+          letterSpacing: -4,
+        }}
+      >
+        <div style={{ display: "flex" }}>People have things</div>
+        <div style={{ display: "flex" }}>to tell you.</div>
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 104,
+          top: 400,
+          width: 486,
+          height: 154,
+          display: "flex",
+          padding: "28px 26px",
+          boxSizing: "border-box",
+          backgroundColor: "#ffffff",
+          borderRadius: 14,
+          fontFamily: "Gochi Hand",
+          fontSize: 37,
+          lineHeight: 1.1,
+          transform: "rotate(-4deg)",
+        }}
+      >
+        you still owe me that story
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          left: 624,
+          top: 398,
+          width: 486,
+          height: 154,
+          display: "flex",
+          padding: "30px 30px",
+          boxSizing: "border-box",
+          backgroundColor: PINK,
+          borderRadius: 14,
+          fontFamily: "Gochi Hand",
+          fontSize: 37,
+          lineHeight: 1.1,
+          transform: "rotate(3deg)",
+        }}
+      >
+        proud of you. really.
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 30,
+          right: 30,
+          top: 516,
+          height: 150,
+          display: "flex",
+          backgroundColor: POCKET,
+          borderRadius: "34px 34px 0 0",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: 14,
+            right: 14,
+            top: 14,
+            height: 150,
+            display: "flex",
+            border: "3px dashed rgba(255,255,255,0.78)",
+            borderRadius: "26px 26px 0 0",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 42,
+            display: "flex",
+            justifyContent: "center",
+            color: "#ffffff",
+            fontSize: 42,
+            fontWeight: 800,
+            letterSpacing: -1,
+          }}
+        >
+          myfragment.link
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WallCard({
+  name,
+  username,
+  avatarUrl,
+}: {
+  name: string;
+  username: string;
+  avatarUrl: string | null;
+}) {
+  const cleanName = name.replace(/^@/, "").trim() || username;
+  const initial = cleanName.charAt(0).toUpperCase() || "F";
+  const headingSize =
+    cleanName.length <= 8 ? 96 : cleanName.length <= 12 ? 84 : cleanName.length <= 17 ? 72 : 60;
+  const link = `myfragment.link/${username}`;
+  const linkSize = link.length <= 24 ? 38 : link.length <= 30 ? 34 : 30;
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        position: "relative",
+        backgroundColor: PAPER,
+        fontFamily: "Bricolage Grotesque",
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          left: 18,
+          right: 18,
+          top: 18,
+          bottom: 18,
+          display: "flex",
+          backgroundColor: POCKET,
+          borderRadius: 38,
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: 18,
+            right: 18,
+            top: 18,
+            bottom: 18,
+            display: "flex",
+            border: "3px dashed rgba(255,255,255,0.82)",
+            borderRadius: 28,
+          }}
+        />
+
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            width={330}
+            height={330}
+            style={{
+              position: "absolute",
+              left: 92,
+              top: 132,
+              width: 330,
+              height: 330,
+              borderRadius: 999,
+              objectFit: "cover",
+              border: `10px solid ${CREAM}`,
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              position: "absolute",
+              left: 92,
+              top: 132,
+              width: 330,
+              height: 330,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxSizing: "border-box",
+              borderRadius: 999,
+              backgroundColor: PAPER,
+              color: POCKET,
+              border: `10px solid ${CREAM}`,
+              fontSize: 150,
+              fontWeight: 800,
+            }}
+          >
+            {initial}
+          </div>
+        )}
+
+        <div
+          style={{
+            position: "absolute",
+            left: 500,
+            top: 164,
+            width: 640,
+            display: "flex",
+            flexDirection: "column",
+            color: "#ffffff",
+            fontSize: headingSize,
+            fontWeight: 800,
+            lineHeight: 1.04,
+            letterSpacing: -3,
+          }}
+        >
+          <div style={{ display: "flex" }}>Leave {cleanName}</div>
+          <div style={{ display: "flex" }}>a fragment.</div>
+        </div>
+
+        <div
+          style={{
+            position: "absolute",
+            left: 500,
+            top: 442,
+            width: 474,
+            height: 74,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: CREAM,
+            borderRadius: 18,
+            color: INK,
+            fontSize: linkSize,
+            fontWeight: 800,
+            letterSpacing: -1,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {link}
+        </div>
+      </div>
     </div>
   );
 }
@@ -99,174 +336,13 @@ export async function ogImageResponse(wall?: OgWall): Promise<Response> {
       ? [{ name: "Gochi Hand", data: hand, weight: 400 as const, style: "normal" as const }]
       : []),
   ];
-  const [avatarUrl, coverUrl] = await Promise.all([
-    imageDataUri(wall?.avatarUrl),
-    imageDataUri(wall?.coverUrl),
-  ]);
-  const name = wall?.name?.trim() || "Fragments";
-  const handle = wall?.username ? `@${wall.username}` : "myfragment.link";
-  const initial = name.charAt(0).toUpperCase() || "F";
+  const avatarUrl = wall ? await imageDataUri(wall.avatarUrl) : null;
 
   return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          position: "relative",
-          backgroundColor: PAPER,
-          color: INK,
-          fontFamily: "Bricolage Grotesque",
-          overflow: "hidden",
-        }}
-      >
-        {coverUrl ? (
-          <img
-            src={coverUrl}
-            width={1200}
-            height={170}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: 1200,
-              height: 170,
-              objectFit: "cover",
-            }}
-          />
-        ) : null}
-        <div
-          style={{
-            position: "absolute",
-            top: coverUrl ? 188 : 42,
-            left: 56,
-            display: "flex",
-            fontSize: 30,
-            fontWeight: 800,
-            letterSpacing: -0.5,
-          }}
-        >
-          Fragments
-        </div>
-        <div
-          style={{
-            position: "absolute",
-            top: coverUrl ? 222 : 92,
-            left: 56,
-            width: coverUrl ? 560 : 640,
-            display: "flex",
-            fontSize: coverUrl ? 54 : 76,
-            fontWeight: 800,
-            lineHeight: 0.98,
-            letterSpacing: -2,
-          }}
-        >
-          People have things to tell you.
-        </div>
-
-        <div style={{ position: "absolute", top: coverUrl ? 192 : 52, right: 64, display: "flex" }}>
-          <Note bg="#ffffff" rotate="-5deg" width={300}>
-            you still owe me that story
-          </Note>
-        </div>
-        <div style={{ position: "absolute", top: coverUrl ? 302 : 178, right: 44, display: "flex" }}>
-          <Note bg={MINT} rotate="4deg" width={330}>
-            okay but who is your favourite?
-          </Note>
-        </div>
-        {!coverUrl ? (
-          <div style={{ position: "absolute", top: 292, right: 110, display: "flex" }}>
-            <Note bg={PINK} rotate="-3deg" width={280}>
-              proud of you. really.
-            </Note>
-          </div>
-        ) : null}
-
-        <div
-          style={{
-            position: "absolute",
-            left: 36,
-            right: 36,
-            bottom: -46,
-            height: 204,
-            boxSizing: "border-box",
-            display: "flex",
-            alignItems: "center",
-            gap: 28,
-            padding: "28px 42px 72px",
-            backgroundColor: POCKET,
-            borderRadius: "28px 28px 0 0",
-            border: "4px dashed rgba(255,255,255,0.65)",
-            color: "#ffffff",
-          }}
-        >
-          {avatarUrl ? (
-            <img
-              src={avatarUrl}
-              width={112}
-              height={112}
-              style={{
-                width: 112,
-                height: 112,
-                borderRadius: 999,
-                objectFit: "cover",
-                border: "5px solid #ffffff",
-              }}
-            />
-          ) : (
-            <div
-              style={{
-                width: 112,
-                height: 112,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 999,
-                backgroundColor: PAPER,
-                color: POCKET,
-                fontSize: 58,
-                fontWeight: 800,
-                border: "5px solid #ffffff",
-              }}
-            >
-              {initial}
-            </div>
-          )}
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                display: "flex",
-                fontSize: 48,
-                fontWeight: 800,
-                lineHeight: 1,
-                letterSpacing: -1,
-              }}
-            >
-              {name}
-            </div>
-            <div style={{ display: "flex", marginTop: 8, fontSize: 28, opacity: 0.92 }}>
-              {wall?.username ? `${handle} · myfragment.link/${wall.username}` : "myfragment.link"}
-            </div>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "20px 34px",
-              borderRadius: 999,
-              backgroundColor: PAPER,
-              color: INK,
-              fontSize: 32,
-              fontWeight: 800,
-              whiteSpace: "nowrap",
-            }}
-          >
-            Leave a fragment
-          </div>
-        </div>
-      </div>
+    wall ? (
+      <WallCard name={wall.name} username={wall.username} avatarUrl={avatarUrl} />
+    ) : (
+      <GeneralCard />
     ),
     {
       width: 1200,

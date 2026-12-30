@@ -40,7 +40,7 @@ import { buildCustomThemeVars, parseCustomTheme } from "@/lib/custom-theme";
 import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
 import { WallDecorations } from "@/components/WallDecorations";
 import { carriedTheme } from "@/lib/pending-wall";
-import { profileJsonLd, seoHead } from "@/lib/seo";
+import { OG_IMAGE_VERSION, profileJsonLd, seoHead } from "@/lib/seo";
 import { applyWallpaperForTheme, clearWallpaperImage, isWallpaperUrl } from "@/lib/wallpaper";
 import type { Decoration } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
@@ -168,11 +168,12 @@ export const Route = createFileRoute("/$username")({
     const avatar = loaderData?.profile.timeline_avatar_url;
     const seo = seoHead({
       title,
-      ogTitle: `Leave a message for ${name}`,
+      ogTitle: `Leave ${name} a fragment.`,
+      ogDescription: `Signed or anonymous, sealed notes, polls, questions. Leave ${name} a fragment on their wall.`,
       description,
       path: `/${handle.toLowerCase()}`,
       type: "profile",
-      image: `https://www.myfragment.link/api/og/${handle.toLowerCase()}`,
+      image: `https://www.myfragment.link/api/og/${handle.toLowerCase()}?v=${OG_IMAGE_VERSION}`,
       imageAlt: `Leave a message for ${name} on Fragments`,
       keywords: `${name}, @${handle}, anonymous messages, ask me anything, Fragments wall`,
       noindex: preview,

@@ -96,9 +96,8 @@ function FaqPage() {
       <LegalSection heading="Can I change how my wall looks?">
         <p>
           Yes. There are many themes, and some walls wear a picture behind
-          everything. Pick from your gate or from the palette button on your
-          own wall. Your visitors see the look you chose; they cannot change
-          it.
+          everything. Pick from your gate. Your visitors see the look you
+          chose; they cannot change it.
         </p>
       </LegalSection>
 

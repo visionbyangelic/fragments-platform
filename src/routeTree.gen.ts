@@ -11,11 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UsernameRouteImport } from './routes/$username'
+import { Route as AnonymousMessageLinkRouteImport } from './routes/anonymous-message-link'
+import { Route as AskMeAnythingLinkRouteImport } from './routes/ask-me-anything-link'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as GateRouteImport } from './routes/gate'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MessageWallRouteImport } from './routes/message-wall'
+import { Route as NglAlternativeRouteImport } from './routes/ngl-alternative'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SealedNotesRouteImport } from './routes/sealed-notes'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -35,6 +40,16 @@ const UsernameRoute = UsernameRouteImport.update({
   path: '/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnonymousMessageLinkRoute = AnonymousMessageLinkRouteImport.update({
+  id: '/anonymous-message-link',
+  path: '/anonymous-message-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AskMeAnythingLinkRoute = AskMeAnythingLinkRouteImport.update({
+  id: '/ask-me-anything-link',
+  path: '/ask-me-anything-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
@@ -50,6 +65,16 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MessageWallRoute = MessageWallRouteImport.update({
+  id: '/message-wall',
+  path: '/message-wall',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NglAlternativeRoute = NglAlternativeRouteImport.update({
+  id: '/ngl-alternative',
+  path: '/ngl-alternative',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -58,6 +83,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SealedNotesRoute = SealedNotesRouteImport.update({
+  id: '/sealed-notes',
+  path: '/sealed-notes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -104,11 +134,16 @@ const ApiOgUsernameRoute = ApiOgUsernameRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRoute
+  '/anonymous-message-link': typeof AnonymousMessageLinkRoute
+  '/ask-me-anything-link': typeof AskMeAnythingLinkRoute
   '/faq': typeof FaqRoute
   '/gate': typeof GateRoute
   '/login': typeof LoginRoute
+  '/message-wall': typeof MessageWallRoute
+  '/ngl-alternative': typeof NglAlternativeRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sealed-notes': typeof SealedNotesRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -121,11 +156,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRoute
+  '/anonymous-message-link': typeof AnonymousMessageLinkRoute
+  '/ask-me-anything-link': typeof AskMeAnythingLinkRoute
   '/faq': typeof FaqRoute
   '/gate': typeof GateRoute
   '/login': typeof LoginRoute
+  '/message-wall': typeof MessageWallRoute
+  '/ngl-alternative': typeof NglAlternativeRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sealed-notes': typeof SealedNotesRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -139,11 +179,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$username': typeof UsernameRoute
+  '/anonymous-message-link': typeof AnonymousMessageLinkRoute
+  '/ask-me-anything-link': typeof AskMeAnythingLinkRoute
   '/faq': typeof FaqRoute
   '/gate': typeof GateRoute
   '/login': typeof LoginRoute
+  '/message-wall': typeof MessageWallRoute
+  '/ngl-alternative': typeof NglAlternativeRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sealed-notes': typeof SealedNotesRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -158,11 +203,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$username'
+    | '/anonymous-message-link'
+    | '/ask-me-anything-link'
     | '/faq'
     | '/gate'
     | '/login'
+    | '/message-wall'
+    | '/ngl-alternative'
     | '/privacy'
     | '/reset-password'
+    | '/sealed-notes'
     | '/signup'
     | '/sitemap.xml'
     | '/terms'
@@ -175,11 +225,16 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$username'
+    | '/anonymous-message-link'
+    | '/ask-me-anything-link'
     | '/faq'
     | '/gate'
     | '/login'
+    | '/message-wall'
+    | '/ngl-alternative'
     | '/privacy'
     | '/reset-password'
+    | '/sealed-notes'
     | '/signup'
     | '/sitemap.xml'
     | '/terms'
@@ -192,11 +247,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$username'
+    | '/anonymous-message-link'
+    | '/ask-me-anything-link'
     | '/faq'
     | '/gate'
     | '/login'
+    | '/message-wall'
+    | '/ngl-alternative'
     | '/privacy'
     | '/reset-password'
+    | '/sealed-notes'
     | '/signup'
     | '/sitemap.xml'
     | '/terms'
@@ -210,11 +270,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   UsernameRoute: typeof UsernameRoute
+  AnonymousMessageLinkRoute: typeof AnonymousMessageLinkRoute
+  AskMeAnythingLinkRoute: typeof AskMeAnythingLinkRoute
   FaqRoute: typeof FaqRoute
   GateRoute: typeof GateRoute
   LoginRoute: typeof LoginRoute
+  MessageWallRoute: typeof MessageWallRoute
+  NglAlternativeRoute: typeof NglAlternativeRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SealedNotesRoute: typeof SealedNotesRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
@@ -240,6 +305,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/anonymous-message-link': {
+      id: '/anonymous-message-link'
+      path: '/anonymous-message-link'
+      fullPath: '/anonymous-message-link'
+      preLoaderRoute: typeof AnonymousMessageLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ask-me-anything-link': {
+      id: '/ask-me-anything-link'
+      path: '/ask-me-anything-link'
+      fullPath: '/ask-me-anything-link'
+      preLoaderRoute: typeof AskMeAnythingLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/faq': {
       id: '/faq'
       path: '/faq'
@@ -261,6 +340,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/message-wall': {
+      id: '/message-wall'
+      path: '/message-wall'
+      fullPath: '/message-wall'
+      preLoaderRoute: typeof MessageWallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ngl-alternative': {
+      id: '/ngl-alternative'
+      path: '/ngl-alternative'
+      fullPath: '/ngl-alternative'
+      preLoaderRoute: typeof NglAlternativeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -273,6 +366,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sealed-notes': {
+      id: '/sealed-notes'
+      path: '/sealed-notes'
+      fullPath: '/sealed-notes'
+      preLoaderRoute: typeof SealedNotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -347,11 +447,16 @@ const ApiOgRouteWithChildren = ApiOgRoute._addFileChildren(ApiOgRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   UsernameRoute: UsernameRoute,
+  AnonymousMessageLinkRoute: AnonymousMessageLinkRoute,
+  AskMeAnythingLinkRoute: AskMeAnythingLinkRoute,
   FaqRoute: FaqRoute,
   GateRoute: GateRoute,
   LoginRoute: LoginRoute,
+  MessageWallRoute: MessageWallRoute,
+  NglAlternativeRoute: NglAlternativeRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SealedNotesRoute: SealedNotesRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
