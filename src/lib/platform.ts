@@ -5,7 +5,7 @@ import {
   NEW_WALL_BANNER,
   NEW_WALL_BIO,
   NEW_WALL_CUSTOM_THEME,
-  NEW_WALL_OVERRIDES,
+  newWallOverrides,
   NEW_WALL_REACTIONS_ENABLED,
 } from "@/lib/default-wall";
 import type { CustomTheme } from "@/lib/custom-theme";
@@ -249,13 +249,14 @@ export async function createProfile(input: {
   custom_theme?: CustomTheme | null;
 }): Promise<Profile> {
   const username = normalizeUsername(input.username);
+  const theme = isThemeName(input.theme) ? input.theme : NEW_WALL_THEME;
   const { data, error } = await sb
     .from("profiles")
     .insert({
       username,
       display_name: input.display_name.trim(),
       auth_user_id: input.auth_user_id,
-      theme: isThemeName(input.theme) ? input.theme : NEW_WALL_THEME,
+      theme,
       custom_theme: input.custom_theme ?? NEW_WALL_CUSTOM_THEME,
     })
     .select(PUBLIC_PROFILE_COLUMNS)
@@ -272,7 +273,7 @@ export async function createProfile(input: {
   // back on the claim form.
   const defaults = {
     bio: NEW_WALL_BIO,
-    theme_overrides: NEW_WALL_OVERRIDES,
+    theme_overrides: newWallOverrides(theme),
     timeline_banner_url: NEW_WALL_BANNER,
     timeline_avatar_url: NEW_WALL_AVATAR,
     reactions_enabled: NEW_WALL_REACTIONS_ENABLED,

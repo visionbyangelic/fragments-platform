@@ -17,6 +17,7 @@ import {
 import {
   fragmentPalette,
   fragmentPaletteVars,
+  NO_FRAGMENT_PALETTE,
   themeAllowsFragmentPalette,
 } from "./fragment-palettes";
 
@@ -39,7 +40,9 @@ export interface ThemeOverrides {
   decorations?: Decoration[];
   cardStyle?: CardStyle;
   /** Owner-picked fragment colour palette (fragment-palettes.ts).
-      Absent means the theme's own fragment colours. */
+      "none" is an explicit choice to keep the theme's own
+      fragment colours; absent is an older wall with no choice
+      saved, which also keeps the theme's own colours. */
   fragmentPalette?: string;
 }
 
@@ -84,7 +87,10 @@ export function parseThemeOverrides(value: unknown): ThemeOverrides | null {
   ) {
     out.cardStyle = v.cardStyle as CardStyle;
   }
-  if (typeof v.fragmentPalette === "string" && fragmentPalette(v.fragmentPalette)) {
+  if (
+    typeof v.fragmentPalette === "string" &&
+    (v.fragmentPalette === NO_FRAGMENT_PALETTE || fragmentPalette(v.fragmentPalette))
+  ) {
     out.fragmentPalette = v.fragmentPalette;
   }
   return Object.keys(out).length ? out : null;

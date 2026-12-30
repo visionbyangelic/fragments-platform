@@ -8,7 +8,7 @@ import {
   NEW_WALL_BANNER,
   NEW_WALL_BIO,
   NEW_WALL_CUSTOM_THEME,
-  NEW_WALL_OVERRIDES,
+  newWallOverrides,
   NEW_WALL_REACTIONS_ENABLED,
 } from "@/lib/default-wall";
 
@@ -161,7 +161,7 @@ export const Route = createFileRoute("/api/signup")({
           auth_user_id: userId,
           theme: theme ?? NEW_WALL_THEME,
           custom_theme: NEW_WALL_CUSTOM_THEME,
-          theme_overrides: NEW_WALL_OVERRIDES,
+          theme_overrides: newWallOverrides(theme ?? NEW_WALL_THEME),
           bio: NEW_WALL_BIO,
           // Shared repo references, not per-user uploads:
           // every new wall points at the same two files.

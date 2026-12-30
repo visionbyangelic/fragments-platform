@@ -8,7 +8,14 @@
 // (Angelic, 31 Dec 2026): None plus three presets, Black,
 // Pastel and Candy. No custom colour picker. None means the
 // theme's own fragment colours stay, exactly as designed.
-//
+// Simple Black and Simple White start coloured with Pastel
+// (Angelic, 31 Dec 2026): a new wall, or an owner switching
+// to either theme without a palette choice already saved,
+// gets Pastel as the draft. An owner who picks None saves
+// that choice explicitly, so the default never overrides it.
+// Walls already on either theme with no palette saved keep
+// None until their owner changes it.
+
 // Only the plain, feed-like themes offer this choice
 // (Angelic, 31 Dec 2026). The designed themes keep their own
 // fragment colours exactly as they are, with no colour option
@@ -59,6 +66,20 @@ export const FRAGMENT_PALETTE_THEMES = [
 ] as const;
 
 export type FragmentPaletteTheme = (typeof FRAGMENT_PALETTE_THEMES)[number];
+
+/** The coloured starting palette for Simple Black/White. */
+export const DEFAULT_FRAGMENT_PALETTE = "pastel";
+
+/** Saved when the owner deliberately picks None. Keeping it
+    explicit separates that choice from an older wall that
+    simply has no palette saved yet. */
+export const NO_FRAGMENT_PALETTE = "none";
+
+export function themeDefaultsToPastelFragments(
+  theme: string | null | undefined,
+): boolean {
+  return theme === "simplicity" || theme === "simple-white";
+}
 
 export function themeAllowsFragmentPalette(
   theme: string | null | undefined,

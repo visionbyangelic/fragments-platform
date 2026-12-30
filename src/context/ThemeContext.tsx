@@ -13,7 +13,7 @@ import {
   type CustomTheme,
 } from "@/lib/custom-theme";
 import { loadThemeFonts } from "@/lib/fonts";
-import { themeAllowsFragmentPalette } from "@/lib/fragment-palettes";
+import { fragmentPalette, themeAllowsFragmentPalette } from "@/lib/fragment-palettes";
 import {
   buildOverrideVars,
   OVERRIDE_VAR_KEYS,
@@ -165,8 +165,12 @@ export function applyThemeToDocument(
   const colorKeys = overrides?.colors ? Object.keys(overrides.colors) : [];
   if (colorKeys.length) root.setAttribute("data-override-colors", colorKeys.join(" "));
   else root.removeAttribute("data-override-colors");
-  if (overrides?.fragmentPalette && themeAllowsFragmentPalette(name)) {
-    root.setAttribute("data-fragment-palette", overrides.fragmentPalette);
+  const paletteName =
+    fragmentPalette(overrides?.fragmentPalette) && themeAllowsFragmentPalette(name)
+      ? overrides?.fragmentPalette
+      : undefined;
+  if (paletteName) {
+    root.setAttribute("data-fragment-palette", paletteName);
   } else root.removeAttribute("data-fragment-palette");
   if (name === CUSTOM_THEME_NAME) {
     // Custom keeps its fallback block until the colours land; the

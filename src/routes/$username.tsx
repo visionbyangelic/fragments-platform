@@ -40,7 +40,7 @@ import { useTheme, applyThemeToDocument } from "@/context/ThemeContext";
 import { CUSTOM_THEME_NAME, isThemeName, themeDef } from "@/lib/themes";
 import { buildCustomThemeVars, parseCustomTheme } from "@/lib/custom-theme";
 import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
-import { themeAllowsFragmentPalette } from "@/lib/fragment-palettes";
+import { fragmentPalette, themeAllowsFragmentPalette } from "@/lib/fragment-palettes";
 import { WallDecorations } from "@/components/WallDecorations";
 import { carriedTheme } from "@/lib/pending-wall";
 import { OG_IMAGE_VERSION, profileJsonLd, seoHead } from "@/lib/seo";
@@ -194,13 +194,18 @@ export const Route = createFileRoute("/$username")({
       ...(paintCustom ? buildCustomThemeVars(paintCustom).vars : {}),
       ...(paintOverrides ? buildOverrideVars(paintOverrides, paintTheme).vars : {}),
     };
+    const paintPalette =
+      fragmentPalette(paintOverrides?.fragmentPalette) &&
+      themeAllowsFragmentPalette(paintTheme)
+        ? paintOverrides?.fragmentPalette
+        : undefined;
     const paintScheme = paintOverrides
       ? buildOverrideVars(paintOverrides, paintTheme).colorScheme
       : paintCustom
         ? buildCustomThemeVars(paintCustom).colorScheme
         : null;
     const paintScript = paintTheme
-      ? `try{var r=document.documentElement;r.setAttribute('data-theme',${JSON.stringify(paintTheme)});r.setAttribute('data-card-style',${JSON.stringify(paintOverrides?.cardStyle ?? themeDef(paintTheme)?.cardStyle ?? "rounded")});${paintOverrides?.font ? `r.setAttribute('data-override-font',${JSON.stringify(paintOverrides.font)});` : "r.removeAttribute('data-override-font');"}${paintOverrides?.cardStyle ? `r.setAttribute('data-override-card-style',${JSON.stringify(paintOverrides.cardStyle)});` : "r.removeAttribute('data-override-card-style');"}${paintOverrides?.decorations ? `r.setAttribute('data-override-decorations',${JSON.stringify(paintOverrides.decorations.join(" "))});` : "r.removeAttribute('data-override-decorations');"}${paintOverrides?.colors && Object.keys(paintOverrides.colors).length ? `r.setAttribute('data-override-colors',${JSON.stringify(Object.keys(paintOverrides.colors).join(" "))});` : "r.removeAttribute('data-override-colors');"}${paintOverrides?.fragmentPalette && themeAllowsFragmentPalette(paintTheme) ? `r.setAttribute('data-fragment-palette',${JSON.stringify(paintOverrides.fragmentPalette)});` : "r.removeAttribute('data-fragment-palette');"}var v=${JSON.stringify(paintVars)};for(var k in v)r.style.setProperty(k,v[k]);${paintScheme ? `r.style.colorScheme=${JSON.stringify(paintScheme)};` : ""}}catch(e){}`
+      ? `try{var r=document.documentElement;r.setAttribute('data-theme',${JSON.stringify(paintTheme)});r.setAttribute('data-card-style',${JSON.stringify(paintOverrides?.cardStyle ?? themeDef(paintTheme)?.cardStyle ?? "rounded")});${paintOverrides?.font ? `r.setAttribute('data-override-font',${JSON.stringify(paintOverrides.font)});` : "r.removeAttribute('data-override-font');"}${paintOverrides?.cardStyle ? `r.setAttribute('data-override-card-style',${JSON.stringify(paintOverrides.cardStyle)});` : "r.removeAttribute('data-override-card-style');"}${paintOverrides?.decorations ? `r.setAttribute('data-override-decorations',${JSON.stringify(paintOverrides.decorations.join(" "))});` : "r.removeAttribute('data-override-decorations');"}${paintOverrides?.colors && Object.keys(paintOverrides.colors).length ? `r.setAttribute('data-override-colors',${JSON.stringify(Object.keys(paintOverrides.colors).join(" "))});` : "r.removeAttribute('data-override-colors');"}${paintPalette ? `r.setAttribute('data-fragment-palette',${JSON.stringify(paintPalette)});` : "r.removeAttribute('data-fragment-palette');"}var v=${JSON.stringify(paintVars)};for(var k in v)r.style.setProperty(k,v[k]);${paintScheme ? `r.style.colorScheme=${JSON.stringify(paintScheme)};` : ""}}catch(e){}`
       : null;
     const avatar = loaderData?.profile.timeline_avatar_url;
     // A shared note link previews the note itself: its words in

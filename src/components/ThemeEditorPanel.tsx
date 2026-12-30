@@ -6,8 +6,11 @@ import { CUSTOM_THEME_NAME, isThemeName, themeDef, themeLabel, type ThemeName } 
 import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
 import {
+  DEFAULT_FRAGMENT_PALETTE,
   FRAGMENT_PALETTES,
+  NO_FRAGMENT_PALETTE,
   themeAllowsFragmentPalette,
+  themeDefaultsToPastelFragments,
 } from "@/lib/fragment-palettes";
 import { updateProfile, type Profile } from "@/lib/platform";
 import { deleteWallpaperByUrl, themeOwnsWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
@@ -207,6 +210,10 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setTimelineUrls((u) => ({ ...u, banner: value }));
   }
 
+  const noFragmentPalette =
+    !draftOverrides?.fragmentPalette ||
+    draftOverrides.fragmentPalette === NO_FRAGMENT_PALETTE;
+
   const dirty =
     draftTheme !== savedTheme ||
     JSON.stringify(draftCustom) !== JSON.stringify(savedCustom) ||
@@ -264,16 +271,34 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       setTwitterPresetDraft(true);
       return;
     }
+    let nextOverrides = draftOverrides;
     if (twitterPresetDraft) {
       // Leaving Twitter before saving drops the preset
       // draft and puts the saved look back.
-      setDraftOverrides(savedOverrides);
+      nextOverrides = savedOverrides;
       setTimelineUrls({
         banner: profile.timeline_banner_url ?? null,
         avatar: profile.timeline_avatar_url ?? null,
       });
       setTwitterPresetDraft(false);
     }
+    // Simple Black and Simple White start coloured. Only a
+    // missing choice receives Pastel: Black, Candy and an
+    // explicit None all stay exactly as the owner picked.
+    // Re-tapping the saved Simple theme also leaves an older
+    // wall's missing choice alone, so existing None walls do
+    // not change under their owner.
+    if (
+      themeDefaultsToPastelFragments(next) &&
+      nextOverrides?.fragmentPalette === undefined &&
+      !(next === savedTheme && savedOverrides?.fragmentPalette === undefined)
+    ) {
+      nextOverrides = {
+        ...(nextOverrides ?? {}),
+        fragmentPalette: DEFAULT_FRAGMENT_PALETTE,
+      };
+    }
+    if (nextOverrides !== draftOverrides) setDraftOverrides(nextOverrides);
     setDraftTheme(next);
   }
 
@@ -402,25 +427,26 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         <div>
           <p className="text-sm font-semibold">Fragment colours</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Pick how your fragments look. None keeps your
-            theme's own colours.
+            {themeDefaultsToPastelFragments(draftTheme)
+              ? "Pastel is the default here. None keeps your theme's own colours."
+              : "Pick how your fragments look. None keeps your theme's own colours."}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Fragment colour palette">
           <button
             type="button"
             role="radio"
-            aria-checked={!draftOverrides?.fragmentPalette}
+            aria-checked={noFragmentPalette}
             onClick={() =>
-              setDraftOverrides((o) => {
-                if (!o?.fragmentPalette) return o;
-                const { fragmentPalette: _drop, ...rest } = o;
-                return Object.keys(rest).length ? rest : null;
-              })
+              setDraftOverrides((o) =>
+                o?.fragmentPalette === NO_FRAGMENT_PALETTE
+                  ? o
+                  : { ...(o ?? {}), fragmentPalette: NO_FRAGMENT_PALETTE },
+              )
             }
-            className={`relative rounded-2xl border p-2.5 text-left transition ${!draftOverrides?.fragmentPalette ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
+            className={`relative rounded-2xl border p-2.5 text-left transition ${noFragmentPalette ? "border-primary ring-2 ring-primary" : "border-border hover:bg-card"}`}
           >
-            {!draftOverrides?.fragmentPalette && (
+            {noFragmentPalette && (
               <span aria-hidden className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">✓</span>
             )}
             <span aria-hidden className="block rounded-xl border border-dashed border-border p-2.5 text-muted-foreground">
@@ -449,10 +475,10 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 onClick={() =>
                   setDraftOverrides((o) => {
                     // Tapping the picked palette again returns
-                    // to the theme's own fragment colours.
+                    // to None, saved explicitly so a Simple
+                    // theme default cannot replace that choice.
                     if (o?.fragmentPalette === palette.name) {
-                      const { fragmentPalette: _drop, ...rest } = o;
-                      return Object.keys(rest).length ? rest : null;
+                      return { ...(o ?? {}), fragmentPalette: NO_FRAGMENT_PALETTE };
                     }
                     return { ...(o ?? {}), fragmentPalette: palette.name };
                   })
@@ -464,7 +490,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 )}
                 <FragmentPalettePreview colors={palette.colors} ink={palette.ink} />
                 <span className="mt-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">{palette.label}</span>
+                  <span className="text-xs font-semibold">
+                    {palette.label}
+                    {palette.name === DEFAULT_FRAGMENT_PALETTE &&
+                    themeDefaultsToPastelFragments(draftTheme)
+                      ? " · Default"
+                      : ""}
+                  </span>
                   <PaletteSwatches colors={palette.colors} />
                 </span>
               </button>

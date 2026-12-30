@@ -1,9 +1,15 @@
 import type { CustomTheme } from "@/lib/custom-theme";
+import {
+  DEFAULT_FRAGMENT_PALETTE,
+  themeDefaultsToPastelFragments,
+} from "@/lib/fragment-palettes";
 import type { ThemeOverrides } from "@/lib/theme-overrides";
 
 // A new wall starts in Simple Black (30 Dec 2026): black
-// and white, the shared glasses-cat profile picture and a
-// short bio. No cover, no decorations and no pink accent.
+// and white around coloured Pastel fragments, the shared
+// glasses-cat profile picture and a short bio. No cover, no
+// decorations and no pink accent. A carried Simple White
+// theme starts with the same Pastel fragments.
 // The picture is a reference to a file already in the repo,
 // never a copy in per-user storage, so a thousand new walls
 // store no more picture bytes than one. A theme carried in
@@ -18,9 +24,16 @@ export const NEW_WALL_BANNER: string | null = null;
 export const NEW_WALL_AVATAR = DEFAULT_AVATAR_URL;
 export const NEW_WALL_REACTIONS_ENABLED = false;
 export const NEW_WALL_CUSTOM_THEME: CustomTheme | null = null;
-export const NEW_WALL_OVERRIDES: ThemeOverrides = {
-  decorations: [],
-};
+export function newWallOverrides(theme?: string | null): ThemeOverrides {
+  return {
+    decorations: [],
+    ...(themeDefaultsToPastelFragments(theme ?? "simplicity")
+      ? { fragmentPalette: DEFAULT_FRAGMENT_PALETTE }
+      : {}),
+  };
+}
+
+export const NEW_WALL_OVERRIDES: ThemeOverrides = newWallOverrides();
 
 // Tapping Twitter in the gate applies Angelic's exact look
 // as a preset: shared cat cover, shared glasses-cat picture,
