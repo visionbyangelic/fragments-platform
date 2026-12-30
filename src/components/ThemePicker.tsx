@@ -344,7 +344,7 @@ export function ThemePicker({
   // a retired draft (only reachable by already wearing it)
   // is added so it stays visible too.
   const presets = useMemo(() => {
-    const classic = THEME_LAYOUTS[0];
+    const classic = THEME_LAYOUTS.find((l) => l.id === CLASSIC_LAYOUT_ID)!;
     const ids = classic.presets.filter((id) => id !== pinnedSaved?.name);
     if (isClassicPreset(value) && !ids.includes(value) && value !== pinnedSaved?.name) {
       ids.push(value);

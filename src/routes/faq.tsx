@@ -88,8 +88,7 @@ function FaqPage() {
           send to, so no email arrives until you add an address in your
           gate. With an address added and notifications on, you get one
           email a day, only on days something lands: new fragments and
-          questions, reactions, poll votes, quiz plays and capsule
-          additions, gathered into a single morning digest. You can turn
+          questions and reactions, gathered into a single evening digest. You can turn
           notifications off in your gate at any time.
         </p>
       </LegalSection>

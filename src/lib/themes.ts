@@ -279,6 +279,23 @@ export const THEMES: ThemeDef[] = [
     card: { bg: ["#f7779b", "#6a4fd8", "#14967f"], ink: "#ffffff", muted: "#a8a8a8", accent: "#0095f6", letter: "#121212", letterInk: "#f5f5f5" },
   },
   {
+    // Simplicity (30 Dec 2026): Angelic's black-and-white
+    // profile idea. Avatar, name, handle, bio, two plain
+    // pills, fragments underneath as dark rows. No colour,
+    // no decorations. Header in components/SimplicityWall.tsx,
+    // finish in simplicity.css.
+    name: "simplicity",
+    fullLook: true,
+    label: "Simple Black",
+    blurb: "Black and white, plain rows, nothing else",
+    category: "New",
+    font: "inter",
+    cardStyle: "minimal",
+    decorations: [],
+    defaults: { bg: "#0a0a0a", accent: "#f5f5f5", secondary: "#1c1c1c", card: "#1c1c1c", ink: "#f5f5f5" },
+    card: { bg: ["#1c1c1c", "#141414", "#262626"], ink: "#f5f5f5", muted: "#a8a8a8", accent: "#f5f5f5", letter: "#1c1c1c", letterInk: "#f5f5f5" },
+  },
+  {
     // Retro Arcade (29 Dec 2026): neon cabinet, pixel type, high
     // score cards. Third preview batch; finish in
     // full-themes-batch3.css.
@@ -765,6 +782,26 @@ export const CLASSIC_PRESETS: string[] = [...THEMES, ...LEGACY_THEMES]
   .filter((t) => !t.fullLook && !t.retired && !isPickerHiddenTheme(t.name))
   .map((t) => t.name);
 
+// Best first, Angelic's order (30 Dec 2026): the layouts
+// people recognise lead, Classic Wall sits near the end as
+// the original shape, and the playful two close the grid.
+// A layout added later and not listed here lands after these
+// rather than vanishing.
+const THEME_LAYOUT_ORDER: string[] = [
+  "timeline",
+  "simplicity",
+  "profile-grid",
+  "phone-diary",
+  "sakura",
+  "strawberry-lemonade",
+  "study-panel",
+  "library",
+  "tech-terminal",
+  CLASSIC_LAYOUT_ID,
+  "retro-arcade",
+  "aquarium",
+];
+
 export const THEME_LAYOUTS: ThemeLayout[] = [
   {
     id: CLASSIC_LAYOUT_ID,
@@ -780,7 +817,13 @@ export const THEME_LAYOUTS: ThemeLayout[] = [
     theme: t.name,
     presets: [t.name],
   })),
-];
+].sort((a, b) => {
+  const rank = (id: string) => {
+    const i = THEME_LAYOUT_ORDER.indexOf(id);
+    return i === -1 ? THEME_LAYOUT_ORDER.length : i;
+  };
+  return rank(a.id) - rank(b.id);
+});
 
 /** Which layout a saved or previewed theme belongs to. Retired
     colourways belong to Classic; "custom" belongs to none,
@@ -801,7 +844,7 @@ export function layoutForTheme(name: string): ThemeLayout | undefined {
         presets: [def.name],
       }
     );
-  return THEME_LAYOUTS[0];
+  return THEME_LAYOUTS.find((l) => l.id === CLASSIC_LAYOUT_ID);
 }
 
 export function isClassicPreset(name: string): boolean {

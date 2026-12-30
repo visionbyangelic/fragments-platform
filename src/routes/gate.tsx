@@ -2312,7 +2312,7 @@ function GatePage() {
                 <Label htmlFor="email-notifications">Email notifications</Label>
                 <p className="text-xs text-muted-foreground">
                   {hasRealEmail
-                    ? `One email a day from hello@myfragment.link, only on days something lands: new fragments, questions, reactions, poll votes, quiz plays and capsule additions, sent to ${visibleEmail(user?.email)}.`
+                    ? `One email a day from hello@myfragment.link, only on days something lands: new fragments, questions and reactions, sent to ${visibleEmail(user?.email)}.`
                     : "Off until you add a real email above. A username-only account has no address these could go to."}
                 </p>
               </div>

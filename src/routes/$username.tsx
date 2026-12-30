@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Hero } from "@/components/Hero";
+import { SimplicityHeader } from "@/components/SimplicityWall";
 import {
   ProfileGridBody,
   ProfileGridHeader,
@@ -733,6 +734,7 @@ function Wall() {
   // wall with ?preview=1 still gets their real wall.
   const isPreviewVisitor = previewMode && !isOwner;
   const isProfileGrid = profile.theme === "profile-grid";
+  const isSimplicity = profile.theme === "simplicity";
   const reactionsEnabled = profile.reactions_enabled ?? true;
   const ownerName = profile.display_name.trim() || profile.username;
 
@@ -803,10 +805,11 @@ function Wall() {
   // theme's own defaults.
   const wallThemeName = isThemeName(profile.theme) ? profile.theme : "moonlight";
   const isTimeline = wallThemeName === "timeline";
-  const wallDecorations =
-    parseThemeOverrides(profile.theme_overrides)?.decorations ??
-    themeDef(wallThemeName)?.decorations ??
-    [];
+  const wallDecorations = isSimplicity
+    ? []
+    : parseThemeOverrides(profile.theme_overrides)?.decorations ??
+      themeDef(wallThemeName)?.decorations ??
+      [];
 
   function scrollToForm() {
     setTab("board");
@@ -908,7 +911,28 @@ function Wall() {
       )}
 
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
-      {isProfileGrid ? (
+      {isSimplicity ? (
+        <SimplicityHeader
+          displayName={profile.display_name}
+          username={profile.username}
+          isOwner={isOwner || ownerPending}
+          editMode={editMode}
+          bio={profile.bio}
+          avatarUrl={
+            profile.timeline_avatar_url && isAvatarUrl(profile.timeline_avatar_url)
+              ? profile.timeline_avatar_url
+              : null
+          }
+          myUsername={myProfile?.username ?? null}
+          previewMode={isPreviewVisitor}
+          onBegin={scrollToForm}
+          onShare={shareWall}
+          onToggleEdit={() => {
+            setEditMode(!editMode);
+            scrollToFragments();
+          }}
+        />
+      ) : isProfileGrid ? (
         <ProfileGridHeader
           displayName={profile.display_name}
           username={profile.username}
@@ -1037,8 +1061,8 @@ function Wall() {
         </div>
       )}
 
-      <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
-        {isOwner && !isProfileGrid && !isTimeline && (
+      <main ref={fragmentsRef} className={isProfileGrid ? "mx-auto w-full max-w-[680px] px-0 pb-24 pt-0" : isSimplicity ? "mx-auto w-full max-w-[680px] px-4 pb-24 pt-5" : "mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:py-7"}>
+        {isOwner && !isProfileGrid && !isTimeline && !isSimplicity && (
           <div className="mb-4 flex items-center justify-end gap-2">
             <button
               onClick={() => setEditMode(!editMode)}
@@ -1048,7 +1072,7 @@ function Wall() {
             </button>
           </div>
         )}
-        <div className={isProfileGrid ? "hidden" : isTimeline ? "mb-3 flex justify-start" : "mb-6 flex justify-center"}>
+        <div className={isProfileGrid ? "hidden" : isTimeline || isSimplicity ? "mb-3 flex justify-start" : "mb-6 flex justify-center"}>
           <div
             role="tablist"
             aria-label="Wall sections"
@@ -1215,7 +1239,7 @@ function Wall() {
                 fragments (12 or more); a short wall is quicker
                 to read than to search. The count in the hint
                 says why it appeared. */}
-            {!isTimeline && (wallCounts?.fragments ?? publicFragments.length) >= 12 && (
+            {!isTimeline && !isSimplicity && (wallCounts?.fragments ?? publicFragments.length) >= 12 && (
               <div className="mx-auto mb-6 max-w-xl">
                 <div className="glass flex items-center gap-2 rounded-full p-1.5 pl-4">
                   <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -1273,8 +1297,8 @@ function Wall() {
             )}
 
             {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (
-              <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : "mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl"}>
-                {isTimeline ? "Signatures" : "Guestbook — signatures from visitors"}
+              <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : isSimplicity ? "mb-3 text-left text-[20px] font-semibold leading-tight" : "mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl"}>
+                {isTimeline ? "Signatures" : isSimplicity ? "Fragments" : "Guestbook — signatures from visitors"}
               </h2>
             )}
 

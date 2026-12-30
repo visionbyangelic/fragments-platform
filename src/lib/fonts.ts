@@ -42,6 +42,7 @@ const THEME_EXTRA_FONTS: Record<string, string[]> = {
   "study-panel": ["Caveat", "Quicksand", "Fredoka"],
   timeline: ["Inter"],
   "profile-grid": ["Inter"],
+  simplicity: ["Inter"],
   "retro-arcade": ["Press Start 2P", "VT323", "Space Grotesk"],
   aquarium: ["Quicksand", "Cormorant Garamond"],
   whimsi: ["Baloo 2", "Fredoka", "Caveat"],

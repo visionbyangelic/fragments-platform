@@ -28,6 +28,7 @@ import { Route as ApiLoginRouteImport } from './routes/api/login'
 import { Route as ApiNotifyRouteImport } from './routes/api/notify'
 import { Route as ApiOgRouteImport } from './routes/api/og'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
+import { Route as ApiCronDailyDigestRouteImport } from './routes/api/cron.daily-digest'
 import { Route as ApiOgUsernameRouteImport } from './routes/api/og.$username'
 
 const IndexRoute = IndexRouteImport.update({
@@ -125,6 +126,11 @@ const ApiSignupRoute = ApiSignupRouteImport.update({
   path: '/api/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronDailyDigestRoute = ApiCronDailyDigestRouteImport.update({
+  id: '/api/cron/daily-digest',
+  path: '/api/cron/daily-digest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOgUsernameRoute = ApiOgUsernameRouteImport.update({
   id: '/$username',
   path: '/$username',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
 }
 export interface FileRoutesByTo {
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
 }
 export interface FileRoutesById {
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
 }
 export interface FileRouteTypes {
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/notify'
     | '/api/og'
     | '/api/signup'
+    | '/api/cron/daily-digest'
     | '/api/og/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/api/notify'
     | '/api/og'
     | '/api/signup'
+    | '/api/cron/daily-digest'
     | '/api/og/$username'
   id:
     | '__root__'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/api/notify'
     | '/api/og'
     | '/api/signup'
+    | '/api/cron/daily-digest'
     | '/api/og/$username'
   fileRoutesById: FileRoutesById
 }
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   ApiNotifyRoute: typeof ApiNotifyRoute
   ApiOgRoute: typeof ApiOgRouteWithChildren
   ApiSignupRoute: typeof ApiSignupRoute
+  ApiCronDailyDigestRoute: typeof ApiCronDailyDigestRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/daily-digest': {
+      id: '/api/cron/daily-digest'
+      path: '/api/cron/daily-digest'
+      fullPath: '/api/cron/daily-digest'
+      preLoaderRoute: typeof ApiCronDailyDigestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/og/$username': {
       id: '/api/og/$username'
       path: '/$username'
@@ -464,6 +484,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNotifyRoute: ApiNotifyRoute,
   ApiOgRoute: ApiOgRouteWithChildren,
   ApiSignupRoute: ApiSignupRoute,
+  ApiCronDailyDigestRoute: ApiCronDailyDigestRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

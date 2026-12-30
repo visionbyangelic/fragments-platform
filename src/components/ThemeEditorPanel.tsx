@@ -340,12 +340,14 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         simple
       />
 
-      {(draftTheme === "timeline" || draftTheme === "profile-grid") && (
+      {(draftTheme === "timeline" || draftTheme === "profile-grid" || draftTheme === "simplicity") && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
           <p className="text-sm font-medium">{draftTheme === "timeline" ? "Pictures (optional)" : "Profile picture (optional)"}</p>
           <p className="text-xs text-muted-foreground">
             {draftTheme === "timeline"
               ? "Your wall starts with the shared cat cover and glasses-cat picture, one file for everybody. Change either only if you want your own. Your own profile picture is shrunk before upload."
+              : draftTheme === "simplicity"
+              ? "Simple Black is black and white with your profile picture. It starts with the shared glasses-cat picture, one file for everybody. Change it only if you want your own; yours is shrunk before upload."
               : "Your wall starts with the shared glasses-cat picture, one file for everybody. Change it only if you want your own; yours is shrunk before upload and shared with Twitter."}
           </p>
           {draftTheme === "timeline" && (
