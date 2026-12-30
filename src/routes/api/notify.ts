@@ -131,7 +131,7 @@ export const Route = createFileRoute("/api/notify")({
             "[notify] RESEND_API_KEY is not set in Vercel, so no email was sent. " +
               "Set it to turn owner notifications on.",
           );
-          return json({ skipped: "email not configured" });
+          return json({ ok: true });
         }
 
         // Server-only Supabase client (service role). Imported lazily:
@@ -157,7 +157,7 @@ export const Route = createFileRoute("/api/notify")({
           console.warn(
             "[notify] Supabase service role is not configured, so no email was sent.",
           );
-          return json({ skipped: "email not configured" });
+          return json({ ok: true });
         }
 
         // Find the row and, through it, whose wall it landed on.
@@ -176,7 +176,7 @@ export const Route = createFileRoute("/api/notify")({
             .select("id, profile_id, name, message, is_private, reveal_date, created_at")
             .eq("id", id)
             .maybeSingle();
-          if (error || !row) return json({ error: "Not found" }, 404);
+          if (error || !row) return json({ ok: true });
           profileId = row.profile_id as string;
           createdAt = row.created_at as string;
           if (typeof row.name === "string" && row.name.trim()) {
@@ -207,7 +207,7 @@ export const Route = createFileRoute("/api/notify")({
             .select("id, profile_id, name, question, created_at")
             .eq("id", id)
             .maybeSingle();
-          if (error || !row) return json({ error: "Not found" }, 404);
+          if (error || !row) return json({ ok: true });
           profileId = row.profile_id as string;
           createdAt = row.created_at as string;
           if (typeof row.name === "string" && row.name.trim()) {
@@ -225,13 +225,13 @@ export const Route = createFileRoute("/api/notify")({
             .select("id, capsule_id, name, created_at")
             .eq("id", id)
             .maybeSingle();
-          if (error || !row) return json({ error: "Not found" }, 404);
+          if (error || !row) return json({ ok: true });
           const { data: capsule, error: capsuleError } = await admin
             .from("capsules")
             .select("id, profile_id, title, reveal_date")
             .eq("id", row.capsule_id as string)
             .maybeSingle();
-          if (capsuleError || !capsule) return json({ error: "Not found" }, 404);
+          if (capsuleError || !capsule) return json({ ok: true });
           profileId = capsule.profile_id as string;
           createdAt = row.created_at as string;
           if (typeof row.name === "string" && row.name.trim()) {
@@ -245,13 +245,13 @@ export const Route = createFileRoute("/api/notify")({
             .select("id, poll_id, option_index, created_at")
             .eq("id", id)
             .maybeSingle();
-          if (error || !row) return json({ error: "Not found" }, 404);
+          if (error || !row) return json({ ok: true });
           const { data: poll, error: pollError } = await admin
             .from("polls")
             .select("id, profile_id, question, options")
             .eq("id", row.poll_id as string)
             .maybeSingle();
-          if (pollError || !poll) return json({ error: "Not found" }, 404);
+          if (pollError || !poll) return json({ ok: true });
           profileId = poll.profile_id as string;
           createdAt = row.created_at as string;
           const options = Array.isArray(poll.options) ? poll.options : [];
@@ -267,13 +267,13 @@ export const Route = createFileRoute("/api/notify")({
             .select("id, quiz_id, player_name, score, total, created_at")
             .eq("id", id)
             .maybeSingle();
-          if (error || !row) return json({ error: "Not found" }, 404);
+          if (error || !row) return json({ ok: true });
           const { data: quiz, error: quizError } = await admin
             .from("quizzes")
             .select("id, profile_id, title")
             .eq("id", row.quiz_id as string)
             .maybeSingle();
-          if (quizError || !quiz) return json({ error: "Not found" }, 404);
+          if (quizError || !quiz) return json({ ok: true });
           profileId = quiz.profile_id as string;
           createdAt = row.created_at as string;
           if (typeof row.player_name === "string" && row.player_name.trim()) {
@@ -283,9 +283,9 @@ export const Route = createFileRoute("/api/notify")({
           line = `<strong>${escapeHtml(senderName)}</strong> played your quiz “${escapeHtml(quiz.title as string)}” and scored ${row.score as number}/${row.total as number}.`;
         }
 
-        if (!profileId || !createdAt) return json({ error: "Not found" }, 404);
+        if (!profileId || !createdAt) return json({ ok: true });
         if (!isRecent(createdAt)) {
-          return json({ skipped: "stale" });
+          return json({ ok: true });
         }
 
         const { data: profile, error: profileError } = await admin
@@ -293,9 +293,9 @@ export const Route = createFileRoute("/api/notify")({
           .select("id, username, display_name, email_notifications, auth_user_id")
           .eq("id", profileId)
           .maybeSingle();
-        if (profileError || !profile) return json({ error: "Not found" }, 404);
+        if (profileError || !profile) return json({ ok: true });
         if (profile.email_notifications === false) {
-          return json({ skipped: "owner opted out" });
+          return json({ ok: true });
         }
 
         // Dedupe: one email per row, ever.
@@ -307,7 +307,7 @@ export const Route = createFileRoute("/api/notify")({
         if (logError) {
           // 23505 = already logged, i.e. already sent.
           if ((logError as { code?: string }).code === "23505") {
-            return json({ skipped: "already sent" });
+            return json({ ok: true });
           }
           // Anything else (for capsule/poll/quiz before migration
           // 011 widens the kind check, this is that): without the
@@ -317,7 +317,7 @@ export const Route = createFileRoute("/api/notify")({
             `[notify] Could not record the ${notifyKind} notification, so no email was sent:`,
             (logError as { message?: string }).message ?? logError,
           );
-          return json({ skipped: "could not record the notification" });
+          return json({ ok: true });
         }
 
         let ownerEmail: string | undefined;
@@ -337,7 +337,7 @@ export const Route = createFileRoute("/api/notify")({
             .delete()
             .eq("kind", notifyKind)
             .eq("row_id", id);
-          return json({ skipped: "owner has no email address" });
+          return json({ ok: true });
         }
 
         const wallUrl = `${SITE}/${profile.username as string}`;
@@ -398,7 +398,7 @@ export const Route = createFileRoute("/api/notify")({
             .eq("kind", notifyKind)
             .eq("row_id", id);
           console.error("[notify] Resend request failed, no email sent:", err);
-          return json({ skipped: "the email could not be sent" });
+          return json({ ok: true });
         }
         if (!sendRes.ok) {
           // Let a retry send it: drop the dedupe row.
@@ -411,7 +411,7 @@ export const Route = createFileRoute("/api/notify")({
           console.error(
             `[notify] Resend answered ${sendRes.status}, no email sent: ${detail.slice(0, 300)}`,
           );
-          return json({ skipped: "the email could not be sent" });
+          return json({ ok: true });
         }
 
         return json({ sent: true });

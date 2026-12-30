@@ -12,11 +12,32 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB before shrinking
 const MAX_EDGE_PX = 1600; // longest side after shrinking
 const SMALL_ENOUGH_BYTES = 1.5 * 1024 * 1024;
 
-/** Only our own storage URLs ever become a background. */
+/** Only our own storage URLs ever become a background. Parsed,
+    not substring-matched: exact Supabase project origin, exact
+    public-bucket path, picture extension, no quotes or spaces
+    that could break out of the CSS url("...") it lands in. */
 export function isWallpaperUrl(url: string): boolean {
+  if (/["'\\\s]/.test(url)) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  const projectUrl =
+    import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  if (!projectUrl) return false;
+  let project: URL;
+  try {
+    project = new URL(projectUrl);
+  } catch {
+    return false;
+  }
   return (
-    url.startsWith("https://") &&
-    url.includes(`/storage/v1/object/public/${BUCKET}/`)
+    parsed.protocol === "https:" &&
+    parsed.origin === project.origin &&
+    parsed.pathname.startsWith(`/storage/v1/object/public/${BUCKET}/`) &&
+    /\.(jpe?g|png|webp|gif)$/i.test(parsed.pathname)
   );
 }
 
@@ -144,7 +165,7 @@ async function loadImage(file: File): Promise<HTMLImageElement> {
 // shrunk to 1600px on its longest side before it is uploaded. A
 // small picture goes up exactly as it is.
 async function prepareWallpaper(file: File): Promise<{ blob: Blob; ext: string }> {
-  if (!file.type.startsWith("image/")) {
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
     throw new Error("That file is not a picture.");
   }
   if (file.size > MAX_FILE_BYTES) {

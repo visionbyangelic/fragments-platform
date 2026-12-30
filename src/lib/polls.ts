@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const sb = supabase as unknown as {
   from: (table: string) => any;
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<any>;
 };
 
 export type Poll = {
@@ -110,15 +111,41 @@ export async function deletePoll(pollId: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Vote counts without downloading the votes. Each option gets
-    one head-count query (count exact, no rows back), so a poll
-    with ten thousand votes costs the same few bytes as one with
-    ten. Votes are public to read (008), so no new rule or
-    migration is needed for the database to count them. */
+/** Vote counts and my vote through fetch_poll_summary
+    (migration 017): counts come back, raw visitor ids never
+    do. Before 017 lands the function does not exist, so the
+    old direct reads stay as a fallback and deploy order
+    cannot break a live poll. */
+async function fetchPollSummary(
+  pollId: string,
+  visitorId: string | null,
+): Promise<{ counts: number[]; myVote: number | null } | null> {
+  try {
+    const { data, error } = await sb.rpc("fetch_poll_summary", {
+      p_poll_id: pollId,
+      p_visitor_id: visitorId,
+    });
+    if (error || !data) return null;
+    const counts = Array.isArray(data.counts)
+      ? data.counts.map((n: unknown) => Number(n) || 0)
+      : [];
+    return {
+      counts,
+      myVote: typeof data.my_vote === "number" ? data.my_vote : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchVoteCounts(
   pollId: string,
   optionCount = 4,
 ): Promise<number[]> {
+  const summary = await fetchPollSummary(pollId, null);
+  if (summary) {
+    return Array.from({ length: optionCount }, (_, i) => summary.counts[i] ?? 0);
+  }
   const counts = await Promise.all(
     Array.from({ length: optionCount }, async (_, i) => {
       const { count, error } = await sb
@@ -135,6 +162,8 @@ export async function fetchVoteCounts(
 
 export async function fetchMyVote(pollId: string, visitorId: string | null): Promise<number | null> {
   if (!visitorId) return null;
+  const summary = await fetchPollSummary(pollId, visitorId);
+  if (summary) return summary.myVote;
   const { data, error } = await sb
     .from("poll_votes")
     .select("option_index")

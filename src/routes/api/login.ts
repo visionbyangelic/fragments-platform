@@ -13,8 +13,12 @@ import type {} from "@tanstack/react-start";
 // directly, so email login keeps working even before this key exists.
 //
 // Wall names are public, so guessing passwords against a name is
-// easy: after 5 wrong passwords in 15 minutes the name locks for
-// 15 minutes (login_attempts table, migration 002). Every failure
+// easy: 5 wrong passwords in 15 minutes from one address locks
+// that address out of that name, and 20 wrong tries from one
+// address locks it out of every name (login_attempts, migrations
+// 002 and 017). Keyed by address, not name alone, so a stranger
+// cannot lock the owner out; a good sign-in clears the tally.
+// Every failure
 // answers the same generic message, so a wrong name and a wrong
 // password look identical from outside.
 //
@@ -95,14 +99,38 @@ export const Route = createFileRoute("/api/login")({
           );
         }
 
+        const ip =
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+          request.headers.get("x-real-ip") ||
+          "unknown";
         const since = new Date(Date.now() - LOCK_MINUTES * 60 * 1000).toISOString();
-        const { count: failures } = await admin
-          .from("login_attempts")
-          .select("id", { count: "exact", head: true })
-          .eq("identifier", name)
-          .eq("success", false)
-          .gte("created_at", since);
-        if ((failures ?? 0) >= MAX_FAILURES) {
+        async function countFailures(byIpOnly: boolean): Promise<number> {
+          let q = admin
+            .from("login_attempts")
+            .select("id", { count: "exact", head: true })
+            .eq("success", false)
+            .gte("created_at", since)
+            .eq("ip", ip);
+          if (!byIpOnly) q = q.eq("identifier", name);
+          const { count, error } = await q;
+          // Before migration 017 there is no ip column; fall back
+          // to the old name-only tally rather than no throttle.
+          if (error) {
+            const { count: legacy } = await admin
+              .from("login_attempts")
+              .select("id", { count: "exact", head: true })
+              .eq("identifier", name)
+              .eq("success", false)
+              .gte("created_at", since);
+            return legacy ?? 0;
+          }
+          return count ?? 0;
+        }
+        const [nameFailures, ipFailures] = await Promise.all([
+          countFailures(false),
+          countFailures(true),
+        ]);
+        if (nameFailures >= MAX_FAILURES || ipFailures >= MAX_FAILURES * 4) {
           return json(
             { error: "Too many wrong tries. Wait a bit and try again." },
             429,
@@ -111,7 +139,32 @@ export const Route = createFileRoute("/api/login")({
 
         async function record(success: boolean): Promise<void> {
           try {
-            await admin.from("login_attempts").insert({ identifier: name, success });
+            const { error } = await admin
+              .from("login_attempts")
+              .insert({ identifier: name, success, ip });
+            if (error) {
+              await admin
+                .from("login_attempts")
+                .insert({ identifier: name, success });
+            }
+            if (success) {
+              // A good sign-in clears this address's tally for
+              // the name, so old typos cannot lock the owner
+              // out on the next one. Old rows go too.
+              await admin
+                .from("login_attempts")
+                .delete()
+                .eq("identifier", name)
+                .eq("ip", ip)
+                .eq("success", false);
+              await admin
+                .from("login_attempts")
+                .delete()
+                .lt(
+                  "created_at",
+                  new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+                );
+            }
           } catch {
             /* a lost tally never blocks a sign-in */
           }
