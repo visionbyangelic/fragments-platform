@@ -1301,10 +1301,14 @@ function GatePage() {
         body: JSON.stringify({ email }),
       });
       const data = (await res.json().catch(() => null)) as {
-        error?: string;
+        error?: unknown;
       } | null;
       if (!res.ok) {
-        throw new Error(data?.error ?? "Could not add that email");
+        throw new Error(
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : "Could not add that email. Try again.",
+        );
       }
       notify.success("Confirmation link sent. Tap it and this email is yours");
       setRecoveryEmail("");

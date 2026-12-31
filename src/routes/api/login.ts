@@ -96,9 +96,11 @@ export const Route = createFileRoute("/api/login")({
             }>;
           };
         };
+        let createSignInClient: any;
         try {
-          const mod = await import("@/integrations/supabase/client.server");
-          admin = mod.supabaseAdmin as typeof admin;
+          const mod = await import("@/lib/supabase-server");
+          admin = mod.createAdminClient() as typeof admin;
+          createSignInClient = mod.createSignInClient;
           admin.from("profiles");
         } catch {
           return json(
@@ -202,7 +204,11 @@ export const Route = createFileRoute("/api/login")({
           return json(WRONG, 401);
         }
 
-        const { data, error } = await admin.auth.signInWithPassword({ email, password });
+        // Throwaway client: signing in on the admin client
+        // would leave this person's session on it for the
+        // next request.
+        const { data, error } =
+          await createSignInClient().auth.signInWithPassword({ email, password });
         if (error || !data.session) {
           await record(false);
           return json(WRONG, 401);

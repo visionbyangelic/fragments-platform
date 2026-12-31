@@ -76,8 +76,8 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
 
         let admin: any;
         try {
-          const mod = await import("@/integrations/supabase/client.server");
-          admin = mod.supabaseAdmin;
+          const mod = await import("@/lib/supabase-server");
+          admin = mod.createAdminClient();
           admin.from("profiles");
         } catch {
           console.warn("[digest] Supabase service role is not configured.");

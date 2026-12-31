@@ -45,8 +45,8 @@ function randomToken(): string {
 
 async function loadAdmin(): Promise<any | null> {
   try {
-    const mod = await import("@/integrations/supabase/client.server");
-    const admin = mod.supabaseAdmin as any;
+    const mod = await import("@/lib/supabase-server");
+    const admin = mod.createAdminClient() as any;
     admin.from("profiles");
     return admin;
   } catch {
@@ -58,6 +58,7 @@ export const Route = createFileRoute("/api/recovery-email")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+       try {
         const origin = request.headers.get("origin");
         if (origin && origin !== new URL(request.url).origin) {
           return json({ error: "Bad request" }, 403);
@@ -113,12 +114,19 @@ export const Route = createFileRoute("/api/recovery-email")({
         }
 
         // One address, one account. Checked now so the person
-        // hears it here, not after tapping a dead link.
+        // hears it here, not after tapping a dead link. If the
+        // scan itself fails, carry on: the swap on the tap
+        // still refuses a taken address.
         for (let page = 1; page <= 20; page++) {
-          const { data: list } = await admin.auth.admin.listUsers({
-            page,
-            perPage: 200,
-          });
+          const { data: list, error: listError } =
+            await admin.auth.admin.listUsers({
+              page,
+              perPage: 200,
+            }).catch((e: unknown) => ({ data: null, error: e }));
+          if (listError) {
+            console.error("[recovery-email] user scan failed", listError);
+            break;
+          }
           const users = list?.users ?? [];
           if (
             users.some(
@@ -207,9 +215,19 @@ export const Route = createFileRoute("/api/recovery-email")({
           );
         }
         return json({ ok: true });
+       } catch (err) {
+        // Never let a throw reach the person as an empty
+        // error object in a toast.
+        console.error("[recovery-email] POST failed", err);
+        return json(
+          { error: "Could not add that email. Try again." },
+          500,
+        );
+       }
       },
 
       GET: async ({ request }) => {
+       try {
         const url = new URL(request.url);
         const done = (state: string) =>
           new Response(null, {
@@ -253,6 +271,14 @@ export const Route = createFileRoute("/api/recovery-email")({
           return done(taken ? "taken" : "failed");
         }
         return done("added");
+       } catch (err) {
+        console.error("[recovery-email] GET failed", err);
+        const origin = new URL(request.url).origin;
+        return new Response(null, {
+          status: 303,
+          headers: { Location: `${origin}/gate?email=failed` },
+        });
+       }
       },
     },
   },

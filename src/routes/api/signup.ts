@@ -83,9 +83,11 @@ export const Route = createFileRoute("/api/signup")({
         }
 
         let admin: any;
+        let createSignInClient: any;
         try {
-          const mod = await import("@/integrations/supabase/client.server");
-          admin = mod.supabaseAdmin;
+          const mod = await import("@/lib/supabase-server");
+          admin = mod.createAdminClient();
+          createSignInClient = mod.createSignInClient;
           admin.from("profiles");
         } catch {
           return json(
@@ -171,6 +173,11 @@ export const Route = createFileRoute("/api/signup")({
         });
         let profileCreated = !profileError;
         if (profileError) {
+          console.error(
+            "[signup] profile insert failed",
+            profileError.code,
+            profileError.message,
+          );
           const { error: deleteError } =
             await admin.auth.admin.deleteUser(userId);
           if (!deleteError) {
@@ -191,10 +198,15 @@ export const Route = createFileRoute("/api/signup")({
           profileCreated = false;
         }
 
-        const { data, error } = await admin.auth.signInWithPassword({
-          email,
-          password,
-        });
+        // Sign in on a throwaway client, never the admin
+        // one: a session stored on a shared client makes
+        // later requests run as this person instead of
+        // the service role.
+        const { data, error } =
+          await createSignInClient().auth.signInWithPassword({
+            email,
+            password,
+          });
         if (error || !data.session) {
           return json(
             { error: "Account created. Sign in with your username and password." },
