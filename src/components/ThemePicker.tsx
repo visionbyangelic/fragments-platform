@@ -228,8 +228,12 @@ function PresetChip({ t, state, onClick }: { t: ThemeDef; state: TileState; onCl
 
 // The sticky bar that follows the owner through the picker and
 // the editor below it: what is being previewed, that it is not
-// saved yet, and the Save that keeps it. Without it the save
-// button sat under a long scroll and a preview read as done.
+// saved yet, and the Save that keeps it. It only exists once
+// something has actually changed; with nothing to save it used
+// to float over the layouts for no reason (31 Dec 2026). It
+// pins just above the manager's bottom menu, which sits
+// outside the scrolling area, and the spacer after it lets
+// the last layouts scroll clear of it.
 export function ThemeSaveBar({
   previewLabel,
   savedLabel,
@@ -249,21 +253,14 @@ export function ThemeSaveBar({
   onReset?: () => void;
   resetDisabled?: boolean;
 }) {
+  if (!dirty && !saving) return null;
   return (
+    <>
     <div className="sticky bottom-3 z-30 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-3xl border border-border bg-card/95 px-4 py-3 shadow-lg backdrop-blur">
       <p className="min-w-0 flex-1 text-xs leading-snug text-muted-foreground" role="status">
-        {dirty ? (
-          <>
-            <span className="font-semibold text-foreground">Previewing {previewLabel}</span>
-            {" — not saved yet. Saved: "}
-            {savedLabel}.
-          </>
-        ) : (
-          <>
-            <span className="font-semibold text-foreground">Current: {savedLabel}</span>
-            {" — this is your saved look."}
-          </>
-        )}
+        <span className="font-semibold text-foreground">Previewing {previewLabel}</span>
+        {" — not saved yet. Saved: "}
+        {savedLabel}.
       </p>
       {onReset && (
         <button
@@ -292,6 +289,9 @@ export function ThemeSaveBar({
         {saving ? "Saving…" : "Save theme"}
       </button>
     </div>
+    {/* Room to scroll the last layouts clear of the pinned bar. */}
+    <div aria-hidden className="h-24" />
+    </>
   );
 }
 

@@ -11,6 +11,7 @@ import { useSession } from "@/hooks/use-session";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { carriedTheme } from "@/lib/pending-wall";
+import { ChevronDown } from "lucide-react";
 
 /** What just landed, so the wall can answer the send properly:
     refresh, and scroll to the new fragment only when it is
@@ -47,6 +48,9 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
   const [onlyForOwner, setOnlyForOwner] = useState(false);
   const [sealDate, setSealDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // The switches live under More options (31 Dec 2026): the
+  // message comes first, the extras only when asked for.
+  const [moreOpen, setMoreOpen] = useState(false);
   // Signed in? Your name is already known, so the form starts
   // with it filled in. Typing over it wins, and it never
   // refills over something you wrote yourself.
@@ -187,6 +191,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
       setSealed(false);
       setOnlyForOwner(false);
       setSealDate("");
+      setMoreOpen(false);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Something went wrong. Please try again.",
@@ -196,81 +201,19 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
     }
   }
 
+  // Anonymous stays visible under the name, so only the
+  // hidden extras need naming on the closed pill.
+  const activeExtras = [
+    asQuestion && "Question",
+    sealed && "Sealed",
+    onlyForOwner && `Only for ${ownerName}`,
+  ].filter(Boolean) as string[];
+
   return (
     <form onSubmit={handleSubmit} className="glass rounded-4xl p-8 sm:p-10">
-      <div className="grid gap-6">
-        <div className="space-y-2">
-          <Label htmlFor="name">Your name</Label>
-          <Input
-            id="name"
-            value={anonymous ? "" : name}
-            onChange={(e) => {
-              nameTouched.current = true;
-              setName(e.target.value);
-            }}
-            maxLength={40}
-            disabled={anonymous}
-            placeholder={anonymous ? "Anonymous" : "Who is this from?"}
-            className="bg-background/70"
-          />
-          <div className="flex items-center gap-3 pt-1">
-            <Switch id="anon" checked={anonymous} onCheckedChange={setAnonymous} />
-            <Label htmlFor="anon" className="text-sm text-muted-foreground">
-              Leave anonymously
-            </Label>
-          </div>
-          <div className="flex items-center gap-3 pt-1">
-          {qaEnabled && (
-            <Switch id="as-question" checked={asQuestion} onCheckedChange={setAsQuestion} />
-          )}
-          {qaEnabled && (
-            <Label htmlFor="as-question" className="text-sm text-muted-foreground">
-              Ask a question {ownerName} can answer
-            </Label>
-          )}
-          </div>
-          {!asQuestion && (
-            <div className="flex items-center gap-3 pt-1">
-              <Switch id="sealed" checked={sealed} onCheckedChange={setSealed} />
-              <Label htmlFor="sealed" className="text-sm text-muted-foreground">
-                Seal it until a future day
-              </Label>
-            </div>
-          )}
-          {!asQuestion && (
-            <div className="flex items-center gap-3 pt-1">
-              <Switch id="only-for-owner" checked={onlyForOwner} onCheckedChange={setOnlyForOwner} />
-              <Label htmlFor="only-for-owner" className="text-sm text-muted-foreground">
-                Only for {ownerName}
-              </Label>
-            </div>
-          )}
-          {!asQuestion && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              A private fragment that can only be seen by {ownerName}.
-            </p>
-          )}
-          {!asQuestion && sealed && (
-            <div className="space-y-2 pt-1">
-              <Label htmlFor="seal-date">Opens on</Label>
-              <Input
-                id="seal-date"
-                type="date"
-                min={tomorrow}
-                value={sealDate}
-                onChange={(e) => setSealDate(e.target.value)}
-                className="bg-background/70"
-              />
-              <p className="text-xs text-muted-foreground">
-                Nobody can read it before that day, not even {ownerName}.
-              </p>
-            </div>
-          )}
-        </div>
-
-      </div>
-
-      <div className="mt-6 space-y-2">
+      {/* Message first. Four switches used to stand between a
+          visitor and the words they came to leave. */}
+      <div className="space-y-2">
         <div className="flex justify-between text-sm">
           <Label htmlFor="message">{asQuestion ? "Your question" : "Your message"}</Label>
           <span className="text-xs text-muted-foreground">
@@ -290,6 +233,102 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           className="bg-background/70 custom-scrollbar"
           maxLength={maxLength}
         />
+      </div>
+
+      <div className="mt-6 space-y-2">
+        <Label htmlFor="name">Your name</Label>
+        <Input
+          id="name"
+          value={anonymous ? "" : name}
+          onChange={(e) => {
+            nameTouched.current = true;
+            setName(e.target.value);
+          }}
+          maxLength={40}
+          disabled={anonymous}
+          placeholder={anonymous ? "Anonymous" : "Who is this from?"}
+          className="bg-background/70"
+        />
+        {/* Anonymous is the one choice people look for, so it
+            stays right under the name. The rest tuck away. */}
+        <div className="flex min-h-11 items-center gap-3 pt-1">
+          <Switch id="anon" checked={anonymous} onCheckedChange={setAnonymous} />
+          <Label htmlFor="anon" className="text-sm text-muted-foreground">
+            Leave anonymously
+          </Label>
+        </div>
+      </div>
+
+      <div className="mt-2">
+        <button
+          type="button"
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-expanded={moreOpen}
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-full border border-border bg-background/50 px-4 text-sm font-medium transition hover:bg-background/80"
+        >
+          <span>
+            More options
+            {!moreOpen && activeExtras.length > 0 && (
+              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                {activeExtras.join(" · ")}
+              </span>
+            )}
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${moreOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+
+        {moreOpen && (
+          <div className="mt-3 space-y-1 rounded-3xl border border-border bg-background/40 px-4 py-3">
+            {qaEnabled && (
+              <div className="flex min-h-11 items-center gap-3">
+                <Switch id="as-question" checked={asQuestion} onCheckedChange={setAsQuestion} />
+                <Label htmlFor="as-question" className="text-sm text-muted-foreground">
+                  Ask a question {ownerName} can answer
+                </Label>
+              </div>
+            )}
+            {!asQuestion && (
+              <div className="flex min-h-11 items-center gap-3">
+                <Switch id="sealed" checked={sealed} onCheckedChange={setSealed} />
+                <Label htmlFor="sealed" className="text-sm text-muted-foreground">
+                  Seal it until a future day
+                </Label>
+              </div>
+            )}
+            {!asQuestion && sealed && (
+              <div className="space-y-2 pb-2 pl-12">
+                <Label htmlFor="seal-date">Opens on</Label>
+                <Input
+                  id="seal-date"
+                  type="date"
+                  min={tomorrow}
+                  value={sealDate}
+                  onChange={(e) => setSealDate(e.target.value)}
+                  className="bg-background/70"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Nobody can read it before that day, not even {ownerName}.
+                </p>
+              </div>
+            )}
+            {!asQuestion && (
+              <div className="flex min-h-11 items-center gap-3">
+                <Switch id="only-for-owner" checked={onlyForOwner} onCheckedChange={setOnlyForOwner} />
+                <Label htmlFor="only-for-owner" className="text-sm text-muted-foreground">
+                  Only for {ownerName}
+                </Label>
+              </div>
+            )}
+            {!asQuestion && (
+              <p className="pb-1 pl-12 text-xs leading-relaxed text-muted-foreground">
+                A private fragment that can only be seen by {ownerName}.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {approveMode && !asQuestion && (
