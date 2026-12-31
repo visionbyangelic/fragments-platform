@@ -45,6 +45,48 @@ begin
   end if;
 end $$;
 
+-- Column preflight for every column used below, so a rerun
+-- fails with one clear list instead of stopping halfway.
+do $$
+declare
+  missing text;
+begin
+  select string_agg(want.tbl || '.' || want.col, ', ') into missing
+  from (values
+    ('entries', 'id'), ('entries', 'profile_id'),
+    ('polls', 'profile_id'), ('polls', 'options'),
+    ('quizzes', 'id'), ('quizzes', 'profile_id'),
+    ('quiz_questions', 'quiz_id'), ('quiz_questions', 'options'),
+    ('capsules', 'profile_id'),
+    ('collections', 'id'), ('collections', 'profile_id'),
+    ('collection_items', 'collection_id'),
+    ('letters', 'profile_id'),
+    ('fragment_replies', 'entry_id')
+  ) as want(tbl, col)
+  where not exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public'
+      and c.table_name = want.tbl
+      and c.column_name = want.col
+  );
+  if missing is not null then
+    raise exception 'migration 030 missing columns: %', missing;
+  end if;
+
+  select string_agg(want.col, ', ') into missing
+  from (values ('id'), ('email'), ('email_confirmed_at')) as want(col)
+  where not exists (
+    select 1 from pg_attribute a
+    join pg_class t on t.oid = a.attrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    where n.nspname = 'auth' and t.relname = 'users'
+      and a.attname = want.col and not a.attisdropped
+  );
+  if missing is not null then
+    raise exception 'migration 030 missing auth.users columns: %', missing;
+  end if;
+end $$;
+
 create table if not exists public.auth_email_index (
   email_hash text primary key,
   auth_user_id uuid not null unique,

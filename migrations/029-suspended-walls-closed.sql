@@ -40,6 +40,69 @@ begin
   end if;
 end $$;
 
+-- Column preflight. The suspension flag is profiles.suspended.
+-- Checking
+-- every column used below up front means a rerun after a
+-- rolled-back attempt fails with one clear list instead of
+-- stopping halfway through the views and functions.
+do $$
+declare
+  missing text;
+begin
+  select string_agg(want.tbl || '.' || want.col, ', ') into missing
+  from (values
+    ('profiles', 'id'), ('profiles', 'suspended'),
+    ('entries', 'id'), ('entries', 'profile_id'),
+    ('entries', 'name'), ('entries', 'message'),
+    ('entries', 'color'), ('entries', 'shape'),
+    ('entries', 'is_visible'), ('entries', 'is_private'),
+    ('entries', 'is_favorite'), ('entries', 'reveal_date'),
+    ('entries', 'pending_approval'),
+    ('entries', 'sender_username'), ('entries', 'sender_hidden'),
+    ('entries', 'created_at'),
+    ('questions', 'id'), ('questions', 'profile_id'),
+    ('questions', 'name'), ('questions', 'question'),
+    ('questions', 'answer'), ('questions', 'is_anonymous'),
+    ('questions', 'is_published'), ('questions', 'answered_at'),
+    ('questions', 'sender_username'),
+    ('questions', 'created_at'), ('questions', 'updated_at'),
+    ('capsules', 'id'), ('capsules', 'profile_id'),
+    ('capsules', 'reveal_date'),
+    ('capsule_contributions', 'id'),
+    ('capsule_contributions', 'capsule_id'),
+    ('capsule_contributions', 'name'),
+    ('capsule_contributions', 'message'),
+    ('capsule_contributions', 'created_at'),
+    ('polls', 'id'), ('polls', 'profile_id'),
+    ('poll_votes', 'poll_id'), ('poll_votes', 'visitor_id'),
+    ('poll_votes', 'option_index'),
+    ('reactions', 'entry_id'), ('reactions', 'visitor_id'),
+    ('reactions', 'emoji'),
+    ('quizzes', 'id'), ('quizzes', 'profile_id'),
+    ('quizzes', 'closed'), ('quizzes', 'leaderboard_public'),
+    ('quizzes', 'killer_question_id'),
+    ('quiz_questions', 'id'), ('quiz_questions', 'quiz_id'),
+    ('quiz_questions', 'question'), ('quiz_questions', 'kind'),
+    ('quiz_questions', 'options'),
+    ('quiz_questions', 'correct_index'),
+    ('quiz_questions', 'position'),
+    ('quiz_attempts', 'id'), ('quiz_attempts', 'quiz_id'),
+    ('quiz_attempts', 'visitor_id'),
+    ('quiz_attempts', 'player_name'), ('quiz_attempts', 'score'),
+    ('quiz_attempts', 'total'), ('quiz_attempts', 'answers'),
+    ('quiz_attempts', 'created_at')
+  ) as want(tbl, col)
+  where not exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public'
+      and c.table_name = want.tbl
+      and c.column_name = want.col
+  );
+  if missing is not null then
+    raise exception 'migration 029 missing columns: %', missing;
+  end if;
+end $$;
+
 -- One helper so every rule below says the same thing.
 create or replace function public.wall_visible_to_caller(p_profile_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
