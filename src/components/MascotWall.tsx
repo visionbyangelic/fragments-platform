@@ -91,15 +91,15 @@ export interface MascotHeaderProps {
   onShare: () => void;
 }
 
-function Face({ cx, cy, ink, cheek = "#f6a09a" }: { cx: number; cy: number; ink: string; cheek?: string }) {
+function Face({ cx, cy, ink, cheek = "#f6a09a", cheekOffset = 38 }: { cx: number; cy: number; ink: string; cheek?: string; cheekOffset?: number }) {
   return (
     <g>
       <circle cx={cx - 22} cy={cy} r="8.5" fill={ink} />
       <circle cx={cx + 22} cy={cy} r="8.5" fill={ink} />
       <circle cx={cx - 19} cy={cy - 3} r="2.8" fill="#ffffff" />
       <circle cx={cx + 25} cy={cy - 3} r="2.8" fill="#ffffff" />
-      <circle cx={cx - 38} cy={cy + 17} r="8.5" fill={cheek} />
-      <circle cx={cx + 38} cy={cy + 17} r="8.5" fill={cheek} />
+      <circle cx={cx - cheekOffset} cy={cy + 17} r="8.5" fill={cheek} />
+      <circle cx={cx + cheekOffset} cy={cy + 17} r="8.5" fill={cheek} />
       <path
         d={`M${cx - 12} ${cy + 16} q12 12 24 0`}
         fill="none"
@@ -132,7 +132,7 @@ function ReefScene() {
       </g>
       <Fish x={52} y={168} flip />
       <Fish x={330} y={72} />
-      <g className="mascot-bob" transform="translate(195 170) scale(1.12) translate(-195 -170)">
+      <g className="mascot-bob" transform="translate(195 170) scale(0.96) translate(-195 -170)">
         <path
           d="M118 158 v-34 a77 77 0 0 1 154 0 v34 q-13 13 -26 0 q-13 13 -26 0 q-13 13 -25 0 q-13 13 -26 0 q-13 13 -25 0 q-13 13 -26 0 z"
           fill="#ffc7dd"
@@ -185,14 +185,14 @@ function GardenScene() {
       </g>
       <g className="mascot-bob" transform="translate(195 262) scale(1.1) translate(-195 -262)">
         <path
-          d="M128 128 L118 62 L162 92 Q195 78 228 92 L272 62 L262 128 Q282 168 262 214 Q240 262 195 262 Q150 262 128 214 Q108 168 128 128 Z"
+          d="M116 152 L102 76 L154 106 Q195 90 236 106 L288 76 L274 152 Q294 212 252 250 Q195 280 138 250 Q96 212 116 152 Z"
           fill="#ffffff"
           stroke="#7a2e4a"
           strokeWidth="5"
           strokeLinejoin="round"
         />
-        <Face cx={195} cy={172} ink="#7a2e4a" cheek="#ffb3c9" />
-        <Blossom x={244} y={102} r={19} />
+        <Face cx={195} cy={180} ink="#7a2e4a" cheek="#ffb3c9" />
+        <Blossom x={250} y={112} r={17} />
       </g>
     </svg>
   );
@@ -209,11 +209,11 @@ function DeskScene() {
       </g>
       <rect x="292" y="34" width="84" height="84" rx="6" fill="#bfe8d8" transform="rotate(5 334 76)" />
       {/* lamp */}
-      <path d="M66 262 V168 L112 128" fill="none" stroke="#3d2c22" strokeWidth="8" strokeLinecap="round" />
-      <path d="M104 104 L158 140 L112 166 Q96 134 104 104 Z" fill="#e2604c" stroke="#3d2c22" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M116 162 L196 262 L96 262 Z" fill="#ffedb8" opacity="0.65" />
+      <path d="M52 262 V176 L92 140" fill="none" stroke="#3d2c22" strokeWidth="7" strokeLinecap="round" />
+      <path d="M86 118 L130 148 L94 170 Q80 142 86 118 Z" fill="#e2604c" stroke="#3d2c22" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M98 168 L172 262 L84 262 Z" fill="#ffedb8" opacity="0.55" />
       {/* mug */}
-      <g className="mascot-bob" transform="translate(212 262) scale(1.08) translate(-212 -262)">
+      <g className="mascot-bob" transform="translate(212 262) scale(0.94) translate(-212 -262)">
         <path d="M262 168 q34 4 30 34 q-4 28 -34 28" fill="none" stroke="#3d2c22" strokeWidth="9" />
         <rect x="156" y="118" width="112" height="144" rx="42" fill="#8fd0ae" stroke="#3d2c22" strokeWidth="5" />
         <Face cx={212} cy={182} ink="#3d2c22" cheek="#ffb3c9" />
@@ -224,9 +224,9 @@ function DeskScene() {
       </g>
       {/* books */}
       <g stroke="#3d2c22" strokeWidth="4">
-        <rect x="300" y="228" width="84" height="34" fill="#7aa7e8" />
-        <rect x="308" y="196" width="70" height="32" fill="#e2604c" />
-        <rect x="302" y="164" width="80" height="32" fill="#ffe08a" />
+        <rect x="296" y="228" width="76" height="34" fill="#7aa7e8" />
+        <rect x="304" y="196" width="64" height="32" fill="#e2604c" />
+        <rect x="298" y="164" width="72" height="32" fill="#ffe08a" />
       </g>
       <rect x="0" y="262" width="390" height="38" fill="#b07a4f" />
     </svg>
@@ -244,7 +244,7 @@ function BakeryScene() {
           fill={i % 2 === 0 ? "#ff9dbd" : "#fff6ea"}
         />
       ))}
-      <g className="mascot-bob" transform="translate(195 262) scale(1.07) translate(-195 -262)">
+      <g className="mascot-bob" transform="translate(195 262) scale(0.9) translate(-195 -262)">
         <circle cx="195" cy="96" r="17" fill="#d93a35" stroke="#5a3428" strokeWidth="4" />
         <path
           d="M104 262 v-86 q0 -62 91 -62 q91 0 91 62 v86 z"
@@ -262,9 +262,9 @@ function BakeryScene() {
         />
         <Face cx={195} cy={216} ink="#5a3428" cheek="#ff9dbd" />
       </g>
-      {[58, 332].map((cx) => (
+      {[66, 324].map((cx) => (
         <g key={cx}>
-          <circle cx={cx} cy="232" r="32" fill="#eebd7d" stroke="#5a3428" strokeWidth="4.5" />
+          <circle cx={cx} cy="234" r="26" fill="#eebd7d" stroke="#5a3428" strokeWidth="4" />
           <circle cx={cx - 12} cy="222" r="5" fill="#5a3428" />
           <circle cx={cx + 11} cy="242" r="5" fill="#5a3428" />
         </g>
@@ -289,7 +289,7 @@ function CampScene() {
       <path d="M0 300 v-34 q195 -30 390 0 v34 z" fill="#274b3f" />
       <path d="M62 140 L104 266 H20 Z" fill="#2f6b52" />
       <path d="M330 150 L370 266 H290 Z" fill="#2f6b52" />
-      <g className="mascot-flicker" transform="translate(195 282) scale(1.18) translate(-195 -244)">
+      <g className="mascot-flicker" transform="translate(195 282) scale(1.02) translate(-195 -244)">
         <path
           d="M195 84 q44 52 44 104 a44 44 0 1 1 -88 0 q0 -34 22 -58 q2 18 12 26 q-6 -40 10 -72 z"
           fill="#f0762e"
@@ -298,7 +298,7 @@ function CampScene() {
           d="M195 140 q28 32 28 62 a28 28 0 1 1 -56 0 q0 -30 28 -62 z"
           fill="#ffd166"
         />
-        <Face cx={195} cy={196} ink="#3a2438" cheek="#ff9d8a" />
+        <Face cx={195} cy={196} ink="#3a2438" cheek="#ff9d8a" cheekOffset={25} />
       </g>
       <g stroke="#8a5a34" strokeWidth="15" strokeLinecap="round">
         <path d="M146 252 L246 276" />

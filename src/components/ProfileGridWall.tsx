@@ -11,7 +11,7 @@ import {
   Star,
 } from "lucide-react";
 import { toast } from "sonner";
-import { colorStyle, setEntryFavorite, type Entry, type SealedEntry } from "@/lib/entries";
+import { setEntryFavorite, type Entry, type SealedEntry } from "@/lib/entries";
 import type { Question } from "@/lib/questions";
 import type { Poll } from "@/lib/polls";
 import type { Quiz } from "@/lib/quizzes";
@@ -104,14 +104,6 @@ export function ProfileGridHeader({
           >
             Fragments
           </Link>
-          {isOwner && (
-            <Link
-              to="/gate"
-              className="wall-gate-action inline-flex items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold"
-            >
-              Manage wall
-            </Link>
-          )}
         </div>
 
         <div className="relative flex items-center justify-between">
@@ -196,20 +188,22 @@ export function ProfileGridHeader({
             <span className="pg-note-bubble" aria-hidden>
               {bubble}
             </span>
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={`${name} profile picture`}
-                className="h-[86px] w-[86px] rounded-full object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="pg-avatar-fallback grid h-[86px] w-[86px] place-items-center rounded-full text-4xl font-bold text-white"
-              >
-                {name.charAt(0).toUpperCase()}
-              </span>
-            )}
+            <span className="pg-avatar-ring block">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={`${name} profile picture`}
+                  className="h-[78px] w-[78px] rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="pg-avatar-fallback grid h-[78px] w-[78px] place-items-center rounded-full text-3xl font-bold text-white"
+                >
+                  {name.charAt(0).toUpperCase()}
+                </span>
+              )}
+            </span>
           </div>
           <div className="min-w-0 flex-1 pt-6">
             <h1 className="truncate text-[17px] font-semibold">{name}</h1>
@@ -268,7 +262,7 @@ export function ProfileGridHeader({
           </button>
         </div>
 
-        <div className="mt-5 pb-4">
+        <div className="mt-4 pb-3">
           <button
             type="button"
             onClick={onToggleFavourites}
@@ -276,11 +270,11 @@ export function ProfileGridHeader({
             className="flex flex-col items-center gap-1.5"
           >
             <span
-              className={`pg-highlight grid h-[68px] w-[68px] place-items-center rounded-full ${
+              className={`pg-highlight grid h-[54px] w-[54px] place-items-center rounded-full ${
                 favouritesOnly ? "pg-highlight-on" : ""
               }`}
             >
-              <Heart className="h-7 w-7 fill-white text-white" aria-hidden />
+              <Heart className="h-5 w-5 fill-white text-white" aria-hidden />
             </span>
             <span className="text-[13px]">favourites</span>
           </button>
@@ -392,24 +386,26 @@ export function ProfileGridBody({
             Nothing sealed yet. A sealed fragment opens itself on its day.
           </p>
         ) : (
-          <div className="grid grid-cols-3 gap-[2px]">
+          <div className="space-y-2 px-4 pb-6">
             {sealed.map((entry) => (
               <div
                 key={entry.id}
-                className="pg-tile flex aspect-square flex-col items-center justify-center gap-2 bg-[#4a3f78] p-3 text-center text-white"
+                className="pg-row flex items-center gap-3 rounded-2xl px-4 py-3.5"
               >
-                <Lock className="h-8 w-8" aria-hidden />
-                <p className="text-[13px] font-medium leading-snug">
-                  sealed · opens{" "}
-                  {new Date(entry.reveal_date).toLocaleDateString(undefined, {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </p>
-                <p className="text-[12px] opacity-80">
-                  from {entry.name?.trim() ? entry.name : "anonymous"}
-                </p>
+                <Lock className="h-4 w-4 shrink-0 text-white/70" aria-hidden />
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-medium">
+                    Sealed until{" "}
+                    {new Date(entry.reveal_date).toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </p>
+                  <p className="truncate text-[13px] text-white/60">
+                    from {entry.name?.trim() ? entry.name : "anonymous"}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
@@ -421,18 +417,18 @@ export function ProfileGridBody({
             : "Nothing here yet. Every wall starts with one fragment."}
         </p>
       ) : (
-        <div className="grid grid-cols-3 gap-[2px]">
+        <div className="space-y-2 px-4 pb-6 pt-3">
           {poll && !favouritesOnly && (
             <button
               type="button"
               onClick={() => setOpen({ kind: "poll" })}
-              className="pg-tile flex aspect-square flex-col bg-[#14967f] p-3 text-left text-white"
+              className="pg-row block w-full rounded-2xl px-4 py-3.5 text-left"
             >
-              <span className="text-[11px] font-bold uppercase tracking-wide">poll</span>
-              <span className="mt-1 line-clamp-5 text-[14px] font-medium leading-snug">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-white/50">Poll</span>
+              <span className="mt-1 block text-[15px] font-medium leading-snug">
                 {poll.question}
               </span>
-              <span className="mt-auto text-[12px] opacity-90">tap to vote</span>
+              <span className="mt-1 block text-[13px] text-white/60">Tap to vote</span>
             </button>
           )}
           {shown.map((entry) => {
@@ -444,17 +440,22 @@ export function ProfileGridBody({
                 type="button"
                 data-fragment-id={entry.id}
                 onClick={() => setOpen({ kind: "entry", entry })}
-                data-fragment-color={entry.color}
-                style={colorStyle(entry.color)}
-                className="pg-tile flex aspect-square flex-col p-3 text-left"
+                className="pg-row block w-full rounded-2xl px-4 py-3.5 text-left"
               >
-                <span className="line-clamp-6 text-[14px] leading-snug">{entry.message}</span>
-                <span className="mt-auto flex items-end justify-between gap-1 pt-2 text-[12px]">
+                <span className="block whitespace-pre-wrap break-words text-[15px] leading-relaxed">
+                  {entry.message}
+                </span>
+                <span className="mt-2 flex items-center justify-between gap-2 text-[13px] text-white/60">
                   <span className="truncate">
-                    — {entry.name?.trim() ? entry.name : "anonymous"}
+                    {entry.name?.trim() ? entry.name : "Anonymous"}
+                    {" · "}
+                    {new Date(entry.created_at).toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                    })}
                   </span>
                   {reactionsEnabled && total > 0 && (
-                    <Heart className="h-3 w-3 shrink-0 fill-current" aria-hidden />
+                    <Heart className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden />
                   )}
                 </span>
               </button>
@@ -464,13 +465,13 @@ export function ProfileGridBody({
             <button
               type="button"
               onClick={() => setOpen({ kind: "quiz" })}
-              className="pg-tile flex aspect-square flex-col bg-[#7fb069] p-3 text-left text-white"
+              className="pg-row block w-full rounded-2xl px-4 py-3.5 text-left"
             >
-              <span className="text-[11px] font-bold uppercase tracking-wide">quiz</span>
-              <span className="mt-1 line-clamp-5 text-[14px] font-medium leading-snug">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-white/50">Quiz</span>
+              <span className="mt-1 block text-[15px] font-medium leading-snug">
                 {quiz.title}
               </span>
-              <span className="mt-auto text-[12px] opacity-90">tap to play</span>
+              <span className="mt-1 block text-[13px] text-white/60">Tap to play</span>
             </button>
           )}
           {!favouritesOnly &&
@@ -479,13 +480,13 @@ export function ProfileGridBody({
                 key={question.id}
                 type="button"
                 onClick={() => setOpen({ kind: "question", question })}
-                className="pg-tile flex aspect-square flex-col bg-[#e0a526] p-3 text-left text-white"
+                className="pg-row block w-full rounded-2xl px-4 py-3.5 text-left"
               >
-                <span className="text-[11px] font-bold uppercase tracking-wide">Q&amp;A</span>
-                <span className="mt-1 line-clamp-5 text-[14px] font-medium leading-snug">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-white/50">Q&amp;A</span>
+                <span className="mt-1 block text-[15px] font-medium leading-snug">
                   {question.question}
                 </span>
-                <span className="mt-auto text-[12px] opacity-90">answered · tap to read</span>
+                <span className="mt-1 block text-[13px] text-white/60">Answered. Tap to read</span>
               </button>
             ))}
         </div>
@@ -614,12 +615,12 @@ export function ProfileGridNav({ isOwner, myUsername, createTheme, previewMode =
           Q&amp;A
         </button>
         {isOwner ? (
-          <Link to="/gate" className={item} aria-label="Manage wall">
+          <button type="button" onClick={onWall} className={item} aria-label="Profile">
             <span className="pg-avatar-fallback grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold text-white">
-              {myUsername?.charAt(0).toUpperCase() ?? "G"}
+              {myUsername?.charAt(0).toUpperCase() ?? "P"}
             </span>
-            manage
-          </Link>
+            profile
+          </button>
         ) : myUsername ? (
           <Link
             to="/$username"

@@ -74,14 +74,14 @@ const MOTIFS: Record<Decoration, ReactNode> = {
 // fragment form. Positions are fixed, so the wall looks the same on
 // every visit instead of jumping around.
 const SPOTS: { left: string; top: string; size: number; rot: number; delay: number }[] = [
-  { left: "3%", top: "14%", size: 32, rot: -12, delay: 0 },
-  { left: "90%", top: "10%", size: 26, rot: 14, delay: 1.2 },
-  { left: "88%", top: "45%", size: 30, rot: 8, delay: 2.1 },
-  { left: "4%", top: "58%", size: 24, rot: -18, delay: 0.6 },
-  { left: "92%", top: "72%", size: 32, rot: 20, delay: 1.8 },
-  { left: "6%", top: "86%", size: 28, rot: 10, delay: 2.6 },
-  { left: "85%", top: "90%", size: 24, rot: -8, delay: 0.9 },
-  { left: "45%", top: "4%", size: 22, rot: 16, delay: 1.5 },
+  { left: "2%", top: "16%", size: 22, rot: -12, delay: 0 },
+  { left: "93%", top: "12%", size: 20, rot: 14, delay: 1.2 },
+  { left: "94%", top: "46%", size: 22, rot: 8, delay: 2.1 },
+  { left: "2%", top: "60%", size: 19, rot: -18, delay: 0.6 },
+  { left: "93%", top: "74%", size: 22, rot: 20, delay: 1.8 },
+  { left: "3%", top: "88%", size: 20, rot: 10, delay: 2.6 },
+  { left: "92%", top: "92%", size: 19, rot: -8, delay: 0.9 },
+  { left: "4%", top: "38%", size: 18, rot: 16, delay: 1.5 },
 ];
 
 export function WallDecorations({ decorations }: { decorations: Decoration[] }) {

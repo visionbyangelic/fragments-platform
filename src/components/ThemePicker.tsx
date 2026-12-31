@@ -1,5 +1,4 @@
 import {
-  CLASSIC_LAYOUT_ID,
   CUSTOM_THEME_NAME,
   THEME_LAYOUTS,
   isClassicPreset,
@@ -14,7 +13,7 @@ import {
 } from "@/lib/themes";
 import { buildCustomThemeVars, type CustomTheme } from "@/lib/custom-theme";
 import { Check, Eye, Paintbrush, Search } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 interface Props {
   /** The look being previewed right now (the draft). */
@@ -32,6 +31,12 @@ interface Props {
   /** Gate Look screen: layouts first, no search or Custom row.
       Custom colours live under Make it yours there. */
   simple?: boolean;
+  /** Tapping a layout opens the full-screen preview of the
+      owner's own wall in that theme, unsaved. Without this,
+      tapping drafts the theme the old way. */
+  onPreview?: (theme: ThemeName) => void;
+  /** The owner's name, so each miniature tile wears it. */
+  ownerName?: string;
 }
 
 // What a tile is, honestly: the saved look (Current), the
@@ -68,25 +73,42 @@ function Preview({
   name,
   cardStyle,
   vars,
+  ownerName,
 }: {
   name: string;
   cardStyle?: string;
   vars?: CSSProperties;
+  ownerName?: string;
 }) {
   return (
     <div data-theme={name} data-card-style={cardStyle} style={vars}>
       <div
-        className="h-[76px] p-2 sm:h-[92px]"
+        className="h-[104px] px-2 pb-2 pt-7 sm:h-[116px]"
         style={{
           backgroundImage: "var(--gradient-aura), var(--gradient-sanctuary)",
           backgroundSize: "var(--wall-pattern-size, auto), auto",
         }}
       >
+        <div className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[9px] font-bold"
+            style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+          >
+            {(ownerName?.trim() || "Y").charAt(0).toUpperCase()}
+          </span>
+          <p
+            className="min-w-0 truncate font-serif text-[13px] leading-tight"
+            style={{ color: "var(--foreground)" }}
+          >
+            {ownerName?.trim() || "Your wall"}
+          </p>
+        </div>
         <p
-          className="truncate font-serif text-[13px] leading-tight"
+          className="mt-1 truncate text-[9px] leading-tight opacity-70"
           style={{ color: "var(--foreground)" }}
         >
-          Your wall
+          Leave something behind, signed or anonymous.
         </p>
         <div
           className="frag-card mt-1.5 p-1.5"
@@ -117,8 +139,10 @@ function LayoutTile({
   previewTheme,
   state,
   onClick,
+  ownerName,
 }: {
   layout: ThemeLayout;
+  ownerName?: string;
   /** The theme whose colours paint this tile. For Classic that
       is the chosen colour preset, so the tile wears it. */
   previewTheme: ThemeDef;
@@ -144,7 +168,7 @@ function LayoutTile({
     >
       <StateBadge state={state} />
       <div className="pointer-events-none">
-        <Preview name={previewTheme.name} cardStyle={previewTheme.cardStyle} />
+        <Preview name={previewTheme.name} cardStyle={previewTheme.cardStyle} ownerName={ownerName} />
       </div>
       <div className="flex items-center justify-between gap-1 bg-card px-2 py-1.5">
         <p className="min-w-0 truncate text-xs font-medium leading-tight">{layout.label}</p>
@@ -155,73 +179,6 @@ function LayoutTile({
         )}
       </div>
       <span className="sr-only">{layout.blurb}</span>
-    </button>
-  );
-}
-
-// A colour preset: deliberately a swatch chip, not a miniature
-// wall, so it reads as a colourway of Classic rather than as
-// another layout competing with the twelve above.
-function PresetChip({ t, state, onClick }: { t: ThemeDef; state: TileState; onClick: () => void }) {
-  const selected = state === "current" || state === "previewing";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      aria-label={
-        state === "current"
-          ? `${t.label}, current colour`
-          : state === "previewing"
-            ? `${t.label}, previewing, not saved yet`
-            : t.label
-      }
-      className={`relative overflow-hidden rounded-2xl text-left ring-2 transition ${
-        selected ? "ring-primary" : "ring-transparent hover:ring-border"
-      }`}
-      // Inline, so a theme's pill-button finish cannot
-      // stretch the chip into an oval.
-      style={{ borderRadius: 16 }}
-    >
-      <StateBadge state={state} />
-      <span
-        data-theme={t.name}
-        data-card-style={t.cardStyle}
-        className="block rounded-2xl px-2.5 pb-2 pt-3"
-        style={{
-          backgroundImage: "var(--gradient-aura), var(--gradient-sanctuary)",
-          backgroundSize: "var(--wall-pattern-size, auto), auto",
-          borderRadius: 16,
-        }}
-      >
-        <span className="flex items-center gap-1">
-          <span className="h-3 w-3 rounded-full" style={{ background: "var(--primary)" }} />
-          <span className="h-3 w-3 rounded-full" style={{ background: "var(--accent)" }} />
-          <span
-            className="h-3 w-3 rounded-full border"
-            style={{ background: "var(--card)", borderColor: "var(--border)" }}
-          />
-        </span>
-        <span
-          className="mt-2 block truncate font-serif text-sm leading-tight"
-          style={{ color: "var(--foreground)" }}
-        >
-          {t.label}
-        </span>
-        {t.retired && (
-          <span
-            className="mt-0.5 block text-[10px] leading-tight opacity-75"
-            style={{ color: "var(--foreground)" }}
-          >
-            Yours to keep, no longer offered
-          </span>
-        )}
-      </span>
-      {selected && (
-        <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Check className="h-3 w-3" />
-        </span>
-      )}
     </button>
   );
 }
@@ -309,22 +266,13 @@ export function ThemePicker({
   customTheme,
   customHint = "Build the wall from your own three colours, below.",
   simple = false,
+  onPreview,
+  ownerName,
 }: Props) {
   const saved = savedValue ?? value;
   const [query, setQuery] = useState("");
 
-  // The Classic colour to wear when Classic is tapped: the one
-  // being previewed if Classic is already up, else the saved
-  // one if the wall lives there, else Whimsi.
-  const [classicPreset, setClassicPreset] = useState<ThemeName>(() =>
-    isClassicPreset(value) ? value : isClassicPreset(saved) ? saved : "whimsi",
-  );
-  useEffect(() => {
-    if (isClassicPreset(value)) setClassicPreset(value);
-  }, [value]);
-
   const activeLayout = layoutForTheme(value);
-  const savedLayout = layoutForTheme(saved);
 
   // A wall wearing a legacy theme keeps it pinned at the top
   // of the picker as its current look, full tile, always
@@ -336,43 +284,29 @@ export function ThemePicker({
   const savedDef = themeDef(saved);
   const pinnedSaved =
     savedDef &&
-    (isLegacyTheme(saved) || savedDef.retired || isPickerHiddenTheme(saved))
+    (isLegacyTheme(saved) || savedDef.retired || isPickerHiddenTheme(saved) || isClassicPreset(saved))
       ? savedDef
       : undefined;
 
-  // Presets on offer. The pinned look is not repeated here;
-  // a retired draft (only reachable by already wearing it)
-  // is added so it stays visible too.
-  const presets = useMemo(() => {
-    const classic = THEME_LAYOUTS.find((l) => l.id === CLASSIC_LAYOUT_ID)!;
-    const ids = classic.presets.filter((id) => id !== pinnedSaved?.name);
-    if (isClassicPreset(value) && !ids.includes(value) && value !== pinnedSaved?.name) {
-      ids.push(value);
-    }
-    return ids.map((id) => themeDef(id)).filter((t): t is ThemeDef => !!t);
-  }, [value, pinnedSaved]);
-
+  // Classic Wall and its colour presets left the picker on
+  // 31 Dec 2026. A wall already wearing a preset keeps it
+  // pinned above; nobody new is offered the shelf.
   const q = query.trim().toLowerCase();
   const matches = (label: string, blurb: string) =>
     !q || label.toLowerCase().includes(q) || blurb.toLowerCase().includes(q);
-  const shownPresets = presets.filter((t) => matches(t.label, t.blurb));
-  const shownLayouts = THEME_LAYOUTS.filter(
-    (l) => matches(l.label, l.blurb) || (l.id === CLASSIC_LAYOUT_ID && shownPresets.length > 0),
-  );
-  const showPresets =
-    shownPresets.length > 0 && (q !== "" || activeLayout?.id === CLASSIC_LAYOUT_ID);
+  const shownLayouts = THEME_LAYOUTS.filter((l) => matches(l.label, l.blurb));
   const showCustom = !simple && matches("Custom editor", "your own colours custom");
   const previewing = value !== saved;
   const customVars = buildCustomThemeVars(customTheme).vars as CSSProperties;
 
   function pickLayout(layout: ThemeLayout) {
-    onChange(layout.theme ?? classicPreset);
+    if (onPreview && layout.theme) {
+      onPreview(layout.theme as ThemeName);
+      return;
+    }
+    if (layout.theme) onChange(layout.theme as ThemeName);
   }
 
-  function pickPreset(name: ThemeName) {
-    setClassicPreset(name);
-    onChange(name);
-  }
 
   return (
     <div>
@@ -416,7 +350,7 @@ export function ThemePicker({
       </div>
       )}
 
-      {shownLayouts.length === 0 && !showPresets && !showCustom && !pinnedSaved ? (
+      {shownLayouts.length === 0 && !showCustom && !pinnedSaved ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
           Nothing matches that. Try another word.
         </p>
@@ -438,7 +372,7 @@ export function ThemePicker({
                   }}
                   previewTheme={pinnedSaved}
                   state={stateFor(pinnedSaved.name, value, saved)}
-                  onClick={() => onChange(pinnedSaved.name as ThemeName)}
+                  onClick={() => (onPreview ? onPreview(pinnedSaved.name as ThemeName) : onChange(pinnedSaved.name as ThemeName))}
                 />
                 <p className="col-span-2 self-center text-xs leading-relaxed text-muted-foreground sm:col-span-3">
                   {pinnedSaved.label} is the look your wall already
@@ -453,77 +387,34 @@ export function ThemePicker({
           </p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
             {shownLayouts.map((layout) => {
-              const previewTheme =
-                layout.theme === null
-                  ? (themeDef(classicPreset) ?? presets[0])
-                  : themeDef(layout.theme);
+              const previewTheme = layout.theme ? themeDef(layout.theme) : undefined;
               if (!previewTheme) return null;
-              // A layout tile carries the state of the look it
-              // would save; Classic also shows Saved when the
-              // wall lives there under another colour.
-              let state: TileState =
-                layout.theme === null
-                  ? activeLayout?.id === CLASSIC_LAYOUT_ID
-                    ? previewing
-                      ? "previewing"
-                      : "current"
-                    : savedLayout?.id === CLASSIC_LAYOUT_ID
-                      ? "saved"
-                      : null
-                  : stateFor(layout.theme, value, saved);
-              if (layout.theme !== null && state === null && savedLayout?.id === layout.id) {
-                state = "saved";
-              }
-              if (
-                layout.theme === null &&
-                pinnedSaved &&
-                (state === "saved" || (state === "current" && value === saved))
-              ) {
-                state = null;
-              }
+              const state: TileState = layout.theme
+                ? stateFor(layout.theme, value, saved)
+                : null;
               return (
                 <LayoutTile
                   key={layout.id}
                   layout={layout}
                   previewTheme={previewTheme}
                   state={state}
+                  ownerName={ownerName}
                   onClick={() => pickLayout(layout)}
                 />
               );
             })}
           </div>
 
-          {showPresets ? (
-            <>
-              <p className="mb-1 mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Classic Wall colours
-              </p>
-              <p className="mb-2 text-xs text-muted-foreground">
-                One wall shape, {presets.length} colour presets. Picking one previews it on your
-                wall straight away.
-              </p>
-              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                {shownPresets.map((t) => (
-                  <PresetChip
-                    key={t.name}
-                    t={t}
-                    state={stateFor(t.name, value, saved)}
-                    onClick={() => pickPreset(t.name)}
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
+          {(
             activeLayout &&
             activeLayout.theme !== null && (
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                {activeLayout.label} is a complete layout with its own colours. Classic Wall is the
-                one with colour presets
-                {["alien", "ufo", "fragments-post", "fragments-reef", "fragments-garden", "fragments-desk", "fragments-bakery", "fragments-camp", "fragments-records", "fragments-times"].includes(value)
-                  ? "; this fixed look wears itself exactly as designed."
+                {activeLayout.label} is a complete layout with its own colours.
+                {["ufo", "profile-grid", "fragments-post", "fragments-reef", "fragments-garden", "fragments-desk", "fragments-bakery", "fragments-camp", "fragments-records", "fragments-times"].includes(value)
+                  ? " This fixed look wears itself exactly as designed."
                   : ["timeline", "simplicity", "simple-white"].includes(value)
-                    ? "; decorations can be added under Make it yours."
-                    : "; it can still be fine-tuned under Make it yours."}
+                    ? " Decorations can be added under Make it yours."
+                    : " It can still be fine-tuned under Make it yours."}
               </p>
             )
           )}

@@ -928,6 +928,16 @@ export const PICKER_HIDDEN_THEMES: string[] = [
   "ocean",
   "starry",
   "minimal",
+  // Scrapped from the picker at Angelic's approval on
+  // 31 Dec 2026 after the phone screenshot review: Alien
+  // loses to UFO, Aquarium loses to Reef, Strawberry
+  // Lemonade and Retro Arcade fought their own text.
+  // Hidden only: walls already wearing one keep rendering
+  // and their owner keeps it pinned in the picker.
+  "alien",
+  "aquarium",
+  "strawberry-lemonade",
+  "retro-arcade",
 ];
 
 export function isPickerHiddenTheme(name: string): boolean {
@@ -951,7 +961,6 @@ const THEME_LAYOUT_ORDER: string[] = [
   "study-panel",
   "timeline",
   "profile-grid",
-  "alien",
   "ufo",
   "fragments-post",
   "fragments-reef",
@@ -963,22 +972,17 @@ const THEME_LAYOUT_ORDER: string[] = [
   "fragments-times",
   "phone-diary",
   "sakura",
-  "strawberry-lemonade",
   "library",
   "tech-terminal",
-  CLASSIC_LAYOUT_ID,
-  "retro-arcade",
-  "aquarium",
 ];
 
+// Classic Wall's pastel gradient layout was scrapped from
+// the picker on 31 Dec 2026. Its colour presets are not
+// deleted: every preset id still resolves and renders for
+// walls already wearing one, and that owner keeps their
+// exact preset pinned in the picker. New picks come from
+// the full layouts below.
 export const THEME_LAYOUTS: ThemeLayout[] = [
-  {
-    id: CLASSIC_LAYOUT_ID,
-    label: "Classic Wall",
-    blurb: "The original wall, in your pick of colours",
-    theme: null,
-    presets: CLASSIC_PRESETS,
-  },
   ...THEMES.filter((t) => t.fullLook && !isPickerHiddenTheme(t.name)).map((t) => ({
     id: t.name,
     label: t.label,
@@ -1013,7 +1017,13 @@ export function layoutForTheme(name: string): ThemeLayout | undefined {
         presets: [def.name],
       }
     );
-  return THEME_LAYOUTS.find((l) => l.id === CLASSIC_LAYOUT_ID);
+  return {
+    id: CLASSIC_LAYOUT_ID,
+    label: "Classic Wall",
+    blurb: "The original wall, in your pick of colours",
+    theme: null,
+    presets: CLASSIC_PRESETS,
+  };
 }
 
 export function isClassicPreset(name: string): boolean {

@@ -1,4 +1,4 @@
-import { themeDef } from "@/lib/themes";
+import { isClassicPreset, isPickerHiddenTheme, themeDef } from "@/lib/themes";
 
 // The pending wall: what a visitor chose before they had an
 // account, kept in localStorage so it survives every door into
@@ -77,7 +77,9 @@ export function clearPendingUsername(): void {
 export function carriedTheme(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const def = themeDef(value);
-  return def && !def.retired ? def.name : null;
+  return def && !def.retired && !isPickerHiddenTheme(def.name) && !isClassicPreset(def.name)
+    ? def.name
+    : null;
 }
 
 // Forget only the carried theme, keeping any typed name.

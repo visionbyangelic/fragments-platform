@@ -69,23 +69,23 @@ export function SimplicityHeader({
           ) : null}
         </div>
 
-        <div className="mt-4 flex items-center gap-5">
+        <div className="mt-3 flex items-center gap-4">
           {avatarUrl ? (
             <img
               src={avatarUrl}
               alt={`${name} profile picture`}
-              className="h-[92px] w-[92px] shrink-0 rounded-full object-cover"
+              className="h-[76px] w-[76px] shrink-0 rounded-full object-cover"
             />
           ) : (
             <span
               aria-hidden
-              className="grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full bg-secondary text-4xl font-semibold text-foreground"
+              className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full bg-secondary text-3xl font-semibold text-foreground"
             >
               {name.charAt(0).toUpperCase()}
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="truncate text-[28px] font-semibold leading-tight tracking-tight">
+            <h1 className="truncate text-[24px] font-semibold leading-tight tracking-tight">
               {name}
             </h1>
             <p className="mt-1 truncate text-[16px] text-muted-foreground">
@@ -94,19 +94,19 @@ export function SimplicityHeader({
           </div>
         </div>
 
-        <p className="mt-5 whitespace-pre-wrap text-[16px] leading-relaxed text-foreground/90">
+        <p className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">
           {bio?.trim() || "Leave something behind, signed or anonymous."}
         </p>
 
         {currently && <p className="mt-3 inline-flex max-w-full rounded-full border border-border bg-card px-3 py-1.5 text-[13px] leading-relaxed text-card-foreground">{currently}</p>}
         <SocialLinks links={socialLinks} align="left" />
 
-        <div className={`mt-5 grid gap-2.5 ${isOwner || (previewMode && !isOwner) ? "grid-cols-1" : "grid-cols-2"}`}>
+        <div className={`mt-4 grid gap-2 ${isOwner || (previewMode && !isOwner) ? "grid-cols-1" : "grid-cols-2"}`}>
           {isOwner ? null : previewMode ? null : (
             <button
               type="button"
               onClick={onBegin}
-              className="visitor-only preview-hide inline-flex min-h-12 items-center justify-center rounded-full bg-secondary px-4 text-[16px] font-medium transition hover:opacity-90"
+              className="visitor-only preview-hide inline-flex min-h-11 items-center justify-center rounded-full bg-secondary px-4 text-[15px] font-semibold transition hover:opacity-90"
             >
               Leave a fragment
             </button>
@@ -114,7 +114,7 @@ export function SimplicityHeader({
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-secondary px-4 text-[16px] font-medium transition hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-secondary px-4 text-[15px] font-medium transition hover:opacity-90"
           >
             Share
           </button>

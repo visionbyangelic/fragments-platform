@@ -63,15 +63,14 @@ interface Props {
 export function SocialLinks({ links, iconOnly = false, align = "center" }: Props) {
   if (!links || links.length === 0) return null;
   return (
-    <div className={iconOnly ? "timeline-socials" : align === "left" ? "wall-socials wall-socials--left mt-5" : "wall-socials mt-5"}>
-      {!iconOnly && <p className="wall-social-heading">Find me elsewhere</p>}
+    <div className={iconOnly ? "timeline-socials" : align === "left" ? "wall-socials wall-socials--left mt-3.5" : "wall-socials mt-3.5"}>
       <div
         className={
           iconOnly
             ? "timeline-social-row"
             : align === "left"
-              ? "mt-2.5 flex flex-wrap gap-1.5"
-              : "mt-2.5 flex flex-wrap justify-center gap-1.5"
+              ? "flex flex-wrap gap-1.5"
+              : "flex flex-wrap justify-center gap-1.5"
         }
       >
         {links.map((link) => {
@@ -88,7 +87,7 @@ export function SocialLinks({ links, iconOnly = false, align = "center" }: Props
               className={
                 iconOnly
                   ? "timeline-social"
-                  : "wall-social-link inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
+                  : "wall-social-link inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition"
               }
             >
               <Icon className={iconOnly ? "h-4 w-4" : "h-3.5 w-3.5"} aria-hidden />

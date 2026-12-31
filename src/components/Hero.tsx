@@ -111,7 +111,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
         </div>
       </nav>
 
-      <div className="relative z-10 mx-auto max-w-3xl px-4 pb-4 pt-2 text-center sm:px-6 sm:pb-7 sm:pt-8">
+      <div className="relative z-10 mx-auto max-w-3xl px-4 pb-3 pt-1 text-center sm:px-6 sm:pb-6 sm:pt-6">
         {timelineBannerUrl &&
           (textCoverFromValue(timelineBannerUrl) ? (
             <div
@@ -154,9 +154,9 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
             </button>
           </div>
         )}
-        <h1 className="font-serif text-[32px] leading-[1.08] sm:text-5xl">{name}</h1>
+        <h1 className="font-serif text-[29px] leading-[1.08] sm:text-5xl">{name}</h1>
         <p className="mt-2 text-sm text-muted-foreground">@{username}</p>
-        <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed sm:text-base text-muted-foreground">
+        <p className="mx-auto mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
           {bio?.trim() ||
             "Leave something behind, signed or anonymous."}
         </p>
@@ -180,7 +180,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
           </div>
         )}
         <SocialLinks links={socialLinks} iconOnly={isTimeline} />
-        <div className={isTimeline ? "timeline-hero-actions" : "hero-actions mt-5 flex flex-wrap items-center justify-center gap-2.5"}>
+        <div className={isTimeline ? "timeline-hero-actions" : "hero-actions mt-4 flex flex-wrap items-center justify-center gap-2"}>
           {!previewMode && (
           <button
             onClick={onBegin}

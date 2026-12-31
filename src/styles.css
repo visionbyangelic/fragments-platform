@@ -14,6 +14,7 @@
 @import "./fragments-post.css";
 @import "./mascot-themes.css";
 @import "./save-card.css";
+@import "./theme-redesign.css";
 
 @custom-variant dark (&:is(.dark *));
 

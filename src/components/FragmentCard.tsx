@@ -180,7 +180,7 @@ function FragmentShareButton({
   };
   return (
     <div className="mt-1 flex justify-end">
-      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} className="min-h-10 rounded-full px-3 text-xs">
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} className="min-h-9 rounded-full px-2.5 text-xs opacity-80">
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share
       </Button>
@@ -345,11 +345,11 @@ export function FragmentCard({
                 Waiting for your approval
               </span>
             )}
-            {entry.is_favorite && (
-              <Star className="mb-2 h-4 w-4 fill-current opacity-70" aria-hidden />
+            {entry.is_favorite && !featured && (
+              <Star className="mb-2 h-4 w-4 fill-current opacity-60" aria-hidden />
             )}
             {featured && (
-              <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground">
+              <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-background/55 px-2.5 py-0.5 text-[11px] font-semibold">
                 <Pin className="h-3 w-3" aria-hidden /> Featured
               </span>
             )}
@@ -371,7 +371,7 @@ export function FragmentCard({
               </p>
               {entry.message.length > 150 && (
                 <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium opacity-60 transition-opacity group-hover:opacity-100">
-                  Read full note →
+                  Read more
                 </span>
               )}
             </div>

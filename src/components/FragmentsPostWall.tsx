@@ -82,8 +82,8 @@ function MailboxScene() {
         strokeDasharray="1 9"
         strokeLinecap="round"
       />
-      <Envelope x={58} y={140} scale={1.05} rotate={-17} className="post-envelope post-envelope--one" />
-      <Envelope x={122} y={104} scale={0.82} rotate={13} className="post-envelope post-envelope--two" />
+      <Envelope x={58} y={140} scale={0.8} rotate={-17} className="post-envelope post-envelope--one" />
+      <Envelope x={122} y={104} scale={0.64} rotate={13} className="post-envelope post-envelope--two" />
       {/* mailbox post */}
       <rect x="211" y="218" width="17" height="58" fill="#8a5a34" />
       {/* mailbox body: side, then the smiling front */}
@@ -117,8 +117,8 @@ function MailboxScene() {
       <circle cx="180" cy="163" r="9" fill="#f6a09a" />
       <circle cx="256" cy="163" r="9" fill="#f6a09a" />
       <path d="M204 164 q14 13 28 0" fill="none" stroke="#1d3461" strokeWidth="5" strokeLinecap="round" />
-      <Envelope x={220} y={202} scale={0.92} rotate={-4} className="post-envelope post-envelope--held" />
-      <Envelope x={338} y={82} scale={0.95} rotate={17} className="post-envelope post-envelope--three" />
+      <Envelope x={220} y={202} scale={0.78} rotate={-4} className="post-envelope post-envelope--held" />
+      <Envelope x={338} y={82} scale={0.72} rotate={17} className="post-envelope post-envelope--three" />
       {/* green hill */}
       <path d="M0 292 v-18 q110 -44 220 -18 q96 22 170 -8 v44 z" fill="#93c7a3" />
     </svg>

@@ -28,6 +28,7 @@ const SOCIAL_LABELS: Record<SocialPlatform, string> = {
 };
 
 export interface EditorialFragment {
+  id?: string;
   message: string;
   sender: string;
 }
@@ -141,7 +142,7 @@ export function RecordsHeader({
   const currently = currentlyText?.trim()
     ? `${currentlyLabel?.trim() || "currently"} ${currentlyText.trim()}`
     : null;
-  const tracks = fragments.slice(0, 5);
+  const tracks = fragments.slice(0, 3);
   return (
     <header className="records-header relative shrink-0">
       <div className="mx-auto w-full max-w-[680px] px-5">
@@ -178,11 +179,23 @@ export function RecordsHeader({
         {tracks.length > 0 ? (
           <ol className="records-tracks">
             {tracks.map((track, i) => (
-              <li key={i} className="records-track">
-                <span className="records-track-title">
-                  {i + 1}. {track.message}
-                </span>
-                <span className="records-track-sender">{track.sender}</span>
+              <li key={track.id ?? i}>
+                <button
+                  type="button"
+                  className="records-track"
+                  aria-label={`Open fragment ${i + 1} from ${track.sender}`}
+                  onClick={() => {
+                    if (!track.id) return;
+                    document
+                      .getElementById(`fragment-${track.id}`)
+                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                >
+                  <span className="records-track-title">
+                    {i + 1}. {track.message}
+                  </span>
+                  <span className="records-track-sender">{track.sender}</span>
+                </button>
               </li>
             ))}
           </ol>
@@ -229,6 +242,11 @@ export function TimesHeader({
     ? `${currentlyLabel?.trim() || "currently"} ${currentlyText.trim()}`
     : null;
   const letter = fragments[0] ?? null;
+  const letterQuote = letter
+    ? letter.message.length > 180
+      ? `${letter.message.slice(0, 180).replace(/\s+\S*$/, "")}…`
+      : letter.message
+    : null;
   return (
     <header className="times-header relative shrink-0">
       <div className="mx-auto w-full max-w-[680px] px-5">
@@ -267,7 +285,7 @@ export function TimesHeader({
           {letter ? (
             <>
               <blockquote className="times-letter-quote">
-                &ldquo;{letter.message}&rdquo;
+                &ldquo;{letterQuote}&rdquo;
               </blockquote>
               <p className="times-letter-sender">{letter.sender}</p>
             </>

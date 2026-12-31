@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "@/context/ThemeContext";
 import { useSession } from "@/hooks/use-session";
-import { CUSTOM_THEME_NAME, isThemeName, themeDef, themeLabel, type ThemeName } from "@/lib/themes";
+import { CUSTOM_THEME_NAME, THEME_LAYOUTS, isThemeName, themeDef, themeLabel, type ThemeName } from "@/lib/themes";
 import { DEFAULT_CUSTOM_THEME, parseCustomTheme, type CustomTheme } from "@/lib/custom-theme";
 import { parseThemeOverrides, type ThemeOverrides } from "@/lib/theme-overrides";
 import {
@@ -29,7 +30,7 @@ import { Label } from "@/components/ui/label";
 import type { Decoration } from "@/lib/themes";
 
 const DECORATIONS_ONLY_THEMES = ["timeline", "simplicity", "simple-white"];
-const NO_CUSTOMISATION_THEMES = ["alien", "ufo", "fragments-post", "fragments-reef", "fragments-garden", "fragments-desk", "fragments-bakery", "fragments-camp", "fragments-records", "fragments-times"];
+const NO_CUSTOMISATION_THEMES = ["profile-grid", "ufo", "fragments-post", "fragments-reef", "fragments-garden", "fragments-desk", "fragments-bakery", "fragments-camp", "fragments-records", "fragments-times"];
 
 /** A tiny fragment card, so a palette option shows the card
     itself, its words and its ink, not only colour dots. */
@@ -116,6 +117,35 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
   const [draftCustom, setDraftCustom] = useState<CustomTheme>(savedCustom);
   const [draftOverrides, setDraftOverrides] = useState<ThemeOverrides | null>(savedOverrides);
   const [twitterPresetDraft, setTwitterPresetDraft] = useState(false);
+  // Full-screen theme preview (31 Dec 2026): tapping a layout
+  // opens the owner's own wall in that theme, unsaved, with a
+  // Visitor/Owner toggle and arrows through the kept themes.
+  // Nothing is saved until Use this theme.
+  const [previewTheme, setPreviewTheme] = useState<ThemeName | null>(null);
+  const [previewAs, setPreviewAs] = useState<"visitor" | "owner">("visitor");
+  const pickerScrollRef = useRef(0);
+  const touchXRef = useRef<number | null>(null);
+  const previewThemes = useMemo(() => {
+    const kept = THEME_LAYOUTS.map((l) => l.theme).filter(
+      (t): t is string => Boolean(t),
+    ) as ThemeName[];
+    return kept.includes(savedTheme) ? kept : [savedTheme, ...kept];
+  }, [savedTheme]);
+  function openPreview(theme: ThemeName) {
+    pickerScrollRef.current = window.scrollY;
+    setPreviewAs("visitor");
+    setPreviewTheme(theme);
+  }
+  function closePreview() {
+    setPreviewTheme(null);
+    requestAnimationFrame(() => window.scrollTo(0, pickerScrollRef.current));
+  }
+  function stepPreview(dir: 1 | -1) {
+    if (!previewTheme) return;
+    const i = previewThemes.indexOf(previewTheme);
+    const next = previewThemes[(i + dir + previewThemes.length) % previewThemes.length];
+    setPreviewTheme(next);
+  }
 
   // No new picture uploads anywhere (Angelic, 30 Dec 2026, to
   // save storage): shared default picture, shared cat cover and
@@ -240,7 +270,11 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         : draftOverrides,
     );
     onPreviewDecorations?.(
-      draftOverrides?.decorations ?? themeDef(draftTheme)?.decorations ?? [],
+      // Decorations only where the theme invites them. Fixed
+      // looks wear their own scene, nothing drifting over it.
+      DECORATIONS_ONLY_THEMES.includes(draftTheme) || !themeDef(draftTheme)?.fullLook
+        ? (draftOverrides?.decorations ?? themeDef(draftTheme)?.decorations ?? [])
+        : [],
     );
   }, [draftTheme, draftCustom, draftOverrides, setTheme, onPreviewDecorations]);
 
@@ -252,53 +286,58 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setTwitterPresetDraft(false);
   }, [savedTheme, savedCustom, savedOverrides]);
 
-  function handlePickTheme(next: ThemeName) {
+  // What picking a theme means for the rest of the look.
+  // Tweaks do not travel between themes any more: the pink
+  // accent and hearts from a Twitter wall used to leak onto
+  // Library, Tech Terminal and every other theme Angelic
+  // tried on 31 Dec 2026. A new theme starts as designed;
+  // only the fragment colour choice rides along where the
+  // theme offers it, and coming back to the saved theme
+  // restores its saved tweaks exactly.
+  function computePick(next: ThemeName) {
     if (next === "timeline") {
-      // Twitter is Angelic's exact look as a preset. It
-      // previews in the gate and lands only on Save theme.
-      // Name and bio are not touched.
-      setDraftTheme(next);
-      setDraftOverrides({
-        ...TWITTER_PRESET_OVERRIDES,
-        ...(draftOverrides?.fragmentPalette
-          ? { fragmentPalette: draftOverrides.fragmentPalette }
-          : {}),
-      });
-      setTimelineUrls({
-        banner: TWITTER_PRESET_BANNER,
-        avatar: TWITTER_PRESET_AVATAR,
-      });
-      setTwitterPresetDraft(true);
-      return;
-    }
-    let nextOverrides = draftOverrides;
-    if (twitterPresetDraft) {
-      // Leaving Twitter before saving drops the preset
-      // draft and puts the saved look back.
-      nextOverrides = savedOverrides;
-      setTimelineUrls({
-        banner: profile.timeline_banner_url ?? null,
-        avatar: profile.timeline_avatar_url ?? null,
-      });
-      setTwitterPresetDraft(false);
-    }
-    // Simple Black and Simple White start coloured. Only a
-    // missing choice receives Pastel: Black, Candy and an
-    // explicit None all stay exactly as the owner picked.
-    // Re-tapping the saved Simple theme also leaves an older
-    // wall's missing choice alone, so existing None walls do
-    // not change under their owner.
-    if (
-      themeDefaultsToPastelFragments(next) &&
-      nextOverrides?.fragmentPalette === undefined &&
-      !(next === savedTheme && savedOverrides?.fragmentPalette === undefined)
-    ) {
-      nextOverrides = {
-        ...(nextOverrides ?? {}),
-        fragmentPalette: DEFAULT_FRAGMENT_PALETTE,
+      return {
+        overrides: {
+          ...TWITTER_PRESET_OVERRIDES,
+          ...(draftOverrides?.fragmentPalette
+            ? { fragmentPalette: draftOverrides.fragmentPalette }
+            : {}),
+        } as ThemeOverrides,
+        banner: TWITTER_PRESET_BANNER as string | null,
+        avatar: TWITTER_PRESET_AVATAR as string | null,
+        twitterDraft: true,
       };
     }
-    if (nextOverrides !== draftOverrides) setDraftOverrides(nextOverrides);
+    if (next === savedTheme) {
+      return {
+        overrides: savedOverrides,
+        banner: profile.timeline_banner_url ?? null,
+        avatar: profile.timeline_avatar_url ?? null,
+        twitterDraft: false,
+      };
+    }
+    let overrides: ThemeOverrides | null =
+      draftOverrides?.fragmentPalette && themeAllowsFragmentPalette(next)
+        ? { fragmentPalette: draftOverrides.fragmentPalette }
+        : null;
+    // Simple Black and Simple White start coloured. Only a
+    // missing choice receives Pastel.
+    if (themeDefaultsToPastelFragments(next) && !overrides?.fragmentPalette) {
+      overrides = { ...(overrides ?? {}), fragmentPalette: DEFAULT_FRAGMENT_PALETTE };
+    }
+    return {
+      overrides,
+      banner: profile.timeline_banner_url ?? null,
+      avatar: profile.timeline_avatar_url ?? null,
+      twitterDraft: false,
+    };
+  }
+
+  function handlePickTheme(next: ThemeName) {
+    const pick = computePick(next);
+    setDraftOverrides(pick.overrides);
+    setTimelineUrls({ banner: pick.banner, avatar: pick.avatar });
+    setTwitterPresetDraft(pick.twitterDraft);
     setDraftTheme(next);
   }
 
@@ -319,7 +358,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setTwitterPresetDraft(false);
   }
 
-  async function handleSave() {
+  async function handleSave(nextTheme?: ThemeName) {
+    const themeToSave = nextTheme ?? draftTheme;
+    const pick =
+      nextTheme && nextTheme !== draftTheme ? computePick(nextTheme) : null;
+    const overridesDraft = pick ? pick.overrides : draftOverrides;
+    const bannerToSave = pick ? pick.banner : timelineUrls.banner;
+    const avatarToSave = pick ? pick.avatar : timelineUrls.avatar;
     setSaving(true);
     try {
       const previousBanner = profile.timeline_banner_url ?? null;
@@ -329,43 +374,46 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       // wall; that theme keeps its own fragment colours.
       const overridesToSave = (() => {
         const base =
-          draftTheme === "simplicity" || draftTheme === "simple-white"
-            ? draftOverrides?.decorations || draftOverrides?.fragmentPalette
+          themeToSave === "simplicity" || themeToSave === "simple-white"
+            ? overridesDraft?.decorations || overridesDraft?.fragmentPalette
               ? {
-                  ...(draftOverrides.decorations
-                    ? { decorations: draftOverrides.decorations }
+                  ...(overridesDraft.decorations
+                    ? { decorations: overridesDraft.decorations }
                     : {}),
-                  ...(draftOverrides.fragmentPalette
-                    ? { fragmentPalette: draftOverrides.fragmentPalette }
+                  ...(overridesDraft.fragmentPalette
+                    ? { fragmentPalette: overridesDraft.fragmentPalette }
                     : {}),
                 }
               : null
-            : draftOverrides;
-        if (!base || themeAllowsFragmentPalette(draftTheme)) return base;
+            : overridesDraft;
+        if (!base || themeAllowsFragmentPalette(themeToSave)) return base;
         const { fragmentPalette: _drop, ...rest } = base;
         return Object.keys(rest).length ? rest : null;
       })();
       await updateProfile(profile.id, {
-        theme: draftTheme,
+        theme: themeToSave,
         // The saved Custom palette is never deleted by picking
         // a preset. It waits, exactly as saved (or as just
         // edited), for the day Custom is picked again.
         custom_theme: draftCustom,
         theme_overrides: overridesToSave,
-        timeline_banner_url: timelineUrls.banner,
-        timeline_avatar_url: timelineUrls.avatar,
+        timeline_banner_url: bannerToSave,
+        timeline_avatar_url: avatarToSave,
       });
       // An uploaded banner replaced by a preset or another
       // picture is cleared so storage does not pile up.
       // Profile pictures are never deleted.
       if (
         previousBanner &&
-        previousBanner !== timelineUrls.banner &&
+        previousBanner !== bannerToSave &&
         !previousBanner.startsWith("preset:")
       ) {
         await deleteWallpaperByUrl(previousBanner);
       }
       setTwitterPresetDraft(false);
+      setDraftTheme(themeToSave);
+      setDraftOverrides(overridesDraft);
+      setTimelineUrls({ banner: bannerToSave, avatar: avatarToSave });
       toast.success("Your wall's new look is saved");
       refreshProfile(session);
       onPreviewDecorations?.(null);
@@ -402,8 +450,8 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
             ? "Twitter preset: shared cat cover, glasses-cat picture, pink accent, animated hearts, stars and flowers, floating cards. Save theme to keep it. Your name and bio stay yours."
             : draftTheme === "simplicity" || draftTheme === "simple-white"
               ? "Clean and plain. You can add decorations and pick your fragment colours."
-              : draftTheme === "alien" || draftTheme === "ufo"
-                ? "The scene stays exactly as designed. Fragment colours are the one thing you can pick."
+              : draftTheme === "ufo" || draftTheme === "profile-grid"
+                ? "This look stays exactly as designed. Fragment colours are the one thing you can pick."
                 : draftTheme.startsWith("fragments-")
                   ? "The scene stays exactly as designed. Your name, bio and links are still yours."
                 : "Pick a layout below. Fine-tuning is optional."}
@@ -416,7 +464,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         onChange={handlePickTheme}
         customTheme={draftCustom}
         simple
+        onPreview={openPreview}
+        ownerName={profile.display_name}
       />
+      <p className="-mt-3 text-xs leading-relaxed text-muted-foreground">
+        Tap a theme to preview your own wall in it, full screen.
+        Nothing changes until you tap Use this theme.
+      </p>
 
       {/* Fragment colours belong to the owner (31 Dec 2026),
           on the plain themes only: Simple Black, Simple
@@ -830,7 +884,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         }
         dirty={dirty}
         saving={saving}
-        onSave={handleSave}
+        onSave={() => void handleSave()}
         onCancel={handleCancel}
         onReset={() =>
           setDraftOverrides(
@@ -842,6 +896,111 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         }
         resetDisabled={!draftOverrides}
       />
+
+      {previewTheme && (
+        <div
+          className="fixed inset-0 z-[90] flex flex-col bg-black text-white"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Previewing ${themeLabel(previewTheme)} on your wall`}
+          onTouchStart={(e) => { touchXRef.current = e.touches[0].clientX; }}
+          onTouchEnd={(e) => {
+            if (touchXRef.current === null) return;
+            const dx = e.changedTouches[0].clientX - touchXRef.current;
+            touchXRef.current = null;
+            if (Math.abs(dx) > 56) stepPreview(dx < 0 ? 1 : -1);
+          }}
+        >
+          <div className="flex items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <button
+              type="button"
+              onClick={closePreview}
+              aria-label="Close preview"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-semibold leading-tight">
+                {themeLabel(previewTheme)}
+                {previewTheme === savedTheme && (
+                  <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold">Saved</span>
+                )}
+              </p>
+              <p className="truncate text-xs text-white/60">
+                Your real wall, not saved yet
+              </p>
+            </div>
+            <div className="flex shrink-0 rounded-full bg-white/10 p-1" role="group" aria-label="Preview as">
+              {(["visitor", "owner"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={previewAs === mode}
+                  onClick={() => setPreviewAs(mode)}
+                  className={`min-h-9 rounded-full px-3 text-[13px] font-semibold capitalize ${previewAs === mode ? "bg-white text-black" : "text-white/70"}`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+          <iframe
+            key={`${previewTheme}-${previewAs}`}
+            title={`Your wall in ${themeLabel(previewTheme)}, ${previewAs} view`}
+            src={`/${profile.username}?themePreview=${previewTheme}&previewAs=${previewAs}`}
+            className="min-h-0 w-full flex-1 border-0 bg-white"
+          />
+          <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => stepPreview(-1)}
+                aria-label="Previous theme"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden />
+              </button>
+              <button
+                type="button"
+                disabled={saving || previewTheme === savedTheme}
+                onClick={async () => {
+                  await handleSave(previewTheme);
+                  closePreview();
+                }}
+                className="min-h-11 flex-1 rounded-full bg-white px-5 text-sm font-bold text-black disabled:opacity-50"
+              >
+                {previewTheme === savedTheme
+                  ? "This is your saved theme"
+                  : saving
+                    ? "Saving…"
+                    : "Use this theme"}
+              </button>
+              <button
+                type="button"
+                onClick={() => stepPreview(1)}
+                aria-label="Next theme"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="All themes">
+              {previewThemes.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={t === previewTheme}
+                  onClick={() => setPreviewTheme(t)}
+                  className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold ${t === previewTheme ? "bg-white text-black" : "bg-white/10 text-white/75"}`}
+                >
+                  {themeLabel(t)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

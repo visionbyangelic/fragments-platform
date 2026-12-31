@@ -69,7 +69,6 @@ import {
   Flag,
   Lock,
   PenLine,
-  Search,
   X,
   MessageCircleQuestionMark as MessageCircleQuestion,
   Sparkles,
@@ -81,8 +80,24 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/$username")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { preview?: number; fragment?: string; qa?: string } => ({
+  ): {
+    preview?: number;
+    fragment?: string;
+    qa?: string;
+    themePreview?: string;
+    previewAs?: "visitor" | "owner";
+  } => ({
     preview: search.preview === undefined ? undefined : 1,
+    // Manage wall theme preview: the owner's own wall wearing
+    // a theme that is not saved yet, as visitor or owner.
+    themePreview:
+      typeof search.themePreview === "string" && isThemeName(search.themePreview)
+        ? search.themePreview
+        : undefined,
+    previewAs:
+      search.previewAs === "owner" || search.previewAs === "visitor"
+        ? search.previewAs
+        : undefined,
     // A shared note link: /<username>?fragment=<id> or
     // ?qa=<id>. The page stays the owner's wall; the share
     // thumbnail and meta show the note itself.
@@ -171,8 +186,13 @@ export const Route = createFileRoute("/$username")({
         ? `${rawDescription.slice(0, 152).replace(/\s+\S*$/, "")}…`
         : rawDescription;
     const preview = Boolean(
-      (match.search as { preview?: number } | undefined)?.preview,
+      (match.search as { preview?: number; themePreview?: string } | undefined)
+        ?.preview ||
+        (match.search as { themePreview?: string } | undefined)?.themePreview,
     );
+    const themePreview = (
+      match.search as { themePreview?: string } | undefined
+    )?.themePreview;
     // Paint this wall's exact theme from the first frame.
     // The root boot script can only guess from what this
     // browser remembers, and a wrong guess painted the
@@ -183,12 +203,17 @@ export const Route = createFileRoute("/$username")({
     // head script that runs before the body paints.
     const paintProfile = loaderData?.profile;
     const paintTheme =
-      paintProfile && isThemeName(paintProfile.theme)
-        ? paintProfile.theme
+      themePreview && isThemeName(themePreview)
+        ? themePreview
+        : paintProfile && isThemeName(paintProfile.theme)
+          ? paintProfile.theme
+          : null;
+    // Previewing a different theme paints it as designed:
+    // saved tweaks from the current theme do not leak in.
+    const paintOverrides =
+      paintProfile && paintTheme === paintProfile.theme
+        ? parseThemeOverrides(paintProfile.theme_overrides)
         : null;
-    const paintOverrides = paintProfile
-      ? parseThemeOverrides(paintProfile.theme_overrides)
-      : null;
     const paintCustom =
       paintTheme === CUSTOM_THEME_NAME && paintProfile
         ? parseCustomTheme(paintProfile.custom_theme)
@@ -283,16 +308,19 @@ function SealedCard({ entry, index }: { entry: SealedEntry; index: number }) {
   });
   return (
     <div
-      className="mb-5 break-inside-avoid animate-float-up"
+      className="mb-3.5 break-inside-avoid animate-float-up"
       style={{ animationDelay: `${Math.min(index * 60, 600)}ms` }}
     >
-      <div className="glass block w-full rounded-3xl p-6 text-left">
-        <Lock className="mb-3 h-5 w-5 text-primary" aria-hidden />
-        <p className="font-serif text-xl leading-snug">Sealed until {opens}</p>
-        <p className="mt-3 text-sm italic text-muted-foreground">
-          from {entry.name?.trim() ? entry.name : "Anonymous"}. It opens itself
-          on the day, for everyone at once.
-        </p>
+      <div className="glass flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left">
+        <Lock className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-medium leading-snug">
+            Sealed until {opens}
+          </p>
+          <p className="truncate text-[13px] italic text-muted-foreground">
+            from {entry.name?.trim() ? entry.name : "Anonymous"}
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -300,7 +328,7 @@ function SealedCard({ entry, index }: { entry: SealedEntry; index: number }) {
 
 function Wall() {
   const { username } = Route.useParams();
-  const { fragment: sharedFragmentId, qa: sharedQaId } = Route.useSearch();
+  const { fragment: sharedFragmentId, qa: sharedQaId, themePreview, previewAs } = Route.useSearch();
   const loaderData = Route.useLoaderData();
   const {
     profile: myProfile,
@@ -331,15 +359,6 @@ function Wall() {
   const [pgTab, setPgTab] = useState<ProfileGridTab>("grid");
   const [pgFavouritesOnly, setPgFavouritesOnly] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  // Visitor search, only offered on walls with enough fragments
-  // to need it. It filters what is already loaded, so live
-  // updates, the masonry and reactions behave exactly as before.
-  const [fragmentSearch, setFragmentSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(fragmentSearch.trim()), 300);
-    return () => clearTimeout(t);
-  }, [fragmentSearch]);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
   // Preview mode (the landing page's Preview wall button):
@@ -421,6 +440,15 @@ function Wall() {
   });
 
   const profileId = profile?.id;
+  // The theme this render wears: the previewed one inside
+  // Manage wall, else the saved one. Everything below keys
+  // off this, never profile.theme directly.
+  const savedThemeName =
+    profile && isThemeName(profile.theme) ? profile.theme : "moonlight";
+  const wallThemeNameEarly =
+    themePreview && isThemeName(themePreview) ? themePreview : savedThemeName;
+  const themePreviewActive = Boolean(themePreview);
+  const previewAsVisitor = themePreviewActive && previewAs !== "owner";
   // Paged wall reads (018): latest 50, Load more walks the
   // cursor. Search and Profile Grid favourites filter in the
   // database, so a viral wall never ships every fragment to
@@ -429,17 +457,15 @@ function Wall() {
     queryKey: [
       "entries",
       profileId,
-      profile?.theme === "timeline" ? "" : debouncedSearch,
-      profile?.theme === "profile-grid" && pgFavouritesOnly,
+      wallThemeNameEarly === "profile-grid" && pgFavouritesOnly,
       profile?.featured_entry_id ?? null,
     ],
     queryFn: ({ pageParam }) =>
       fetchEntriesPage(profileId!, {
         cursor: pageParam,
-        search: profile?.theme === "timeline" ? undefined : debouncedSearch || undefined,
         featuredId: profile?.featured_entry_id ?? null,
         favouritesOnly:
-          profile?.theme === "profile-grid" && pgFavouritesOnly,
+          wallThemeNameEarly === "profile-grid" && pgFavouritesOnly,
       }),
     initialPageParam: null as { created_at: string; id: string } | null,
     getNextPageParam: (last) => {
@@ -598,28 +624,37 @@ function Wall() {
   const useIsomorphicLayoutEffect =
     typeof window !== "undefined" ? useLayoutEffect : useEffect;
   useIsomorphicLayoutEffect(() => {
-    if (profile && themedFor.current !== profile.id) {
-      themedFor.current = profile.id;
-      const name = isThemeName(profile.theme) ? profile.theme : "moonlight";
-      // Remember this wall's theme so the next visit paints in
-      // its colours from the very first frame (boot script).
-      try {
-        window.localStorage.setItem(
-          `fragments-wall-theme:${profile.username}`,
-          name,
-        );
-      } catch {
-        /* private mode: the wall still loads, just unremembered */
+    if (profile && themedFor.current !== `${profile.id}:${wallThemeNameEarly}`) {
+      themedFor.current = `${profile.id}:${wallThemeNameEarly}`;
+      const name = wallThemeNameEarly;
+      if (!themePreviewActive) {
+        try {
+          window.localStorage.setItem(
+            `fragments-wall-theme:${profile.username}`,
+            name,
+          );
+        } catch {
+          /* private mode: the wall still loads, just unremembered */
+        }
       }
       const custom =
         name === CUSTOM_THEME_NAME ? parseCustomTheme(profile.custom_theme) : undefined;
-      const overrides = parseThemeOverrides(profile.theme_overrides);
+      // A previewed theme wears itself as designed. Saved
+      // tweaks belong to the saved theme and stay there;
+      // only the fragment colour choice rides along where
+      // the previewed theme offers it.
+      const savedOverrides = parseThemeOverrides(profile.theme_overrides);
+      const overrides =
+        name === savedThemeName
+          ? savedOverrides
+          : savedOverrides?.fragmentPalette &&
+              themeAllowsFragmentPalette(name)
+            ? { fragmentPalette: savedOverrides.fragmentPalette }
+            : null;
       setTheme(name, custom, overrides);
-      // The document gets the theme directly too, same as the gate:
-      // the saved look lands even if the context state is stale.
       applyThemeToDocument(name, custom, overrides);
     }
-  }, [profile, setTheme]);
+  }, [profile, setTheme, wallThemeNameEarly, savedThemeName, themePreviewActive]);
 
   // A wall with a wallpaper picture wears the picture instead of the
   // theme's background, and the words over it wear the owner's
@@ -628,7 +663,7 @@ function Wall() {
   // onto the next page.
   const wallpaperUrl = profile?.wallpaper_url ?? null;
   const wallpaperTextColor = profile?.wallpaper_text_color ?? null;
-  const wallTheme = profile?.theme ?? null;
+  const wallTheme = wallThemeNameEarly;
   useEffect(() => {
     // A full-look theme brings its own wallpaper; the owner's
     // picture steps aside for it and returns on any other theme.
@@ -659,7 +694,6 @@ function Wall() {
     if (!entries.some((e: Entry) => e.id === id && !e.is_private && e.is_visible)) return;
     permalinkForRef.current = id;
     setTab("board");
-    setFragmentSearch("");
     scrolledForRef.current = null;
     setHighlightId(id);
   }, [entries, sharedFragmentId]);
@@ -828,15 +862,19 @@ function Wall() {
     );
   }
 
-  const isOwner = myProfile?.id === profile.id;
+  const actualIsOwner = myProfile?.id === profile.id;
+  // Inside a Manage wall theme preview, Visitor view means
+  // visitor: no Manage buttons, no private fragments, the
+  // real Leave button. Owner view is the owner's real wall.
+  const isOwner = actualIsOwner && !previewAsVisitor;
   // Preview only binds visitors: the owner opening their own
   // wall with ?preview=1 still gets their real wall.
-  const isPreviewVisitor = previewMode && !isOwner;
-  const isProfileGrid = profile.theme === "profile-grid";
-  const isSimplicity = profile.theme === "simplicity" || profile.theme === "simple-white";
-  const isSimpleWhite = profile.theme === "simple-white";
-  const isAlien = profile.theme === "alien" || profile.theme === "ufo";
-  const isPost = profile.theme === "fragments-post";
+  const isPreviewVisitor = previewMode && !actualIsOwner;
+  const isProfileGrid = wallThemeNameEarly === "profile-grid";
+  const isSimplicity = wallThemeNameEarly === "simplicity" || wallThemeNameEarly === "simple-white";
+  const isSimpleWhite = wallThemeNameEarly === "simple-white";
+  const isAlien = wallThemeNameEarly === "alien" || wallThemeNameEarly === "ufo";
+  const isPost = wallThemeNameEarly === "fragments-post";
   // Mascot and editorial family (31 Dec 2026): fixed scenes,
   // no decorations, no picture controls, same wall below.
   const MASCOT_THEMES = [
@@ -846,20 +884,20 @@ function Wall() {
     "fragments-bakery",
     "fragments-camp",
   ];
-  const isMascot = MASCOT_THEMES.includes(profile.theme);
-  const isRecords = profile.theme === "fragments-records";
-  const isTimes = profile.theme === "fragments-times";
+  const isMascot = MASCOT_THEMES.includes(wallThemeNameEarly);
+  const isRecords = wallThemeNameEarly === "fragments-records";
+  const isTimes = wallThemeNameEarly === "fragments-times";
   const isScene = isPost || isMascot || isRecords || isTimes;
   const sceneHeading =
-    profile.theme === "fragments-reef"
+    wallThemeNameEarly === "fragments-reef"
       ? "Drops"
-      : profile.theme === "fragments-garden"
+      : wallThemeNameEarly === "fragments-garden"
         ? "Petals"
-        : profile.theme === "fragments-desk"
+        : wallThemeNameEarly === "fragments-desk"
           ? "Notes"
-          : profile.theme === "fragments-bakery"
+          : wallThemeNameEarly === "fragments-bakery"
             ? "Treats"
-            : profile.theme === "fragments-camp"
+            : wallThemeNameEarly === "fragments-camp"
               ? "Stories"
               : isRecords
                 ? "Tracks"
@@ -875,7 +913,7 @@ function Wall() {
   const reactionsEnabled = profile.reactions_enabled ?? true;
   const ownerName = profile.display_name.trim() || profile.username;
 
-  if (profile.suspended && !isOwner && !myProfile?.is_platform_admin) {
+  if (profile.suspended && !actualIsOwner && !myProfile?.is_platform_admin) {
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden px-6">
         <div className="glass max-w-md rounded-4xl p-10 text-center text-card-foreground">
@@ -903,9 +941,6 @@ function Wall() {
       return 0;
     });
 
-  const searchQuery = debouncedSearch.toLowerCase();
-  // Search runs in the database now; loaded pages are already
-  // the matches, featured first on page one.
   const shownFragments = publicFragments;
 
   const qaOn = showSection(profile.sections, "qa");
@@ -940,13 +975,23 @@ function Wall() {
 
   // The wall's decorations: the owner's overrides win, else the
   // theme's own defaults.
-  const wallThemeName = isThemeName(profile.theme) ? profile.theme : "moonlight";
+  const wallThemeName = wallThemeNameEarly;
   const isTimeline = wallThemeName === "timeline";
-  const wallDecorations = isSimplicity || isAlien || isScene
+  // Decorations only where invited: Twitter, Simple Black,
+  // Simple White, and the classic colour walls. Every fixed
+  // look wears its own scene with nothing drifting over the
+  // words, buttons or cards (31 Dec 2026 screenshot review).
+  const decorationsInvited =
+    isTimeline ||
+    isSimplicity ||
+    !themeDef(wallThemeName)?.fullLook;
+  const wallDecorations = !decorationsInvited
     ? []
-    : parseThemeOverrides(profile.theme_overrides)?.decorations ??
-      themeDef(wallThemeName)?.decorations ??
-      [];
+    : wallThemeName === savedThemeName
+      ? (parseThemeOverrides(profile.theme_overrides)?.decorations ??
+        themeDef(wallThemeName)?.decorations ??
+        [])
+      : (themeDef(wallThemeName)?.decorations ?? []);
 
   function scrollToForm() {
     setTab("board");
@@ -1000,7 +1045,6 @@ function Wall() {
   // wall to scroll to; their toast already said so honestly.
   async function handleSent(info: SentInfo) {
     if (info.kind !== "fragment") return;
-    setFragmentSearch("");
     const [result] = await Promise.all([refetch(), refetchSealed()]);
     if (!info.visibleOnWall || !info.entryId) return;
     scrolledForRef.current = null;
@@ -1053,7 +1097,7 @@ function Wall() {
           const sceneProps = {
             displayName: profile.display_name,
             username: profile.username,
-            isOwner: isOwner || ownerPending,
+            isOwner: isOwner || (ownerPending && !previewAsVisitor),
             bio: profile.bio,
             fragmentCount:
               wallCounts?.fragments ??
@@ -1079,12 +1123,13 @@ function Wall() {
                 e.message.trim().length > 0,
             )
             .map((e: Entry) => ({
+              id: e.id,
               message: e.message.trim(),
               sender:
                 !e.sender_hidden && e.name?.trim() ? e.name.trim() : "anonymous",
             }));
           return isMascot ? (
-            <MascotHeader theme={profile.theme as MascotTheme} {...sceneProps} />
+            <MascotHeader theme={wallThemeName as MascotTheme} {...sceneProps} />
           ) : isRecords ? (
             <RecordsHeader {...sceneProps} fragments={editorialFragments} />
           ) : (
@@ -1095,7 +1140,7 @@ function Wall() {
         <FragmentsPostHeader
           displayName={profile.display_name}
           username={profile.username}
-          isOwner={isOwner || ownerPending}
+          isOwner={isOwner || (ownerPending && !previewAsVisitor)}
           bio={profile.bio}
           fragmentCount={
             wallCounts?.fragments ??
@@ -1112,10 +1157,10 @@ function Wall() {
         />
       ) : isAlien ? (
         <AlienHeader
-          variant={profile.theme === "ufo" ? "ufo" : "alien"}
+          variant={wallThemeName === "ufo" ? "ufo" : "alien"}
           displayName={profile.display_name}
           username={profile.username}
-          isOwner={isOwner || ownerPending}
+          isOwner={isOwner || (ownerPending && !previewAsVisitor)}
           bio={profile.bio}
           currentlyLabel={profile.currently_label}
           currentlyText={profile.currently_text}
@@ -1130,7 +1175,7 @@ function Wall() {
         <SimplicityHeader
           displayName={profile.display_name}
           username={profile.username}
-          isOwner={isOwner || ownerPending}
+          isOwner={isOwner || (ownerPending && !previewAsVisitor)}
           bio={profile.bio}
           currentlyLabel={profile.currently_label}
           currentlyText={profile.currently_text}
@@ -1149,7 +1194,7 @@ function Wall() {
         <ProfileGridHeader
           displayName={profile.display_name}
           username={profile.username}
-          isOwner={isOwner || ownerPending}
+          isOwner={isOwner || (ownerPending && !previewAsVisitor)}
           bio={profile.bio}
           socialLinks={wallSocialLinks}
           customPrompt={profile.custom_prompt}
@@ -1193,7 +1238,7 @@ function Wall() {
       <Hero
         displayName={profile.display_name}
         username={profile.username}
-        isOwner={isOwner || ownerPending}
+        isOwner={isOwner || (ownerPending && !previewAsVisitor)}
         onBegin={scrollToForm}
         onSerendipity={showSurprise ? () => setSerendipityOpen(true) : undefined}
         isTimeline={isTimeline}
@@ -1330,7 +1375,7 @@ function Wall() {
                     isOwner={isOwner}
                     ownerName={ownerName}
                               wallUsername={profile.username}
-                    wallTheme={profile.theme}
+                    wallTheme={wallThemeName}
                     customTheme={parseCustomTheme(profile.custom_theme)}
                     previewMode={isPreviewVisitor}
                   />
@@ -1418,41 +1463,6 @@ function Wall() {
               </div>
             )}
 
-            {/* Search only earns its place on a wall with many
-                fragments (12 or more); a short wall is quicker
-                to read than to search. The count in the hint
-                says why it appeared. */}
-            {!isTimeline && !isSimplicity && !isAlien && !isScene && (wallCounts?.fragments ?? publicFragments.length) >= 12 && (
-              <div className="mx-auto mb-6 max-w-xl">
-                <div className="glass flex items-center gap-2 rounded-full p-1.5 pl-4">
-                  <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <input
-                    type="search"
-                    value={fragmentSearch}
-                    onChange={(e) => setFragmentSearch(e.target.value)}
-                    placeholder={`Search ${wallCounts?.fragments ?? publicFragments.length} fragments…`}
-                    aria-label="Search fragments on this wall"
-                    className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-                  />
-                  {fragmentSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setFragmentSearch("")}
-                      aria-label="Clear search"
-                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-background/55 backdrop-blur transition hover:bg-background/75"
-                    >
-                      <X className="h-4 w-4" aria-hidden />
-                    </button>
-                  )}
-                </div>
-                <p className="mt-2 text-center text-xs text-muted-foreground">
-                  {searchQuery
-                    ? `${shownFragments.length} matching ${shownFragments.length === 1 ? "fragment" : "fragments"} shown${entriesQuery.hasNextPage ? ", more below" : ""}. Clear the search to see the whole wall.`
-                    : "Looking for one in particular? Search by a word or a sender's name."}
-                </p>
-              </div>
-            )}
-
             {(entriesError || sealedError) && (
               <div
                 role="alert"
@@ -1480,8 +1490,8 @@ function Wall() {
             )}
 
             {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (
-              <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : isSimplicity || isAlien || isScene ? "mb-3 text-left text-[20px] font-semibold leading-tight" : "mb-4 text-center font-serif text-[22px] leading-tight text-gradient sm:mb-5 sm:text-3xl"}>
-                {isTimeline ? "Signatures" : isScene ? sceneHeading : isSimplicity || isAlien ? "Fragments" : "Guestbook — signatures from visitors"}
+              <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : "mb-3 text-left text-[20px] font-semibold leading-tight"}>
+                {isTimeline ? "Signatures" : isScene ? sceneHeading : isSimplicity || isAlien ? "Fragments" : "Fragments"}
               </h2>
             )}
 
@@ -1546,27 +1556,9 @@ function Wall() {
                 </div>
               ))
             ) : (
-              searchQuery && shownFragments.length === 0 ? (
-                <div className="mb-16 text-center">
-                  <p className="font-serif text-2xl leading-snug">
-                    No fragments match that search.
-                  </p>
-                  <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-                    Try a different word, or clear the search to see
-                    the whole wall again.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setFragmentSearch("")}
-                    className="mt-5 min-h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                  >
-                    Clear search
-                  </button>
-                </div>
-              ) : (
+              (
               <div className="mb-14 columns-1 gap-4 sm:columns-2 lg:columns-3">
-                {!searchQuery &&
-                  showSection(profile.sections, "sealed") &&
+                {showSection(profile.sections, "sealed") &&
                   sealed.map((entry, i) => (
                     <SealedCard key={entry.id} entry={entry} index={i} />
                   ))}
@@ -1601,9 +1593,7 @@ function Wall() {
             {entriesQuery.hasNextPage && (
               <div className="mb-14 text-center">
                 <p className="mb-3 text-sm text-muted-foreground">
-                  {searchQuery
-                    ? `Showing ${shownFragments.length} matching fragments so far. More matches are below.`
-                    : `Showing ${shownFragments.length}${wallCounts ? ` of ${wallCounts.fragments}` : ""} fragments. Older ones are below.`}
+                  {`Showing ${shownFragments.length}${wallCounts ? ` of ${wallCounts.fragments}` : ""} fragments. Older ones are below.`}
                 </p>
                 <button
                   type="button"
@@ -1697,7 +1687,7 @@ function Wall() {
               isOwner={isOwner}
               ownerName={ownerName}
                   wallUsername={profile.username}
-              wallTheme={profile.theme}
+              wallTheme={wallThemeName}
               customTheme={parseCustomTheme(profile.custom_theme)}
               previewMode={isPreviewVisitor}
             />
@@ -1727,7 +1717,7 @@ function Wall() {
         {/* Short create band for visitors (Angelic, 30 Dec
             2026), then the footer proper kept to two things:
             report this wall, and follow her on X. */}
-        {!isOwner && !ownerPending && (
+        {!isOwner && !ownerPending && !themePreviewActive && (
           <div
             className="visitor-only glass mx-auto mb-5 max-w-2xl rounded-3xl px-5 py-5"
             style={{ color: "var(--card-foreground)" }}
@@ -1768,7 +1758,7 @@ function Wall() {
           </div>
         )}
         <div className="flex flex-wrap justify-center gap-3">
-          {!isOwner && !ownerPending && (
+          {!isOwner && !ownerPending && !themePreviewActive && (
             <button
               type="button"
               onClick={() => setReportOpen(true)}
@@ -1825,7 +1815,7 @@ function Wall() {
           leave pill on phones, clear of the Study Panel rail on
           the left. Dismissible for the session. Signed-in visitors go to their own
           wall, the owner never sees it. */}
-      {!isOwner && !ownerPending && !previewMode && (!createDismissed || isSimplicity || isTimeline || isAlien || isScene) && !isProfileGrid && (
+      {!isOwner && !ownerPending && !previewMode && !themePreviewActive && (!createDismissed || isSimplicity || isTimeline || isAlien || isScene) && !isProfileGrid && (
         <div
           className={`visitor-only preview-hide fixed right-3 z-50 flex items-center overflow-hidden rounded-full border shadow-lg transition-[bottom] duration-300 motion-reduce:transition-none sm:bottom-6 sm:right-6 ${
             // Raised only while the sticky Leave pill is showing
@@ -1939,7 +1929,7 @@ function Wall() {
       )}
       {isProfileGrid && (
         <ProfileGridNav
-          isOwner={isOwner || ownerPending}
+          isOwner={isOwner || (ownerPending && !previewAsVisitor)}
           myUsername={myProfile?.username ?? (ownerPending ? profile.username : null)}
           createTheme={carriedTheme(wallThemeName)}
           previewMode={isPreviewVisitor}
