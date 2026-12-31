@@ -343,6 +343,125 @@ export const THEMES: ThemeDef[] = [
     card: { bg: ["#0a2b1e", "#061812", "#123f2c"], ink: "#f2fff5", muted: "#a9d8b7", accent: "#69ff9d", letter: "#0a2b1e", letterInk: "#f2fff5" },
   },
   {
+    // Fragments Post (31 Dec 2026): Angelic's reference built
+    // exactly as drawn. Airmail stripe, pale sky, red mailbox
+    // mascot with flying envelopes, cream letter section.
+    // The mailbox is the fixed picture for everybody; header
+    // in components/FragmentsPostWall.tsx, finish in
+    // fragments-post.css.
+    name: "fragments-post",
+    fullLook: true,
+    label: "Fragments Post",
+    blurb: "Red mailbox, airmail stripes, letters",
+    category: "New",
+    font: "caveat",
+    cardStyle: "rounded",
+    decorations: [],
+    defaults: { bg: "#f7ecd2", accent: "#d93a35", secondary: "#d7ecf9", card: "#fffdf4", ink: "#1d3461" },
+    card: { bg: ["#fffdf4", "#f7ecd2", "#d7ecf9"], ink: "#1d3461", muted: "#5b6f96", accent: "#d93a35", letter: "#fffdf4", letterInk: "#1d3461" },
+  },
+  {
+    // Fragments Reef (31 Dec 2026): pink jellyfish, orange
+    // fish, deep teal water. Fixed scene, header in
+    // components/MascotWall.tsx, finish in mascot-themes.css.
+    name: "fragments-reef",
+    fullLook: true,
+    label: "Fragments Reef",
+    blurb: "Pink jellyfish, deep teal water, drops",
+    category: "New",
+    font: "caveat",
+    cardStyle: "rounded",
+    decorations: [],
+    defaults: { bg: "#123c55", accent: "#ff7fb0", secondary: "#1a5675", card: "#1a425f", ink: "#ffffff" },
+    card: { bg: ["#1a425f", "#123c55", "#1a5675"], ink: "#ffffff", muted: "#b9d6e6", accent: "#ff7fb0", letter: "#1a425f", letterInk: "#ffffff" },
+  },
+  {
+    // Fragments Garden (31 Dec 2026): white cat under a
+    // blossom branch, green hill, petals.
+    name: "fragments-garden",
+    fullLook: true,
+    label: "Fragments Garden",
+    blurb: "Blossom cat, pink petals, green hill",
+    category: "New",
+    font: "caveat",
+    cardStyle: "rounded",
+    decorations: [],
+    defaults: { bg: "#fdf0f4", accent: "#e2547e", secondary: "#fbd3e3", card: "#ffffff", ink: "#7a2e4a" },
+    card: { bg: ["#ffffff", "#fdf0f4", "#fbd3e3"], ink: "#7a2e4a", muted: "#b06a86", accent: "#e2547e", letter: "#ffffff", letterInk: "#7a2e4a" },
+  },
+  {
+    // Fragments Desk (31 Dec 2026): green mug, lamp, books,
+    // sticky notes, study break.
+    name: "fragments-desk",
+    fullLook: true,
+    label: "Fragments Desk",
+    blurb: "Cosy mug, lamp and books, study notes",
+    category: "New",
+    font: "caveat",
+    cardStyle: "rounded",
+    decorations: [],
+    defaults: { bg: "#faf1e0", accent: "#b8543f", secondary: "#f3e5cf", card: "#fffaf0", ink: "#3d2c22" },
+    card: { bg: ["#fffaf0", "#faf1e0", "#f3e5cf"], ink: "#3d2c22", muted: "#8a6f5c", accent: "#b8543f", letter: "#fffaf0", letterInk: "#3d2c22" },
+  },
+  {
+    // Fragments Bakery (31 Dec 2026): pink-iced cake under
+    // a striped awning, cookies, treats.
+    name: "fragments-bakery",
+    fullLook: true,
+    label: "Fragments Bakery",
+    blurb: "Iced cake, awning, cookies, treats",
+    category: "New",
+    font: "caveat",
+    cardStyle: "rounded",
+    decorations: [],
+    defaults: { bg: "#fdf0dd", accent: "#e2547e", secondary: "#fbe3c8", card: "#fffaf0", ink: "#5a3428" },
+    card: { bg: ["#fffaf0", "#fdf0dd", "#fbe3c8"], ink: "#5a3428", muted: "#a0715c", accent: "#e2547e", letter: "#fffaf0", letterInk: "#5a3428" },
+  },
+  {
+    // Fragments Camp (31 Dec 2026): campfire mascot, moon,
+    // pines, stories by the fire.
+    name: "fragments-camp",
+    fullLook: true,
+    label: "Fragments Camp",
+    blurb: "Campfire, moon and pines, stories",
+    category: "New",
+    font: "caveat",
+    cardStyle: "rounded",
+    decorations: [],
+    defaults: { bg: "#141a38", accent: "#f0762e", secondary: "#232c58", card: "#232c58", ink: "#f7ecd2" },
+    card: { bg: ["#232c58", "#141a38", "#1b2348"], ink: "#f7ecd2", muted: "#b9bde0", accent: "#f0762e", letter: "#232c58", letterInk: "#f7ecd2" },
+  },
+  {
+    // Records (31 Dec 2026): album cover, vinyl sliding
+    // out, Side A lists real fragments as tracks. Header
+    // in components/EditorialWall.tsx.
+    name: "fragments-records",
+    fullLook: true,
+    label: "Records",
+    blurb: "Album cover, vinyl, things left unsaid",
+    category: "New",
+    font: "inter",
+    cardStyle: "minimal",
+    decorations: [],
+    defaults: { bg: "#16130f", accent: "#e8a33d", secondary: "#211c15", card: "#211c15", ink: "#f3e9d7" },
+    card: { bg: ["#211c15", "#16130f", "#274b47"], ink: "#f3e9d7", muted: "#a89a83", accent: "#e8a33d", letter: "#211c15", letterInk: "#f3e9d7" },
+  },
+  {
+    // Times (31 Dec 2026): newspaper front page, masthead
+    // in the owner's name, Letters to the Editor holds a
+    // real fragment. Header in components/EditorialWall.tsx.
+    name: "fragments-times",
+    fullLook: true,
+    label: "Times",
+    blurb: "Newspaper front page, letters to the editor",
+    category: "New",
+    font: "playfair",
+    cardStyle: "paper",
+    decorations: [],
+    defaults: { bg: "#f4ecdc", accent: "#14110d", secondary: "#f9f3e6", card: "#f9f3e6", ink: "#1a1712" },
+    card: { bg: ["#f9f3e6", "#f4ecdc", "#efe4cc"], ink: "#1a1712", muted: "#6b6252", accent: "#14110d", letter: "#f9f3e6", letterInk: "#1a1712" },
+  },
+  {
     // Retro Arcade (29 Dec 2026): neon cabinet, pixel type, high
     // score cards. Third preview batch; finish in
     // full-themes-batch3.css.
@@ -834,6 +953,14 @@ const THEME_LAYOUT_ORDER: string[] = [
   "profile-grid",
   "alien",
   "ufo",
+  "fragments-post",
+  "fragments-reef",
+  "fragments-garden",
+  "fragments-desk",
+  "fragments-bakery",
+  "fragments-camp",
+  "fragments-records",
+  "fragments-times",
   "phone-diary",
   "sakura",
   "strawberry-lemonade",

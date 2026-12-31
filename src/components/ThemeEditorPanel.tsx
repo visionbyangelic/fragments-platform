@@ -29,7 +29,7 @@ import { Label } from "@/components/ui/label";
 import type { Decoration } from "@/lib/themes";
 
 const DECORATIONS_ONLY_THEMES = ["timeline", "simplicity", "simple-white"];
-const NO_CUSTOMISATION_THEMES = ["alien", "ufo"];
+const NO_CUSTOMISATION_THEMES = ["alien", "ufo", "fragments-post", "fragments-reef", "fragments-garden", "fragments-desk", "fragments-bakery", "fragments-camp", "fragments-records", "fragments-times"];
 
 /** A tiny fragment card, so a palette option shows the card
     itself, its words and its ink, not only colour dots. */
@@ -404,6 +404,8 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
               ? "Clean and plain. You can add decorations and pick your fragment colours."
               : draftTheme === "alien" || draftTheme === "ufo"
                 ? "The scene stays exactly as designed. Fragment colours are the one thing you can pick."
+                : draftTheme.startsWith("fragments-")
+                  ? "The scene stays exactly as designed. Your name, bio and links are still yours."
                 : "Pick a layout below. Fine-tuning is optional."}
         </p>
       </section>

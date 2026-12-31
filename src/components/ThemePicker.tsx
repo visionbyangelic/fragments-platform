@@ -519,7 +519,7 @@ export function ThemePicker({
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                 {activeLayout.label} is a complete layout with its own colours. Classic Wall is the
                 one with colour presets
-                {["alien", "ufo"].includes(value)
+                {["alien", "ufo", "fragments-post", "fragments-reef", "fragments-garden", "fragments-desk", "fragments-bakery", "fragments-camp", "fragments-records", "fragments-times"].includes(value)
                   ? "; this fixed look wears itself exactly as designed."
                   : ["timeline", "simplicity", "simple-white"].includes(value)
                     ? "; decorations can be added under Make it yours."
