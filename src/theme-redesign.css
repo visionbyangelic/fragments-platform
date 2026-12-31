@@ -532,3 +532,28 @@ html[data-theme="timeline"] .wall-page header h1::before {
   width: 76px;
   height: 76px;
 }
+
+
+/* Theme preview v2: a short settle in the swipe direction
+   when the theme swaps in place. The wall never reloads,
+   so this is feedback, not a loading cover. */
+@keyframes theme-preview-swipe-next {
+  from { transform: translateX(22px); opacity: 0.86; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes theme-preview-swipe-prev {
+  from { transform: translateX(-22px); opacity: 0.86; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.theme-preview-swipe-next {
+  animation: theme-preview-swipe-next 190ms ease-out;
+}
+.theme-preview-swipe-prev {
+  animation: theme-preview-swipe-prev 190ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-preview-swipe-next,
+  .theme-preview-swipe-prev {
+    animation: none;
+  }
+}

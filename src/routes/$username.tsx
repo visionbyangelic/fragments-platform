@@ -46,6 +46,12 @@ import { buildOverrideVars, parseThemeOverrides } from "@/lib/theme-overrides";
 import { fragmentPalette, themeAllowsFragmentPalette } from "@/lib/fragment-palettes";
 import { WallDecorations } from "@/components/WallDecorations";
 import { carriedTheme } from "@/lib/pending-wall";
+import {
+  THEME_PREVIEW_SOURCE,
+  isThemePreviewMessage,
+  postThemePreviewMessage,
+  type ThemePreviewAs,
+} from "@/lib/theme-preview";
 import { OG_IMAGE_VERSION, profileJsonLd, seoHead } from "@/lib/seo";
 import {
   SHARE_ID_RE,
@@ -328,7 +334,63 @@ function SealedCard({ entry, index }: { entry: SealedEntry; index: number }) {
 
 function Wall() {
   const { username } = Route.useParams();
-  const { fragment: sharedFragmentId, qa: sharedQaId, themePreview, previewAs } = Route.useSearch();
+  const {
+    fragment: sharedFragmentId,
+    qa: sharedQaId,
+    themePreview: initialThemePreview,
+    previewAs: initialPreviewAs,
+  } = Route.useSearch();
+  // Theme preview v2: the address only opens the preview.
+  // After that the picker swaps themes by message and this
+  // wall repaints in place, with no reload and no scroll jump.
+  const [liveThemePreview, setLiveThemePreview] = useState<string | undefined>(
+    initialThemePreview,
+  );
+  const [livePreviewAs, setLivePreviewAs] = useState<ThemePreviewAs | undefined>(
+    initialPreviewAs,
+  );
+  const themePreview = liveThemePreview;
+  const previewAs = livePreviewAs;
+  const [previewDragDx, setPreviewDragDx] = useState(0);
+  const previewTouchRef = useRef<{
+    x: number;
+    y: number;
+    at: number;
+    axis: "undecided" | "horizontal" | "vertical";
+    dx: number;
+  } | null>(null);
+  const suppressPreviewClickUntilRef = useRef(0);
+  useEffect(() => {
+    setLiveThemePreview(initialThemePreview);
+    setLivePreviewAs(initialPreviewAs);
+  }, [initialThemePreview, initialPreviewAs]);
+  useEffect(() => {
+    if (!initialThemePreview || window.parent === window) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== window.parent) return;
+      if (!isThemePreviewMessage(event.data)) return;
+      if (event.data.type !== "set") return;
+      if (!isThemeName(event.data.theme)) return;
+      setLiveThemePreview(event.data.theme);
+      setLivePreviewAs(event.data.previewAs);
+    };
+    window.addEventListener("message", onMessage);
+    postThemePreviewMessage(window.parent, {
+      source: THEME_PREVIEW_SOURCE,
+      type: "ready",
+    });
+    return () => window.removeEventListener("message", onMessage);
+  }, [initialThemePreview]);
+  useEffect(() => {
+    if (!initialThemePreview || !liveThemePreview || window.parent === window) return;
+    postThemePreviewMessage(window.parent, {
+      source: THEME_PREVIEW_SOURCE,
+      type: "applied",
+      theme: liveThemePreview,
+      previewAs: livePreviewAs ?? "visitor",
+    });
+  }, [initialThemePreview, liveThemePreview, livePreviewAs]);
   const loaderData = Route.useLoaderData();
   const {
     profile: myProfile,
@@ -1056,8 +1118,124 @@ function Wall() {
     }
   }
 
+
+  // Swipe anywhere on the wall to try the next theme, while
+  // vertical scrolling stays the wall's own. The root allows
+  // vertical pan only in preview, so a sideways drag reaches
+  // these handlers instead of becoming browser overscroll.
+  // Text fields, dialogs and sideways-scrolling rows keep
+  // their own gestures.
+  function previewGestureBlocked(target: EventTarget | null) {
+    if (!(target instanceof Element)) return true;
+    if (
+      target.closest(
+        'input, textarea, select, [contenteditable="true"], [role="dialog"], [data-no-theme-swipe]',
+      )
+    ) {
+      return true;
+    }
+    let el: Element | null = target;
+    while (el && el !== scrollRef.current) {
+      if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 4) {
+        const overflowX = window.getComputedStyle(el).overflowX;
+        if (overflowX === "auto" || overflowX === "scroll") return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  }
+  function beginPreviewSwipe(x: number, y: number, target: EventTarget | null) {
+    if (!themePreviewActive || window.parent === window) return;
+    if (previewGestureBlocked(target)) return;
+    previewTouchRef.current = {
+      x,
+      y,
+      at: performance.now(),
+      axis: "undecided",
+      dx: 0,
+    };
+  }
+  function movePreviewSwipe(x: number, y: number) {
+    const touch = previewTouchRef.current;
+    if (!touch) return;
+    const dx = x - touch.x;
+    const dy = y - touch.y;
+    if (touch.axis === "undecided") {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
+      touch.axis =
+        Math.abs(dx) > Math.abs(dy) * 1.25 ? "horizontal" : "vertical";
+    }
+    if (touch.axis !== "horizontal") return;
+    touch.dx = dx;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setPreviewDragDx(reduced ? 0 : Math.max(-120, Math.min(120, dx)));
+    postThemePreviewMessage(window.parent, {
+      source: THEME_PREVIEW_SOURCE,
+      type: "drag",
+      dx,
+    });
+  }
+  function endPreviewSwipe() {
+    const touch = previewTouchRef.current;
+    previewTouchRef.current = null;
+    setPreviewDragDx(0);
+    if (!touch || touch.axis !== "horizontal") return;
+    postThemePreviewMessage(window.parent, {
+      source: THEME_PREVIEW_SOURCE,
+      type: "drag",
+      dx: 0,
+    });
+    const elapsed = Math.max(1, performance.now() - touch.at);
+    const velocity = Math.abs(touch.dx) / elapsed;
+    if (Math.abs(touch.dx) > 56 || (Math.abs(touch.dx) > 28 && velocity > 0.45)) {
+      suppressPreviewClickUntilRef.current = performance.now() + 350;
+      postThemePreviewMessage(window.parent, {
+        source: THEME_PREVIEW_SOURCE,
+        type: "step",
+        dir: touch.dx < 0 ? 1 : -1,
+      });
+    }
+  }
+
   return (
-    <div className="wall-page flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]">
+    <div
+      className="wall-page flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden [overscroll-behavior:none]"
+      style={themePreviewActive ? { touchAction: "pan-y pinch-zoom" } : undefined}
+      onTouchStart={(e) => {
+        if (e.touches.length === 1) {
+          beginPreviewSwipe(e.touches[0].clientX, e.touches[0].clientY, e.target);
+        }
+      }}
+      onTouchMove={(e) => {
+        if (e.touches.length === 1) {
+          movePreviewSwipe(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }}
+      onTouchEnd={endPreviewSwipe}
+      onTouchCancel={endPreviewSwipe}
+      onPointerDown={(e) => {
+        if (e.pointerType === "mouse" && e.button === 0) {
+          beginPreviewSwipe(e.clientX, e.clientY, e.target);
+        }
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse" && previewTouchRef.current) {
+          movePreviewSwipe(e.clientX, e.clientY);
+        }
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType === "mouse") endPreviewSwipe();
+      }}
+      onPointerCancel={(e) => {
+        if (e.pointerType === "mouse") endPreviewSwipe();
+      }}
+      onClickCapture={(e) => {
+        if (performance.now() < suppressPreviewClickUntilRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
       <WallDecorations decorations={wallDecorations} />
       {/* One scroll area for the whole wall: hero, fragments and
           footer move together. With the hero and footer pinned
@@ -1091,7 +1269,19 @@ function Wall() {
         </nav>
       )}
 
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]">
+      <div
+        ref={scrollRef}
+        className="relative min-h-0 flex-1 overflow-y-auto [overscroll-behavior:contain]"
+        style={
+          themePreviewActive
+            ? {
+                transform: `translateX(${previewDragDx * 0.32}px)`,
+                transition:
+                  previewDragDx === 0 ? "transform 180ms ease-out" : "none",
+              }
+            : undefined
+        }
+      >
       {isMascot || isRecords || isTimes ? (
         (() => {
           const sceneProps = {

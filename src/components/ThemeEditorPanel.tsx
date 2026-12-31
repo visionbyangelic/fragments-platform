@@ -19,6 +19,11 @@ import { loadAllFonts } from "@/lib/fonts";
 import { COVER_PRESETS, TEXT_COVER_MAX, TEXT_COVER_SWATCHES, coverPresetFromValue, coverStyle, encodeTextCover, textCoverFromValue, type CoverPresetName, type TextCoverSwatchName } from "@/lib/covers";
 import { ThemePicker, ThemeSaveBar } from "@/components/ThemePicker";
 import {
+  THEME_PREVIEW_SOURCE,
+  isThemePreviewMessage,
+  postThemePreviewMessage,
+} from "@/lib/theme-preview";
+import {
   DEFAULT_AVATAR_URL,
   TWITTER_PRESET_AVATAR,
   TWITTER_PRESET_BANNER,
@@ -123,6 +128,22 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
   // Nothing is saved until Use this theme.
   const [previewTheme, setPreviewTheme] = useState<ThemeName | null>(null);
   const [previewAs, setPreviewAs] = useState<"visitor" | "owner">("visitor");
+  // Preview v2: one wall frame for the whole session. The
+  // address opens it once, then theme and Visitor/Owner
+  // changes travel by message and repaint in place. No
+  // reload, no blank flash, scroll position stays put.
+  const [previewSession, setPreviewSession] = useState<{
+    theme: ThemeName;
+    key: number;
+  } | null>(null);
+  const [previewReady, setPreviewReady] = useState(false);
+  const [previewDragDx, setPreviewDragDx] = useState(0);
+  const [previewSwitch, setPreviewSwitch] = useState<{
+    dir: 1 | -1;
+    nonce: number;
+  } | null>(null);
+  const previewFrameRef = useRef<HTMLIFrameElement>(null);
+  const previewChipsRef = useRef<HTMLDivElement>(null);
   const pickerScrollRef = useRef(0);
   const touchXRef = useRef<number | null>(null);
   const previewThemes = useMemo(() => {
@@ -134,18 +155,78 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
   function openPreview(theme: ThemeName) {
     pickerScrollRef.current = window.scrollY;
     setPreviewAs("visitor");
+    setPreviewReady(false);
+    setPreviewDragDx(0);
+    setPreviewSwitch(null);
+    setPreviewSession({ theme, key: Date.now() });
     setPreviewTheme(theme);
   }
   function closePreview() {
     setPreviewTheme(null);
+    setPreviewSession(null);
+    setPreviewReady(false);
+    setPreviewDragDx(0);
     requestAnimationFrame(() => window.scrollTo(0, pickerScrollRef.current));
+  }
+  function choosePreviewTheme(next: ThemeName, dir?: 1 | -1) {
+    if (!previewTheme || next === previewTheme) return;
+    const from = previewThemes.indexOf(previewTheme);
+    const to = previewThemes.indexOf(next);
+    const inferred: 1 | -1 =
+      dir ??
+      (from >= 0 && to >= 0 && to < from && !(from === previewThemes.length - 1 && to === 0)
+        ? -1
+        : 1);
+    setPreviewSwitch({ dir: inferred, nonce: Date.now() });
+    setPreviewTheme(next);
   }
   function stepPreview(dir: 1 | -1) {
     if (!previewTheme) return;
     const i = previewThemes.indexOf(previewTheme);
     const next = previewThemes[(i + dir + previewThemes.length) % previewThemes.length];
-    setPreviewTheme(next);
+    choosePreviewTheme(next, dir);
   }
+  // Send the current choice into the wall frame. Until the
+  // frame says ready, the opening address already wears the
+  // first theme, so there is never a wrong-theme flash.
+  useEffect(() => {
+    if (!previewTheme || !previewReady) return;
+    postThemePreviewMessage(previewFrameRef.current?.contentWindow, {
+      source: THEME_PREVIEW_SOURCE,
+      type: "set",
+      theme: previewTheme,
+      previewAs,
+    });
+  }, [previewTheme, previewAs, previewReady]);
+  // Swipes on the wall itself arrive here. Only this frame,
+  // only this origin, counts.
+  useEffect(() => {
+    if (!previewSession) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== previewFrameRef.current?.contentWindow) return;
+      if (!isThemePreviewMessage(event.data)) return;
+      if (event.data.type === "ready") setPreviewReady(true);
+      if (event.data.type === "drag") setPreviewDragDx(event.data.dx);
+      if (event.data.type === "step") stepPreview(event.data.dir);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+    // stepPreview reads the current theme, so rebind per theme.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewSession, previewTheme, previewThemes]);
+  // Keep the current theme chip in sight while swiping.
+  useEffect(() => {
+    const box = previewChipsRef.current;
+    const chip = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!box || !chip) return;
+    box.scrollTo({
+      left: chip.offsetLeft - box.clientWidth / 2 + chip.clientWidth / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }, [previewTheme]);
 
   // No new picture uploads anywhere (Angelic, 30 Dec 2026, to
   // save storage): shared default picture, shared cat cover and
@@ -468,7 +549,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
         ownerName={profile.display_name}
       />
       <p className="-mt-3 text-xs leading-relaxed text-muted-foreground">
-        Tap a theme to preview your own wall in it, full screen.
+        Tap a theme, then swipe on your wall to try the next one.
         Nothing changes until you tap Use this theme.
       </p>
 
@@ -928,7 +1009,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 )}
               </p>
               <p className="truncate text-xs text-white/60">
-                Your real wall, not saved yet
+                Swipe your wall to try themes. Not saved yet
               </p>
             </div>
             <div className="flex shrink-0 rounded-full bg-white/10 p-1" role="group" aria-label="Preview as">
@@ -945,12 +1026,61 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
               ))}
             </div>
           </div>
-          <iframe
-            key={`${previewTheme}-${previewAs}`}
-            title={`Your wall in ${themeLabel(previewTheme)}, ${previewAs} view`}
-            src={`/${profile.username}?themePreview=${previewTheme}&previewAs=${previewAs}`}
-            className="min-h-0 w-full flex-1 border-0 bg-white"
-          />
+          <div className="relative min-h-0 flex-1 overflow-hidden bg-white">
+            <iframe
+              ref={previewFrameRef}
+              key={previewSession?.key ?? "preview"}
+              title={`Your wall in ${themeLabel(previewTheme)}, ${previewAs} view`}
+              src={`/${profile.username}?themePreview=${previewSession?.theme ?? previewTheme}&previewAs=visitor`}
+              onLoad={() => setPreviewReady(true)}
+              className={`absolute inset-0 h-full w-full border-0 bg-white ${
+                previewSwitch
+                  ? previewSwitch.dir === 1
+                    ? "theme-preview-swipe-next"
+                    : "theme-preview-swipe-prev"
+                  : ""
+              }`}
+              onAnimationEnd={() => setPreviewSwitch(null)}
+            />
+            {previewDragDx < -8 && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-l-full bg-black/75 py-2 pl-3 pr-2 text-xs font-semibold text-white"
+                style={{
+                  opacity: Math.min(1, Math.abs(previewDragDx) / 72),
+                  transform: `translate(${Math.max(0, 44 - Math.abs(previewDragDx) * 0.45)}px, -50%)`,
+                }}
+              >
+                {themeLabel(
+                  previewThemes[
+                    (previewThemes.indexOf(previewTheme) + 1) %
+                      previewThemes.length
+                  ],
+                )}{" "}
+                ›
+              </div>
+            )}
+            {previewDragDx > 8 && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-0 top-1/2 z-10 -translate-y-1/2 rounded-r-full bg-black/75 py-2 pl-2 pr-3 text-xs font-semibold text-white"
+                style={{
+                  opacity: Math.min(1, Math.abs(previewDragDx) / 72),
+                  transform: `translate(${-Math.max(0, 44 - Math.abs(previewDragDx) * 0.45)}px, -50%)`,
+                }}
+              >
+                ‹{" "}
+                {themeLabel(
+                  previewThemes[
+                    (previewThemes.indexOf(previewTheme) -
+                      1 +
+                      previewThemes.length) %
+                      previewThemes.length
+                  ],
+                )}
+              </div>
+            )}
+          </div>
           <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
             <div className="flex items-center gap-2">
               <button
@@ -985,13 +1115,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </button>
             </div>
-            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="All themes">
+            <div ref={previewChipsRef} className="mt-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="All themes">
               {previewThemes.map((t) => (
                 <button
                   key={t}
                   type="button"
                   aria-pressed={t === previewTheme}
-                  onClick={() => setPreviewTheme(t)}
+                  onClick={() => choosePreviewTheme(t)}
                   className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold ${t === previewTheme ? "bg-white text-black" : "bg-white/10 text-white/75"}`}
                 >
                   {themeLabel(t)}
