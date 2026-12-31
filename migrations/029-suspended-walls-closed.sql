@@ -20,6 +20,26 @@
 
 begin;
 
+-- Preflight: fragments live in public.entries. There is no
+-- public.fragments table in this schema.
+do $$
+declare
+  missing text;
+begin
+  select string_agg(name, ', ') into missing
+  from unnest(array[
+    'public.profiles', 'public.entries', 'public.questions',
+    'public.capsule_contributions', 'public.capsules',
+    'public.polls', 'public.poll_votes', 'public.reactions',
+    'public.quizzes', 'public.quiz_questions',
+    'public.quiz_attempts'
+  ]) as name
+  where to_regclass(name) is null;
+  if missing is not null then
+    raise exception 'migration 029 missing tables: %', missing;
+  end if;
+end $$;
+
 -- One helper so every rule below says the same thing.
 create or replace function public.wall_visible_to_caller(p_profile_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$

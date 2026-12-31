@@ -26,7 +26,24 @@
 
 begin;
 
-create extension if not exists pgcrypto;
+-- Preflight: fragments live in public.entries. There is no
+-- public.fragments table in this schema.
+do $$
+declare
+  missing text;
+begin
+  select string_agg(name, ', ') into missing
+  from unnest(array[
+    'public.entries', 'public.polls', 'public.quizzes',
+    'public.quiz_questions', 'public.capsules',
+    'public.collections', 'public.collection_items',
+    'public.letters', 'public.fragment_replies'
+  ]) as name
+  where to_regclass(name) is null;
+  if missing is not null then
+    raise exception 'migration 030 missing tables: %', missing;
+  end if;
+end $$;
 
 create table if not exists public.auth_email_index (
   email_hash text primary key,
@@ -39,7 +56,7 @@ revoke all on public.auth_email_index from public, anon, authenticated;
 
 -- Backfill from the auth records themselves.
 insert into public.auth_email_index (email_hash, auth_user_id, email_confirmed)
-select encode(digest(lower(u.email), 'sha256'), 'hex'),
+select encode(sha256(convert_to(lower(u.email), 'UTF8')), 'hex'),
        u.id,
        u.email_confirmed_at is not null
 from auth.users u
@@ -62,7 +79,7 @@ begin
   if new.email is not null and btrim(new.email) <> '' then
     insert into public.auth_email_index (email_hash, auth_user_id, email_confirmed)
     values (
-      encode(digest(lower(new.email), 'sha256'), 'hex'),
+      encode(sha256(convert_to(lower(new.email), 'UTF8')), 'hex'),
       new.id,
       new.email_confirmed_at is not null
     )

@@ -30,6 +30,26 @@
 
 begin;
 
+-- Preflight: fragments live in public.entries. There is no
+-- public.fragments table in this schema. Fail clearly before
+-- changing anything if an earlier migration is missing.
+do $$
+declare
+  missing text;
+begin
+  select string_agg(name, ', ') into missing
+  from unnest(array[
+    'public.entries', 'public.questions',
+    'public.capsule_contributions', 'public.capsules',
+    'public.poll_votes', 'public.polls', 'public.reactions',
+    'public.quiz_attempts', 'public.quizzes', 'public.reports'
+  ]) as name
+  where to_regclass(name) is null;
+  if missing is not null then
+    raise exception 'migration 028 missing tables: %', missing;
+  end if;
+end $$;
+
 create table if not exists public.rate_limit_events (
   id bigint generated always as identity primary key,
   bucket text not null,
