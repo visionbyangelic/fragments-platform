@@ -45,8 +45,6 @@ export function SaveCardSheet({
   renderPreview,
   onAction,
   linkUrl,
-  linkTitle,
-  linkText,
 }: Props) {
   // Null means no colour has been picked in this visit, so
   // the card automatically wears the wall's current theme.
@@ -85,28 +83,17 @@ export function SaveCardSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, theme]);
 
-  async function copyLinkFallback() {
+  // Share link copies straight away (31 Dec 2026): no native
+  // share sheet in between, just the link on the clipboard
+  // ready to paste, and a toast saying so.
+  async function shareLink() {
+    setBusy("link");
     try {
       await navigator.clipboard.writeText(linkUrl);
       toast.success("Link copied");
       onOpenChange(false);
     } catch {
-      toast.error("Sharing is not available here");
-    }
-  }
-
-  async function shareLink() {
-    if (!navigator.share) {
-      await copyLinkFallback();
-      return;
-    }
-    setBusy("link");
-    try {
-      await navigator.share({ title: linkTitle, text: linkText, url: linkUrl });
-      onOpenChange(false);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      await copyLinkFallback();
+      toast.error("Could not copy the link");
     } finally {
       setBusy(null);
     }
@@ -243,7 +230,7 @@ export function SaveCardSheet({
               className="save-card-action save-card-action-share"
             >
               <Link2 className="h-4 w-4" aria-hidden />
-              {busy === "link" ? "Opening…" : "Share link"}
+              {busy === "link" ? "Copying…" : "Share link"}
             </button>
           </div>
         </DialogPrimitive.Content>

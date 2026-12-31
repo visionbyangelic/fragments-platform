@@ -1544,7 +1544,7 @@ function Wall() {
                 {!isPreviewVisitor && (
                   <p className="mt-3 text-muted-foreground">
                     {profile.custom_prompt?.trim() ||
-                      `A few words that will live on this wall, seal it for a future day, or flip the switch below and ask ${ownerName} a question instead.`}
+                      `Leave ${ownerName} a note, or ask a question they can answer.`}
                   </p>
                 )}
               </div>

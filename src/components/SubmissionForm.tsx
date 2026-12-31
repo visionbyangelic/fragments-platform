@@ -204,13 +204,52 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
   // Anonymous stays visible under the name, so only the
   // hidden extras need naming on the closed pill.
   const activeExtras = [
-    asQuestion && "Question",
     sealed && "Sealed",
     onlyForOwner && `Only for ${ownerName}`,
   ].filter(Boolean) as string[];
 
   return (
     <form onSubmit={handleSubmit} className="glass rounded-4xl p-8 sm:p-10">
+      {/* Note or question is the first choice, impossible to
+          miss. It used to hide as a switch in More options, so
+          people sent questions as notes (31 Dec 2026). */}
+      {qaEnabled && (
+        <div
+          role="group"
+          aria-label="Leave a note or ask a question"
+          className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-border bg-background/50 p-1"
+        >
+          <button
+            type="button"
+            aria-pressed={!asQuestion}
+            onClick={() => setAsQuestion(false)}
+            className={`min-h-11 rounded-full px-3 text-sm font-semibold transition ${
+              !asQuestion
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-background/80 hover:text-foreground"
+            }`}
+          >
+            Leave a note
+          </button>
+          <button
+            type="button"
+            aria-pressed={asQuestion}
+            onClick={() => {
+              setAsQuestion(true);
+              setSealed(false);
+              setOnlyForOwner(false);
+            }}
+            className={`min-h-11 rounded-full px-3 text-sm font-semibold transition ${
+              asQuestion
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-background/80 hover:text-foreground"
+            }`}
+          >
+            Ask a question
+          </button>
+        </div>
+      )}
+
       {/* Message first. Four switches used to stand between a
           visitor and the words they came to leave. */}
       <div className="space-y-2">
@@ -259,6 +298,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
         </div>
       </div>
 
+      {!asQuestion && (
       <div className="mt-2">
         <button
           type="button"
@@ -282,14 +322,6 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
 
         {moreOpen && (
           <div className="mt-3 space-y-1 rounded-3xl border border-border bg-background/40 px-4 py-3">
-            {qaEnabled && (
-              <div className="flex min-h-11 items-center gap-3">
-                <Switch id="as-question" checked={asQuestion} onCheckedChange={setAsQuestion} />
-                <Label htmlFor="as-question" className="text-sm text-muted-foreground">
-                  Ask a question {ownerName} can answer
-                </Label>
-              </div>
-            )}
             {!asQuestion && (
               <div className="flex min-h-11 items-center gap-3">
                 <Switch id="sealed" checked={sealed} onCheckedChange={setSealed} />
@@ -330,6 +362,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           </div>
         )}
       </div>
+      )}
 
       {approveMode && !asQuestion && (
         <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
