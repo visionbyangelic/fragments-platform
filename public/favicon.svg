@@ -1,12 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f27ba7"/>
-      <stop offset="1" stop-color="#e75480"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <polygon points="150,110 225,95 215,420 145,405" fill="#fff7f0"/>
-  <polygon points="245,105 390,90 400,160 250,175" fill="#fff7f0"/>
-  <polygon points="240,225 350,215 355,280 245,290" fill="#ffd9e6"/>
+  <rect width="512" height="512" rx="112" fill="#ffe3a3"/>
+  <rect x="55" y="140" width="402" height="268" rx="20" fill="#a9155a"/>
+  <polygon points="55,140 457,140 256,286" fill="#fffdf8"/>
+  <path d="M62 401 L214 291 M450 401 L298 291" stroke="#f4b8cf" stroke-width="10"/>
+  <path d="M102 157 H410 M102 384 H410" stroke="#ffd2e1" stroke-width="7" stroke-dasharray="18 14"/>
+  <path d="M80 184 V372 M432 184 V372" stroke="#ffd2e1" stroke-width="7" stroke-dasharray="18 14"/>
+  <circle cx="256" cy="300" r="52" fill="#ffe3a3"/>
+  <path d="M256 332 L226 292 A16 16 0 1 1 256 290 A16 16 0 1 1 286 292 Z" fill="#a9155a"/>
 </svg>
