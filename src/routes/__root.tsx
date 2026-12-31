@@ -135,6 +135,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Create your own wall with one link. Friends leave messages signed or anonymous, ask questions, vote in polls, take quizzes and seal notes for later.",
       },
       { name: "author", content: "Fragments" },
+      {
+        name: "google-site-verification",
+        content: "bE0cEw4zr-kbPbPs1ALdgxf72Hi1U5XJ6wsRV10lsmk",
+      },
       { name: "application-name", content: "Fragments" },
       { name: "theme-color", content: "#a91458" },
       { name: "color-scheme", content: "light dark" },
