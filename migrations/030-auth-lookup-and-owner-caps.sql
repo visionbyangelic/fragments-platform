@@ -27,13 +27,17 @@
 begin;
 
 -- Preflight: fragments live in public.entries. There is no
--- public.fragments table in this schema.
+-- public.fragments table in this schema, and no profile
+-- links table either: Find me elsewhere links live in the
+-- profiles.social_links jsonb column (migration 008), size
+-- capped in migration 023, so no cap trigger is needed here.
 do $$
 declare
   missing text;
 begin
   select string_agg(name, ', ') into missing
   from unnest(array[
+    'public.profiles',
     'public.entries', 'public.polls', 'public.quizzes',
     'public.quiz_questions', 'public.capsules',
     'public.collections', 'public.collection_items',
@@ -53,6 +57,7 @@ declare
 begin
   select string_agg(want.tbl || '.' || want.col, ', ') into missing
   from (values
+    ('profiles', 'id'), ('profiles', 'social_links'),
     ('entries', 'id'), ('entries', 'profile_id'),
     ('polls', 'profile_id'), ('polls', 'options'),
     ('quizzes', 'id'), ('quizzes', 'profile_id'),
