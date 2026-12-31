@@ -126,7 +126,7 @@ function ResetPage() {
               id="new-password"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="New password"
@@ -139,7 +139,7 @@ function ResetPage() {
               id="new-password-again"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={again}
               onChange={(e) => setAgain(e.target.value)}
               placeholder="Same password again"

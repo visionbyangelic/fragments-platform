@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 import { fetchEntries, type Entry } from "@/lib/entries";
 
 // The wall owner's public reply to a fragment: one reply per
@@ -38,7 +39,7 @@ async function fetchReplyRows(entryIds: string[]): Promise<FragmentReply[]> {
       .from("fragment_replies")
       .select("entry_id, reply, created_at, updated_at")
       .in("entry_id", entryIds.slice(i, i + 100));
-    if (error) throw error;
+    if (error) throw friendlyWriteError(error);
     rows.push(...((data ?? []) as FragmentReply[]));
   }
   return rows;
@@ -102,10 +103,10 @@ export async function saveReply(entryId: string, reply: string): Promise<void> {
   const { error } = await sb
     .from("fragment_replies")
     .upsert({ entry_id: entryId, reply: clean, updated_at: new Date().toISOString() }, { onConflict: "entry_id" });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 export async function deleteReply(entryId: string): Promise<void> {
   const { error } = await sb.from("fragment_replies").delete().eq("entry_id", entryId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }

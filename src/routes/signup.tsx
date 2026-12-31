@@ -275,7 +275,7 @@ function SignupPage() {
             id="password"
             type="password"
             required
-            minLength={6}
+            minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Make one up"
@@ -288,7 +288,7 @@ function SignupPage() {
             id="password-again"
             type="password"
             required
-            minLength={6}
+            minLength={8}
             value={passwordAgain}
             onChange={(e) => setPasswordAgain(e.target.value)}
             placeholder="Same one"

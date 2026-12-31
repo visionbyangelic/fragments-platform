@@ -2,6 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { isInternalEmail } from "@/lib/auth-email";
 import {
+  callerIp,
+  claimRateLimit,
+  lookupAuthUserByEmail,
+} from "@/lib/server-rate-limit";
+import {
   recoveryEmailHtml,
   recoveryEmailSubject,
   recoveryEmailText,
@@ -118,55 +123,30 @@ export const Route = createFileRoute("/api/recovery-email")({
           );
         }
 
-        // One address, one account. Checked now so the person
-        // hears it here, not after tapping a dead link. If the
-        // scan itself fails, carry on: the swap on the tap
-        // still refuses a taken address.
-        for (let page = 1; page <= 20; page++) {
-          const { data: list, error: listError } =
-            await admin.auth.admin.listUsers({
-              page,
-              perPage: 200,
-            }).catch((e: unknown) => ({ data: null, error: e }));
-          if (listError) {
-            console.error("[recovery-email] user scan failed", listError);
-            break;
-          }
-          const users = list?.users ?? [];
-          if (
-            users.some(
-              (u: any) =>
-                u.id !== user.id &&
-                typeof u.email === "string" &&
-                u.email.toLowerCase() === address,
-            )
-          ) {
-            return json(
-              { error: "That email already belongs to another wall" },
-              409,
-            );
-          }
-          if (users.length < 200) break;
-        }
-
-        // Small allowance per account, tallied in the same
-        // table the login throttle uses.
-        const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { count } = await admin
-          .from("login_attempts")
-          .select("id", { count: "exact", head: true })
-          .eq("identifier", `recovery-email:${user.id}`)
-          .gte("created_at", since);
-        if ((count ?? 0) >= 5) {
+        // Rate limit first, before any lookup: a small
+        // allowance per account and per network, claimed
+        // atomically so parallel asks cannot race past it.
+        const ip = callerIp(request);
+        const withinLimits =
+          (await claimRateLimit(admin, `recovery-email:${user.id}`, 5, 3600)) &&
+          (await claimRateLimit(admin, `recovery-email-ip:${ip}`, 20, 3600));
+        if (!withinLimits) {
           return json(
             { error: "Too many tries. Wait a bit and try again." },
             429,
           );
         }
-        await admin
-          .from("login_attempts")
-          .insert({ identifier: `recovery-email:${user.id}`, success: true })
-          .then(() => undefined, () => undefined);
+
+        // One address, one account, checked with one indexed
+        // lookup. The answer is the same either way: if the
+        // address already belongs to another wall, no email is
+        // sent and nothing here says so. The confirmation
+        // simply never arrives, and the swap on the tap still
+        // refuses a taken address as the last word.
+        const holder = await lookupAuthUserByEmail(admin, address);
+        if (holder && holder.id !== user.id) {
+          return json({ ok: true });
+        }
 
         // A fresh ask replaces any older pending link.
         await admin
@@ -245,17 +225,17 @@ export const Route = createFileRoute("/api/recovery-email")({
         const admin = await loadAdmin();
         if (!admin) return done("failed");
 
-        const { data: row } = await admin
-          .from("recovery_email_tokens")
-          .select("auth_user_id, email, expires_at")
-          .eq("token_hash", await sha256(token))
-          .maybeSingle();
-        if (!row) return done("invalid");
-        // One tap only, whatever happens next.
-        await admin
+        // Claim the token atomically: delete and return in
+        // one step, so two parallel taps cannot both spend
+        // the same link. Only the request that deleted the
+        // row proceeds, whatever happens next.
+        const { data: claimed } = await admin
           .from("recovery_email_tokens")
           .delete()
-          .eq("token_hash", await sha256(token));
+          .eq("token_hash", await sha256(token))
+          .select("auth_user_id, email, expires_at");
+        const row = claimed?.[0];
+        if (!row) return done("invalid");
         if (new Date(row.expires_at).getTime() < Date.now()) {
           return done("expired");
         }

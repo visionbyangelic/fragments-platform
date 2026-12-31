@@ -20,18 +20,33 @@ const POCKET = "#a91458";
 const PINK = "#ffc7dc";
 const CREAM = "#ffedb8";
 
-async function loadFont(family: string, weight: number): Promise<ArrayBuffer | null> {
-  try {
-    const css = await fetch(
-      `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&display=swap`,
-      { headers: { "User-Agent": "Mozilla/5.0" } },
-    ).then((r) => r.text());
-    const url = css.match(/src: url\((https:[^)]+)\) format\('(?:woff2?|truetype)'\)/)?.[1];
-    if (!url) return null;
-    return await fetch(url).then((r) => r.arrayBuffer());
-  } catch {
-    return null;
-  }
+// Fonts are fetched once per server instance and kept, so
+// repeat share cards do not re-download the same faces.
+// A failed load is not cached, so the next card can retry.
+const fontCache = new Map<string, Promise<ArrayBuffer | null>>();
+
+function loadFont(family: string, weight: number): Promise<ArrayBuffer | null> {
+  const key = `${family}:${weight}`;
+  const cached = fontCache.get(key);
+  if (cached) return cached;
+  const loading = (async () => {
+    try {
+      const css = await fetch(
+        `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&display=swap`,
+        { headers: { "User-Agent": "Mozilla/5.0" }, cache: "force-cache" },
+      ).then((r) => r.text());
+      const url = css.match(/src: url\((https:[^)]+)\) format\('(?:woff2?|truetype)'\)/)?.[1];
+      if (!url) return null;
+      return await fetch(url, { cache: "force-cache" }).then((r) => r.arrayBuffer());
+    } catch {
+      return null;
+    }
+  })();
+  fontCache.set(key, loading);
+  void loading.then((data) => {
+    if (!data) fontCache.delete(key);
+  });
+  return loading;
 }
 
 async function imageDataUri(url?: string | null): Promise<string | null> {
@@ -519,7 +534,10 @@ export async function ogNoteImageResponse(note: OgNote): Promise<Response> {
   });
 }
 
-export async function ogImageResponse(wall?: OgWall): Promise<Response> {
+export async function ogImageResponse(
+  wall?: OgWall,
+  opts: { genericCache?: boolean } = {},
+): Promise<Response> {
   const [heavy, hand] = await Promise.all([
     loadFont("Bricolage Grotesque", 800),
     loadFont("Gochi Hand", 400),
@@ -545,7 +563,12 @@ export async function ogImageResponse(wall?: OgWall): Promise<Response> {
       height: 630,
       fonts: fonts.length ? fonts : undefined,
       headers: {
-        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        // The generic card never changes, so shared caches
+        // may keep it for a week. Wall cards keep the shorter
+        // day, so a new picture or name shows up soon.
+        "Cache-Control": opts.genericCache
+          ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000"
+          : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
       },
     },
   );

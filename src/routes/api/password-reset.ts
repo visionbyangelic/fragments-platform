@@ -2,6 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { isInternalEmail } from "@/lib/auth-email";
 import {
+  callerIp,
+  claimRateLimit,
+  lookupAuthUserByEmail,
+  sha256Hex,
+} from "@/lib/server-rate-limit";
+import {
   passwordResetHtml,
   passwordResetSubject,
   passwordResetText,
@@ -75,34 +81,6 @@ function guard(request: Request): Response | null {
   return null;
 }
 
-function callerIp(request: Request): string {
-  const real = request.headers.get("x-real-ip");
-  if (real) return real.trim();
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
-    if (parts.length) return parts[parts.length - 1];
-  }
-  return "unknown";
-}
-
-async function overLimit(admin: any, identifier: string, cap: number) {
-  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count } = await admin
-    .from("login_attempts")
-    .select("id", { count: "exact", head: true })
-    .eq("identifier", identifier)
-    .gte("created_at", since);
-  return (count ?? 0) >= cap;
-}
-
-async function tally(admin: any, identifier: string) {
-  await admin
-    .from("login_attempts")
-    .insert({ identifier, success: true })
-    .then(() => undefined, () => undefined);
-}
-
 export const Route = createFileRoute("/api/password-reset")({
   server: {
     handlers: {
@@ -136,39 +114,19 @@ export const Route = createFileRoute("/api/password-reset")({
           // Cap asks per address and per network, tallied in
           // the same table the login throttle uses. The
           // address is hashed so the tally holds no emails.
-          const addressKey = `password-reset:${await sha256(address)}`;
+          const addressKey = `password-reset:${await sha256Hex(address)}`;
           const ipKey = `password-reset-ip:${callerIp(request)}`;
-          if (
-            (await overLimit(admin, addressKey, 5)) ||
-            (await overLimit(admin, ipKey, 20))
-          ) {
-            return sent;
-          }
-          await tally(admin, addressKey);
-          await tally(admin, ipKey);
+          const withinLimits =
+            (await claimRateLimit(admin, addressKey, 5, 3600)) &&
+            (await claimRateLimit(admin, ipKey, 20, 3600));
+          if (!withinLimits) return sent;
 
-          // Find the account holding this address. Small
-          // enough to scan; the address itself never leaves
-          // the server.
-          let user: any = null;
-          for (let page = 1; page <= 20 && !user; page++) {
-            const { data: list, error: listError } =
-              await admin.auth.admin.listUsers({ page, perPage: 200 })
-                .catch((e: unknown) => ({ data: null, error: e }));
-            if (listError) {
-              console.error("[password-reset] user scan failed", listError);
-              return sent;
-            }
-            const users = list?.users ?? [];
-            user = users.find(
-              (u: any) =>
-                typeof u.email === "string" &&
-                u.email.toLowerCase() === address &&
-                u.email_confirmed_at,
-            );
-            if (users.length < 200) break;
-          }
-          if (!user) return sent;
+          // Find the account holding this address with one
+          // indexed lookup. The address never leaves the
+          // server, and the answer is the same either way.
+          const holder = await lookupAuthUserByEmail(admin, address);
+          if (!holder || !holder.emailConfirmed) return sent;
+          const user = { id: holder.id };
 
           // A fresh ask replaces any older pending link.
           await admin
@@ -239,9 +197,9 @@ export const Route = createFileRoute("/api/password-reset")({
               400,
             );
           }
-          if (typeof password !== "string" || password.length < 6) {
+          if (typeof password !== "string" || password.length < 8) {
             return json(
-              { error: "Choose a password of at least 6 characters." },
+              { error: "Choose a password of at least 8 characters." },
               400,
             );
           }
@@ -257,23 +215,23 @@ export const Route = createFileRoute("/api/password-reset")({
             );
           }
 
+          // Claim the token atomically: delete and return in
+          // one step, so two parallel spends cannot both set
+          // a password. Only the request that deleted the row
+          // proceeds, whatever happens next.
           const hash = await sha256(token);
-          const { data: row } = await admin
+          const { data: claimed } = await admin
             .from("password_reset_tokens")
-            .select("auth_user_id, expires_at")
+            .delete()
             .eq("token_hash", hash)
-            .maybeSingle();
+            .select("auth_user_id, expires_at");
+          const row = claimed?.[0];
           if (!row) {
             return json(
               { error: "This reset link has expired or was already used. Ask for a new one from the sign-in page." },
               400,
             );
           }
-          // One use only, whatever happens next.
-          await admin
-            .from("password_reset_tokens")
-            .delete()
-            .eq("token_hash", hash);
           if (new Date(row.expires_at).getTime() < Date.now()) {
             return json(
               { error: "This reset link has expired. Ask for a new one from the sign-in page." },

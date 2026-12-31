@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { pollWhileVisible } from "@/lib/polling";
+import { friendlyWriteError } from "@/lib/friendly-error";
 
 export type Entry = {
   id: string;
@@ -264,7 +265,7 @@ export async function submitEntry(input: {
       sender_hidden: input.sender_hidden ?? false,
       sender_visitor_id: input.sender_visitor_id ?? null,
     });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return id;
 }
 

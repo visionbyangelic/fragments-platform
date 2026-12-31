@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 
 // "How well do you know me?" quizzes: a wall owner writes 3 to 10
 // multiple-choice or true/false questions, visitors play them on
@@ -90,7 +91,7 @@ export async function fetchQuizzes(profileId: string): Promise<Quiz[]> {
     .select(QUIZ_COLUMNS)
     .eq("profile_id", profileId)
     .order("created_at", { ascending: false });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return (data ?? []) as Quiz[];
 }
 
@@ -107,7 +108,7 @@ export async function fetchQuestions(quizId: string): Promise<QuizQuestion[]> {
   const { data, error } = await sb.rpc("fetch_quiz_questions", {
     p_quiz_id: quizId,
   });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return (data ?? []) as QuizQuestion[];
 }
 
@@ -166,7 +167,7 @@ export async function createQuiz(input: {
     })
     .select(QUIZ_COLUMNS)
     .single();
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   const quiz = data as Quiz;
   const rows = input.questions.map((q, i) => ({
     quiz_id: quiz.id,
@@ -210,7 +211,7 @@ export async function createQuiz(input: {
 
 export async function closeQuiz(quizId: string): Promise<void> {
   const { error } = await sb.from("quizzes").update({ closed: true }).eq("id", quizId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 
@@ -219,7 +220,7 @@ export async function setLeaderboardPublic(quizId: string, value: boolean): Prom
     .from("quizzes")
     .update({ leaderboard_public: value })
     .eq("id", quizId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 /** Point the quiz at its killer question, or clear it. The board
@@ -233,7 +234,7 @@ export async function setKillerQuestion(
     .from("quizzes")
     .update({ killer_question_id: questionId })
     .eq("id", quizId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 export type ScoredAttempt = QuizAttempt & {
@@ -262,7 +263,7 @@ export async function submitAttempt(input: {
     p_player_name: name,
     p_answers: input.picks,
   });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return data as ScoredAttempt;
 }
 
@@ -274,7 +275,7 @@ export async function fetchAttempts(
     p_quiz_id: quizId,
     p_visitor_id: visitorId,
   });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return (data ?? []) as QuizAttempt[];
 }
 

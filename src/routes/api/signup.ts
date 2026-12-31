@@ -3,6 +3,7 @@ import type {} from "@tanstack/react-start";
 import { isReservedUsername, USERNAME_RE } from "@/lib/platform";
 import { carriedTheme } from "@/lib/pending-wall";
 import { NEW_WALL_THEME } from "@/lib/themes";
+import { callerIp, claimRateLimit } from "@/lib/server-rate-limit";
 import {
   NEW_WALL_AVATAR,
   NEW_WALL_BANNER,
@@ -78,8 +79,8 @@ export const Route = createFileRoute("/api/signup")({
             400,
           );
         }
-        if (password.length < 6 || password.length > 200) {
-          return json({ error: "Password needs at least 6 characters" }, 400);
+        if (password.length < 8 || password.length > 200) {
+          return json({ error: "Password needs at least 8 characters" }, 400);
         }
 
         let admin: any;
@@ -99,28 +100,13 @@ export const Route = createFileRoute("/api/signup")({
         // Account creation is the spam surface, so one address
         // gets a small hourly allowance. Tallies ride the same
         // login_attempts table the login throttle uses.
-        const forwarded = request.headers.get("x-forwarded-for")?.split(",");
-        const ip =
-          request.headers.get("x-real-ip") ||
-          forwarded?.[forwarded.length - 1]?.trim() ||
-          "unknown";
-        const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { count } = await admin
-          .from("login_attempts")
-          .select("id", { count: "exact", head: true })
-          .eq("identifier", "signup")
-          .eq("ip", ip)
-          .gte("created_at", since);
-        if ((count ?? 0) >= 10) {
+        const ip = callerIp(request);
+        if (!(await claimRateLimit(admin, `signup:${ip}`, 10, 3600))) {
           return json(
             { error: "Too many sign-ups from here. Wait a bit and try again." },
             429,
           );
         }
-        await admin
-          .from("login_attempts")
-          .insert({ identifier: "signup", success: true, ip })
-          .then(() => undefined, () => undefined);
 
         const { data: existing } = await admin
           .from("profiles")
@@ -152,8 +138,9 @@ export const Route = createFileRoute("/api/signup")({
 
         // The wall is born with the account. Display name
         // starts as the username they picked. Fragment
-        // updates and the newsletter start on (Angelic,
-        // 31 Dec 2026); both turn off in the wall manager,
+        // updates start on (Angelic, 31 Dec 2026) and turn
+        // off in the wall manager. The newsletter is separate
+        // consent, so it starts off until the owner ticks it,
         // and a username-only wall has no real address
         // until its owner adds one. The username unique constraint
         // is the last word in a race: whoever inserts first
@@ -173,8 +160,8 @@ export const Route = createFileRoute("/api/signup")({
           timeline_avatar_url: NEW_WALL_AVATAR,
           reactions_enabled: NEW_WALL_REACTIONS_ENABLED,
           email_notifications: true,
-          newsletter_opt_in: true,
-          newsletter_opt_in_at: new Date().toISOString(),
+          newsletter_opt_in: false,
+          newsletter_opt_in_at: null,
         });
         let profileCreated = !profileError;
         if (profileError) {

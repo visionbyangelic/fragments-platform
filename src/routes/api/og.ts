@@ -8,7 +8,7 @@ import { ogImageResponse } from "@/lib/og-card";
 export const Route = createFileRoute("/api/og")({
   server: {
     handlers: {
-      GET: async () => ogImageResponse(),
+      GET: async () => ogImageResponse(undefined, { genericCache: true }),
     },
   },
 });

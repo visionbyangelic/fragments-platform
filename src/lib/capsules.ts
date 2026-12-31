@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 
 // Time capsules: a title and a date, with contributions sealed until
 // it. Anyone can contribute while it is sealed; nobody reads a
@@ -32,7 +33,7 @@ export async function fetchCapsules(profileId: string): Promise<Capsule[]> {
     .select("id, profile_id, title, reveal_date, created_at")
     .eq("profile_id", profileId)
     .order("reveal_date", { ascending: true });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return (data ?? []) as Capsule[];
 }
 
@@ -54,13 +55,13 @@ export async function createCapsule(input: {
     .insert({ profile_id: input.profile_id, title, reveal_date: reveal.toISOString() })
     .select("id, profile_id, title, reveal_date, created_at")
     .single();
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return data as Capsule;
 }
 
 export async function deleteCapsule(capsuleId: string): Promise<void> {
   const { error } = await sb.from("capsules").delete().eq("id", capsuleId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 export async function fetchCapsuleContributions(capsuleId: string): Promise<CapsuleContribution[]> {
@@ -69,7 +70,7 @@ export async function fetchCapsuleContributions(capsuleId: string): Promise<Caps
     .select("id, capsule_id, name, message, created_at")
     .eq("capsule_id", capsuleId)
     .order("created_at", { ascending: true });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return (data ?? []) as CapsuleContribution[];
 }
 
@@ -103,6 +104,6 @@ export async function contributeToCapsule(input: {
     sender_username: input.sender_username ?? null,
     sender_visitor_id: input.sender_visitor_id ?? null,
   });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return id;
 }

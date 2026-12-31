@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
+import { callerIp, claimRateLimit } from "@/lib/server-rate-limit";
 
 // POST /api/login — sign in with a wall name instead of an email.
 // The sign-in box sends the name (or an email) and the password; this
@@ -109,11 +110,7 @@ export const Route = createFileRoute("/api/login")({
           );
         }
 
-        const forwarded = request.headers.get("x-forwarded-for")?.split(",");
-        const ip =
-          request.headers.get("x-real-ip") ||
-          forwarded?.[forwarded.length - 1]?.trim() ||
-          "unknown";
+        const ip = callerIp(request);
         const since = new Date(Date.now() - LOCK_MINUTES * 60 * 1000).toISOString();
         async function countFailures(byIpOnly: boolean): Promise<number> {
           let q = admin
@@ -141,7 +138,13 @@ export const Route = createFileRoute("/api/login")({
           countFailures(false),
           countFailures(true),
         ]);
-        if (nameFailures >= MAX_FAILURES || ipFailures >= MAX_FAILURES * 4) {
+        // Atomic attempt claims on top of the failure tally:
+        // parallel guesses each spend a slot before any of
+        // them is checked, so racing cannot multiply tries.
+        const attemptsOk =
+          (await claimRateLimit(admin, `login:${name}:${ip}`, 10, LOCK_MINUTES * 60)) &&
+          (await claimRateLimit(admin, `login-ip:${ip}`, 40, LOCK_MINUTES * 60));
+        if (!attemptsOk || nameFailures >= MAX_FAILURES || ipFailures >= MAX_FAILURES * 4) {
           return json(
             { error: "Too many wrong tries. Wait a bit and try again." },
             429,

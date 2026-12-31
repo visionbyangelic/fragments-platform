@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 
 // Reactions: a heart, a laugh, or warmth on a fragment. One per
 // browser per fragment per kind, keyed by the visitor id — the same
@@ -62,6 +63,6 @@ export async function toggleReaction(
     p_emoji: kind,
     p_visitor_id: visitorId,
   });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return data === true;
 }

@@ -34,11 +34,11 @@ export const Route = createFileRoute("/api/og/$username")({
         } catch {
           // Generic card below.
         }
-        return ogImageResponse(
-          /^[a-z0-9_]{3,20}$/.test(username)
-            ? { name: `@${username}`, username }
-            : undefined,
-        );
+        // Missing, suspended or malformed names all get the
+        // one generic card, identical for every such name,
+        // so inventing usernames cannot force fresh renders
+        // or probe which names exist.
+        return ogImageResponse(undefined, { genericCache: true });
       },
     },
   },

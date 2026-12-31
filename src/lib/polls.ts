@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 
 // Polls: one question, 2 to 4 options, optional end date. One active
 // poll per wall — creating a new one closes the one before it.
@@ -92,7 +93,7 @@ export async function createPoll(input: {
     })
     .select("id, profile_id, question, options, expires_at, closed, created_at")
     .single();
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return data as Poll;
 }
 
@@ -153,7 +154,7 @@ export async function vote(pollId: string, optionIndex: number, visitorId: strin
     if (String((error as { code?: string }).code) === "23505") {
       throw new Error("This browser already voted on this poll");
     }
-    throw error;
+    throw friendlyWriteError(error);
   }
   return id;
 }

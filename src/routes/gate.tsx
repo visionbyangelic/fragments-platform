@@ -142,11 +142,11 @@ function ClaimWallForm({
   const [touched, setTouched] = useState(Boolean(pending.username));
   const [state, setState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
-  // Newsletter: on by default for new walls (Angelic,
-  // 31 Dec 2026), shown ticked so unticking is one tap
-  // before claiming. Existing walls keep their stored
-  // choice; nobody who turned it off is flipped back.
-  const [newsletterOptIn, setNewsletterOptIn] = useState(true);
+  // Newsletter is separate consent, so the box starts
+  // unticked and ticking it is the opt-in. Fragment update
+  // emails are the default-on ones, in the wall manager.
+  // Existing walls keep their stored choice either way.
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
 
   // This form is recovery now, not a step everyone passes
   // through. Username sign-up creates the wall with the
@@ -362,7 +362,7 @@ function ClaimWallForm({
             <span>
               Email me Fragments updates and the newsletter
               <span className="mt-0.5 block text-xs text-[#8a7466]">
-                On by default. Untick it, or turn it off any time in your wall manager.
+                Only if you tick this. Turn it off any time in your wall manager.
               </span>
             </span>
           </label>
@@ -639,7 +639,7 @@ function GatePage() {
   const [wallOpen, setWallOpen] = useState(true);
   const [approveMode, setApproveMode] = useState(false);
   const [emailNotifications, setEmailNotifications] = useState(true);
-  const [newsletterOptIn, setNewsletterOptIn] = useState(true);
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
   const [reactionsEnabled, setReactionsEnabled] = useState(true);
@@ -1322,7 +1322,7 @@ function GatePage() {
             : "Could not add that email. Try again.",
         );
       }
-      notify.success("Confirmation link sent. Tap it and this email is yours");
+      notify.success("If that email can be added, a confirmation link is on its way. Tap it and the email is yours");
       setRecoveryEmail("");
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Could not add that email");
@@ -2379,7 +2379,7 @@ function GatePage() {
                   Fragments updates and newsletter
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  {hasRealEmail ? `Email me Fragments updates and the newsletter at ${visibleEmail(user?.email)}. On by default for new walls. Turn it off any time. Saves right away.` : "Add a real email above first. A username-only account has no address the newsletter could go to."}
+                  {hasRealEmail ? `Email me Fragments updates and the newsletter at ${visibleEmail(user?.email)}. Only on if you chose it. Turn it off any time. Saves right away.` : "Add a real email above first. A username-only account has no address the newsletter could go to."}
                 </p>
               </div>
               <Switch

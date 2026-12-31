@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 import { isThemeName, NEW_WALL_THEME } from "@/lib/themes";
 import {
   NEW_WALL_AVATAR,
@@ -332,7 +333,7 @@ export async function claimAngelicProfile(): Promise<void> {
 
 export async function reportWall(profileId: string, reason: string | null): Promise<void> {
   const { error } = await sb.from("reports").insert({ profile_id: profileId, reason });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 export type Report = {

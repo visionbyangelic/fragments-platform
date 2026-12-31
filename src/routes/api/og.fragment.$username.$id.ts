@@ -24,12 +24,7 @@ export const Route = createFileRoute("/api/og/fragment/$username/$id")({
             avatarUrl: safeOgImageUrl(note.avatarUrl),
           });
         }
-        const username = params.username.toLowerCase();
-        return ogImageResponse(
-          /^[a-z0-9_]{3,20}$/.test(username)
-            ? { name: `@${username}`, username }
-            : undefined,
-        );
+        return ogImageResponse(undefined, { genericCache: true });
       },
     },
   },

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 
 // Memory Box collections: the owner's private labels for fragments.
 // A collection is a name; its items are fragment ids. Nothing here
@@ -21,7 +22,7 @@ export async function fetchCollections(profileId: string): Promise<Collection[]>
     .select("id, profile_id, name, created_at")
     .eq("profile_id", profileId)
     .order("created_at", { ascending: true });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return (data ?? []) as Collection[];
 }
 
@@ -35,13 +36,13 @@ export async function createCollection(profileId: string, name: string): Promise
     .insert({ profile_id: profileId, name: clean })
     .select("id, profile_id, name, created_at")
     .single();
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return data as Collection;
 }
 
 export async function deleteCollection(collectionId: string): Promise<void> {
   const { error } = await sb.from("collections").delete().eq("id", collectionId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 export async function fetchCollectionEntryIds(collectionId: string): Promise<string[]> {
@@ -49,7 +50,7 @@ export async function fetchCollectionEntryIds(collectionId: string): Promise<str
     .from("collection_items")
     .select("entry_id")
     .eq("collection_id", collectionId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return ((data ?? []) as { entry_id: string }[]).map((r) => r.entry_id);
 }
 
@@ -68,7 +69,7 @@ export async function addToCollection(collectionId: string, entryId: string): Pr
   const { error } = await sb
     .from("collection_items")
     .insert({ collection_id: collectionId, entry_id: entryId });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }
 
 export async function removeFromCollection(collectionId: string, entryId: string): Promise<void> {
@@ -77,5 +78,5 @@ export async function removeFromCollection(collectionId: string, entryId: string
     .delete()
     .eq("collection_id", collectionId)
     .eq("entry_id", entryId);
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
 }

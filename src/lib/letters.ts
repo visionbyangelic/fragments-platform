@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyWriteError } from "@/lib/friendly-error";
 
 // Dear Future Me letters. A placeholder for now: a letter is written,
 // stored, and revealed on the owner's own dashboard when its day
@@ -25,7 +26,7 @@ export async function fetchLetters(profileId: string): Promise<Letter[]> {
     .select("id, profile_id, letter, deliver_date, opened, created_at")
     .eq("profile_id", profileId)
     .order("deliver_date", { ascending: true });
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return (data ?? []) as Letter[];
 }
 
@@ -47,6 +48,6 @@ export async function createLetter(input: {
     .insert({ profile_id: input.profile_id, letter: clean, deliver_date: deliver.toISOString() })
     .select("id, profile_id, letter, deliver_date, opened, created_at")
     .single();
-  if (error) throw error;
+  if (error) throw friendlyWriteError(error);
   return data as Letter;
 }
