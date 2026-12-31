@@ -2,8 +2,14 @@
 
 ## Reset password
 
-Paste `reset-password.html` into Supabase Dashboard → Authentication → Email Templates → Reset password. Subject: `Reset your password`.
+No dashboard paste needed anymore. Fragments sends its own
+reset email through Resend (`src/lib/password-reset-email-template.ts`)
+with a short `myfragment.link/reset?token=...` link, so people
+never land on the long Supabase project address. Tokens live
+1 hour, work once, and only their hash is stored
+(migration `025-password-reset.sql`).
 
-The template uses Supabase's `{{ .ConfirmationURL }}` variable in both the button and fallback link. Do not replace it with the site URL: ConfirmationURL carries the one-time recovery token and the redirect passed by `resetPasswordForEmail`.
-
-Set Authentication → Sign In / Providers → Email → Email OTP Expiration to `3600` seconds so the reset link expires after 1 hour, matching the copy. This setting is project-wide for Supabase email links/codes.
+`reset-password.html` is kept only as a record of the design.
+Supabase's own reset email is no longer used by the sign-in
+page, so its template and Email OTP Expiration setting no
+longer matter for password resets.

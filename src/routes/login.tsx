@@ -184,11 +184,17 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
+      // Our own reset: a short myfragment.link/reset link
+      // by email, no Supabase project-address redirect.
+      // The answer is the same whether or not that email
+      // is on a wall, so the form gives nothing away.
+      const res = await fetch("/api/password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim() }),
       });
-      if (error) throw error;
-      toast.success("Check your email for the reset link");
+      if (!res.ok) throw new Error("Could not send the reset email");
+      toast.success("If that email is on a wall, the reset link is on its way");
       setForgot(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send the reset email");

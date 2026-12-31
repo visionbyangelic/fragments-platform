@@ -101,6 +101,7 @@ export const RESERVED_USERNAMES = new Set([
   "terms",
   "faq",
   "signin",
+  "reset",
   "gate",
   "heavenly-gate",
   "api",

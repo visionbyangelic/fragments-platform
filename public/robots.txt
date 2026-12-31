@@ -4,6 +4,7 @@ Disallow: /gate
 Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
+Disallow: /reset
 Allow: /api/og
 Allow: /api/og/
 Disallow: /api/

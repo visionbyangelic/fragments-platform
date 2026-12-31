@@ -44,7 +44,6 @@ export function recoveryEmailHtml(link: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#A9155A" style="border-radius:8px;">
 <a href="{{confirm_url}}" style="display:block;padding:16px;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none;">Confirm my email</a></td></tr></table>
 <p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:#5E4D66;">This link works for 1 hour. After that, request a new one from Manage wall.</p>
-<p style="margin:20px 0 0;padding-top:16px;border-top:2px dashed #F4B8CF;font-size:13px;line-height:1.6;color:#5E4D66;">Button not working? Copy this link into your browser:<br><a href="{{confirm_url}}" style="color:#A9155A;word-break:break-all;">{{confirm_url}}</a></p>
 </td></tr>
 <tr><td style="padding:20px 4px 0;font-size:13px;line-height:1.6;color:#4A2A3A;">Didn’t ask for this? Ignore this email and nothing changes.<br><a href="https://www.myfragment.link" style="color:#A9155A;">myfragment.link</a></td></tr>
 </table></td></tr></table></body></html>`.replaceAll("{{confirm_url}}", escapeHtml(link));

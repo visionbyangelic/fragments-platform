@@ -19,6 +19,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MessageWallRouteImport } from './routes/message-wall'
 import { Route as NglAlternativeRouteImport } from './routes/ngl-alternative'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetRouteImport } from './routes/reset'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SealedNotesRouteImport } from './routes/sealed-notes'
 import { Route as SignupRouteImport } from './routes/signup'
@@ -27,6 +28,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiLoginRouteImport } from './routes/api/login'
 import { Route as ApiNotifyRouteImport } from './routes/api/notify'
 import { Route as ApiOgRouteImport } from './routes/api/og'
+import { Route as ApiPasswordResetRouteImport } from './routes/api/password-reset'
 import { Route as ApiRecoveryEmailRouteImport } from './routes/api/recovery-email'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
 import { Route as UsernameFragmentIdRouteImport } from './routes/$username.fragment.$id'
@@ -86,6 +88,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetRoute = ResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -124,6 +131,11 @@ const ApiNotifyRoute = ApiNotifyRouteImport.update({
 const ApiOgRoute = ApiOgRouteImport.update({
   id: '/api/og',
   path: '/api/og',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPasswordResetRoute = ApiPasswordResetRouteImport.update({
+  id: '/api/password-reset',
+  path: '/api/password-reset',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRecoveryEmailRoute = ApiRecoveryEmailRouteImport.update({
@@ -178,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/message-wall': typeof MessageWallRoute
   '/ngl-alternative': typeof NglAlternativeRoute
   '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sealed-notes': typeof SealedNotesRoute
   '/signup': typeof SignupRoute
@@ -186,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
+  '/api/password-reset': typeof ApiPasswordResetRoute
   '/api/recovery-email': typeof ApiRecoveryEmailRoute
   '/api/signup': typeof ApiSignupRoute
   '/$username/fragment/$id': typeof UsernameFragmentIdRoute
@@ -206,6 +220,7 @@ export interface FileRoutesByTo {
   '/message-wall': typeof MessageWallRoute
   '/ngl-alternative': typeof NglAlternativeRoute
   '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sealed-notes': typeof SealedNotesRoute
   '/signup': typeof SignupRoute
@@ -214,6 +229,7 @@ export interface FileRoutesByTo {
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
+  '/api/password-reset': typeof ApiPasswordResetRoute
   '/api/recovery-email': typeof ApiRecoveryEmailRoute
   '/api/signup': typeof ApiSignupRoute
   '/$username/fragment/$id': typeof UsernameFragmentIdRoute
@@ -235,6 +251,7 @@ export interface FileRoutesById {
   '/message-wall': typeof MessageWallRoute
   '/ngl-alternative': typeof NglAlternativeRoute
   '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sealed-notes': typeof SealedNotesRoute
   '/signup': typeof SignupRoute
@@ -243,6 +260,7 @@ export interface FileRoutesById {
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
+  '/api/password-reset': typeof ApiPasswordResetRoute
   '/api/recovery-email': typeof ApiRecoveryEmailRoute
   '/api/signup': typeof ApiSignupRoute
   '/$username/fragment/$id': typeof UsernameFragmentIdRoute
@@ -265,6 +283,7 @@ export interface FileRouteTypes {
     | '/message-wall'
     | '/ngl-alternative'
     | '/privacy'
+    | '/reset'
     | '/reset-password'
     | '/sealed-notes'
     | '/signup'
@@ -273,6 +292,7 @@ export interface FileRouteTypes {
     | '/api/login'
     | '/api/notify'
     | '/api/og'
+    | '/api/password-reset'
     | '/api/recovery-email'
     | '/api/signup'
     | '/$username/fragment/$id'
@@ -293,6 +313,7 @@ export interface FileRouteTypes {
     | '/message-wall'
     | '/ngl-alternative'
     | '/privacy'
+    | '/reset'
     | '/reset-password'
     | '/sealed-notes'
     | '/signup'
@@ -301,6 +322,7 @@ export interface FileRouteTypes {
     | '/api/login'
     | '/api/notify'
     | '/api/og'
+    | '/api/password-reset'
     | '/api/recovery-email'
     | '/api/signup'
     | '/$username/fragment/$id'
@@ -321,6 +343,7 @@ export interface FileRouteTypes {
     | '/message-wall'
     | '/ngl-alternative'
     | '/privacy'
+    | '/reset'
     | '/reset-password'
     | '/sealed-notes'
     | '/signup'
@@ -329,6 +352,7 @@ export interface FileRouteTypes {
     | '/api/login'
     | '/api/notify'
     | '/api/og'
+    | '/api/password-reset'
     | '/api/recovery-email'
     | '/api/signup'
     | '/$username/fragment/$id'
@@ -350,6 +374,7 @@ export interface RootRouteChildren {
   MessageWallRoute: typeof MessageWallRoute
   NglAlternativeRoute: typeof NglAlternativeRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResetRoute: typeof ResetRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SealedNotesRoute: typeof SealedNotesRoute
   SignupRoute: typeof SignupRoute
@@ -358,6 +383,7 @@ export interface RootRouteChildren {
   ApiLoginRoute: typeof ApiLoginRoute
   ApiNotifyRoute: typeof ApiNotifyRoute
   ApiOgRoute: typeof ApiOgRouteWithChildren
+  ApiPasswordResetRoute: typeof ApiPasswordResetRoute
   ApiRecoveryEmailRoute: typeof ApiRecoveryEmailRoute
   ApiSignupRoute: typeof ApiSignupRoute
   ApiCronDailyDigestRoute: typeof ApiCronDailyDigestRoute
@@ -435,6 +461,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset': {
+      id: '/reset'
+      path: '/reset'
+      fullPath: '/reset'
+      preLoaderRoute: typeof ResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -489,6 +522,13 @@ declare module '@tanstack/react-router' {
       path: '/api/og'
       fullPath: '/api/og'
       preLoaderRoute: typeof ApiOgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/password-reset': {
+      id: '/api/password-reset'
+      path: '/api/password-reset'
+      fullPath: '/api/password-reset'
+      preLoaderRoute: typeof ApiPasswordResetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/recovery-email': {
@@ -589,6 +629,7 @@ const rootRouteChildren: RootRouteChildren = {
   MessageWallRoute: MessageWallRoute,
   NglAlternativeRoute: NglAlternativeRoute,
   PrivacyRoute: PrivacyRoute,
+  ResetRoute: ResetRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SealedNotesRoute: SealedNotesRoute,
   SignupRoute: SignupRoute,
@@ -597,6 +638,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLoginRoute: ApiLoginRoute,
   ApiNotifyRoute: ApiNotifyRoute,
   ApiOgRoute: ApiOgRouteWithChildren,
+  ApiPasswordResetRoute: ApiPasswordResetRoute,
   ApiRecoveryEmailRoute: ApiRecoveryEmailRoute,
   ApiSignupRoute: ApiSignupRoute,
   ApiCronDailyDigestRoute: ApiCronDailyDigestRoute,
