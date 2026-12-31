@@ -119,30 +119,23 @@ function QuestionAdminControls({
     setBusy(true);
     try {
       await answerQuestion(question.id, answer);
-      toast.success("Answer saved");
+      toast.success("Answer published");
       refreshQuestions();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save answer");
+      toast.error(err instanceof Error ? err.message : "Could not publish answer");
     } finally {
       setBusy(false);
     }
   }
 
-  async function togglePublish() {
-    if (!question.answer && !answer.trim()) {
-      toast.error("Write an answer before publishing");
-      return;
-    }
+  async function unpublish() {
     setBusy(true);
     try {
-      if (answer.trim() && answer.trim() !== question.answer) {
-        await answerQuestion(question.id, answer);
-      }
-      await setQuestionPublished(question.id, !question.is_published);
-      toast.success(question.is_published ? "Answer unpublished" : "Answer published");
+      await setQuestionPublished(question.id, false);
+      toast.success("Answer unpublished");
       refreshQuestions();
     } catch {
-      toast.error("Could not update publish status");
+      toast.error("Could not unpublish answer");
     } finally {
       setBusy(false);
     }
@@ -181,21 +174,28 @@ function QuestionAdminControls({
         maxLength={2000}
         className="resize-none bg-card/60"
       />
+      <p className="mt-3 text-sm text-muted-foreground">
+        {question.is_published
+          ? "This answer is live on your wall. Unpublish hides it."
+          : "Saving publishes this answer on your wall straight away."}
+      </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={saveAnswer} className="min-h-11 rounded-full px-5">
-          <Send className="mr-2 h-3.5 w-3.5" aria-hidden /> Save answer
+        <Button type="button" size="sm" disabled={busy || !answer.trim()} onClick={saveAnswer} className="min-h-11 rounded-full px-5">
+          <Send className="mr-2 h-3.5 w-3.5" aria-hidden /> Save and publish
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={togglePublish}
-          className="min-h-11 rounded-full px-5"
-        >
-          <CheckCircle2 className="mr-2 h-3.5 w-3.5" aria-hidden />
-          {question.is_published ? "Unpublish" : "Publish"}
-        </Button>
+        {question.is_published && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={unpublish}
+            className="min-h-11 rounded-full px-5"
+          >
+            <CheckCircle2 className="mr-2 h-3.5 w-3.5" aria-hidden />
+            Unpublish
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -234,6 +234,9 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
     : questions.filter((q) => q.is_published && q.answer)
   ).filter((q) => !goneIds.has(q.id));
   const unansweredCount = questions.filter((q) => !q.answer).length;
+  const unpublishedAnsweredCount = questions.filter(
+    (q) => q.answer?.trim() && !q.is_published,
+  ).length;
 
   return (
     <section className="qa-section mx-auto w-full max-w-3xl animate-float-up text-center" aria-labelledby="ama-title">
@@ -250,6 +253,8 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
         {isOwner && (
           <p className="mt-4 text-sm font-medium text-primary">
             Owner view: {unansweredCount} waiting for an answer
+            {unpublishedAnsweredCount > 0 &&
+              ` · ${unpublishedAnsweredCount} answered but not published`}
           </p>
         )}
       </div>
@@ -277,7 +282,11 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
                     </span>
                     {isOwner && (
                       <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-                        {q.is_published ? "Published" : "Draft"}
+                        {q.is_published
+                          ? "Published"
+                          : q.answer?.trim()
+                            ? "Answered, not published"
+                            : "Waiting for answer"}
                       </span>
                     )}
                   </div>

@@ -113,9 +113,17 @@ export async function answerQuestion(id: string, answer: string): Promise<void> 
     throw new Error("Answer must be between 1 and 2000 characters.");
   }
 
+  // Answering publishes in the same update. A question stays
+  // unpublished while it waits for an answer, then goes live
+  // the moment the owner answers. Unpublish is the deliberate
+  // way to hide it again.
   const { error } = await sb
     .from("questions")
-    .update({ answer: cleanAnswer, answered_at: new Date().toISOString() })
+    .update({
+      answer: cleanAnswer,
+      answered_at: new Date().toISOString(),
+      is_published: true,
+    })
     .eq("id", id);
   if (error) throw error;
 }
