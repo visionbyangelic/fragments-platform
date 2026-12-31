@@ -8,7 +8,7 @@ import {
   setQuestionPublished,
   type Question,
 } from "@/lib/questions";
-import { CircleCheck as CheckCircle2, MessageCircleQuestionMark as MessageCircleQuestion, Send, Share2, Trash2 } from "lucide-react";
+import { CircleCheck as CheckCircle2, MessageCircleQuestionMark as MessageCircleQuestion, Reply, Send, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 const SaveCardSheet = lazy(() =>
   import("@/components/SaveCardSheet").then((m) => ({ default: m.SaveCardSheet })),
@@ -18,9 +18,18 @@ import { SenderMark } from "@/components/SenderMark";
 import { undoableDelete } from "@/lib/undoable-delete";
 import type { CustomTheme } from "@/lib/custom-theme";
 import { qaShareUrl } from "@/lib/share";
+import {
+  repliedFragmentIsPublic,
+  type RepliedFragment,
+} from "@/lib/replies";
 
 interface Props {
   questions: Question[];
+  /** Fragments the owner replied to. They sit in Q/A beside
+      answered questions, because a reply is an answer too. */
+  repliedFragments?: RepliedFragment[];
+  /** Jump to the fragment on the wall board. */
+  onOpenFragment?: (entryId: string) => void;
   isOwner: boolean;
   ownerName: string;
   editMode?: boolean;
@@ -88,6 +97,16 @@ function ShareCardButton({
 function askerName(q: Question) {
   if (q.is_anonymous || !q.name?.trim()) return "Anonymous soul";
   return q.name;
+}
+
+function shortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 const LETTER_COLORS = ["letter-note", "letter-note-pink", "letter-note-blue", "letter-note-aged"];
@@ -225,7 +244,78 @@ function QuestionAdminControls({
   );
 }
 
-export function QASection({ questions, isOwner, ownerName, editMode, wallUsername, wallTheme, customTheme, previewMode = false }: Props) {
+
+function RepliedFragmentCard({
+  item,
+  ownerName,
+  isOwner,
+  letterIndex,
+  onOpenFragment,
+}: {
+  item: RepliedFragment;
+  ownerName: string;
+  isOwner: boolean;
+  letterIndex: number;
+  onOpenFragment?: (entryId: string) => void;
+}) {
+  const { entry, reply } = item;
+  const sender = entry.name?.trim() ? entry.name : "Anonymous";
+  const isPublic = repliedFragmentIsPublic(item);
+  return (
+    <article data-qa-reply-id={entry.id} className="relative rounded-[var(--card-radius)]">
+      <div className="qa-card frag-card glass w-full rounded-[var(--card-radius)] p-5 text-center sm:p-6">
+        <div className="mb-3 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-muted-foreground">
+          <span className="inline-flex flex-wrap items-center justify-center gap-2.5">
+            <SenderMark name={entry.name} />
+            Fragment from {sender}
+            {shortDate(entry.created_at) && (
+              <span className="text-xs">· {shortDate(entry.created_at)}</span>
+            )}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+            <Reply className="h-3 w-3" aria-hidden /> Replied to
+          </span>
+          {isOwner && !isPublic && (
+            <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+              {entry.is_private ? "Private fragment" : "Hidden fragment"}
+            </span>
+          )}
+        </div>
+        <h3 className="mx-auto w-full max-w-2xl text-center font-serif text-[22px] leading-snug text-foreground/90 whitespace-pre-wrap break-words">
+          {entry.message}
+        </h3>
+        <div
+          className={`animate-letter mt-4 w-full rounded-2xl p-4 text-center max-h-[400px] overflow-y-auto custom-scrollbar ${getLetterColor(letterIndex)}`}
+        >
+          <p className="mx-auto w-full max-w-2xl text-center font-serif text-lg leading-relaxed whitespace-pre-wrap break-words" style={{ fontFamily: "var(--font-serif)" }}>
+            {reply}
+          </p>
+          <p className="mt-4 text-sm opacity-70">
+            — {ownerName}
+            {shortDate(item.replyUpdatedAt) && (
+              <span className="text-xs"> · {shortDate(item.replyUpdatedAt)}</span>
+            )}
+          </p>
+        </div>
+        {onOpenFragment && isPublic && (
+          <div className="mt-3 flex justify-center">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenFragment(entry.id)}
+              className="min-h-10 rounded-full px-3 text-xs"
+            >
+              View fragment
+            </Button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export function QASection({ questions, repliedFragments = [], onOpenFragment, isOwner, ownerName, editMode, wallUsername, wallTheme, customTheme, previewMode = false }: Props) {
   // Cards being deleted, hidden from the screen while their undo
   // toast runs. The row itself is only unpublished until then.
   const [goneIds, setGoneIds] = useState<ReadonlySet<string>>(new Set());
@@ -237,6 +327,28 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
   const unpublishedAnsweredCount = questions.filter(
     (q) => q.answer?.trim() && !q.is_published,
   ).length;
+  // Visitors only see replies on public fragments. The owner
+  // also sees replies on their hidden fragments, labelled.
+  // Private and sealed fragments never reach this list for
+  // visitors: the data layer and database both gate them.
+  const visibleReplies = repliedFragments.filter(
+    (item) => isOwner || repliedFragmentIsPublic(item),
+  );
+  type QaItem =
+    | { kind: "question"; date: number; question: Question }
+    | { kind: "reply"; date: number; item: RepliedFragment };
+  const items: QaItem[] = [
+    ...visibleQuestions.map((question) => ({
+      kind: "question" as const,
+      date: new Date(question.answered_at ?? question.created_at).getTime(),
+      question,
+    })),
+    ...visibleReplies.map((item) => ({
+      kind: "reply" as const,
+      date: new Date(item.replyUpdatedAt).getTime(),
+      item,
+    })),
+  ].sort((a, b) => b.date - a.date);
 
   return (
     <section className="qa-section mx-auto w-full max-w-3xl animate-float-up text-center" aria-labelledby="ama-title">
@@ -247,7 +359,7 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
           Asked &amp; answered
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-foreground/75">
-          Questions people have left on this wall, with {ownerName}&rsquo;s answers.
+          Questions people have left on this wall, and fragments {ownerName} replied to, with the answers.
           {!previewMode && <> Want to ask one? Leave a fragment and flip on “ask a question”.</>}
         </p>
         {isOwner && (
@@ -261,12 +373,25 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
 
       <div className="w-full">
         <div className="space-y-5">
-          {visibleQuestions.length === 0 ? (
+          {items.length === 0 ? (
             <div className="glass rounded-4xl p-6 text-center text-muted-foreground">
-              No answered questions yet.
+              No answered questions or replies yet.
             </div>
           ) : (
-            visibleQuestions.map((q, idx) => (
+            items.map((qaItem, idx) =>
+              qaItem.kind === "reply" ? (
+                <RepliedFragmentCard
+                  key={`reply-${qaItem.item.entry.id}`}
+                  item={qaItem.item}
+                  ownerName={ownerName}
+                  isOwner={isOwner}
+                  letterIndex={idx}
+                  onOpenFragment={onOpenFragment}
+                />
+              ) : (
+                (() => {
+                  const q = qaItem.question;
+                  return (
               <article key={q.id} data-qa-id={q.id} className="relative rounded-[var(--card-radius)]">
                 {/* Question card - glass style */}
                 <div className="qa-card frag-card glass w-full rounded-[var(--card-radius)] p-5 text-center sm:p-6">
@@ -331,7 +456,10 @@ export function QASection({ questions, isOwner, ownerName, editMode, wallUsernam
                   )}
                 </div>
               </article>
-            ))
+                  );
+                })()
+              ),
+            )
           )}
         </div>
       </div>

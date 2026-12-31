@@ -665,3 +665,18 @@ html[data-theme="phone-diary"] .wall-page .hero-actions button:not([class*="bg-p
 html[data-theme="phone-diary"] .wall-page main {
   padding-top: 14px;
 }
+
+/* Reaction emojis stay full colour and crisp on every theme.
+   Simple Black and White grey out rounded pills inside fragment
+   cards, which washed the heart, laugh and heart-hands grey.
+   Selected state reads from the pill fill and ring, never from
+   dulling the emoji. */
+.wall-page .reaction-pill {
+  filter: none !important;
+  opacity: 1 !important;
+}
+.wall-page .reaction-glyph {
+  filter: none !important;
+  opacity: 1 !important;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}

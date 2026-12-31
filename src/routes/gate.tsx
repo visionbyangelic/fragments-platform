@@ -40,7 +40,7 @@ import {
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchLetters, type Letter } from "@/lib/letters";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
-import { fetchReplies } from "@/lib/replies";
+import { fetchRepliedFragments, fetchReplies } from "@/lib/replies";
 import {
   addToCollection,
   createCollection,
@@ -846,6 +846,11 @@ function GatePage() {
     queryKey: ["replies", profileId, entryIds.join(",")],
     queryFn: () => fetchReplies(entryIds).catch(() => new Map()),
     enabled: !!profileId && entryIds.length > 0,
+  });
+  const { data: repliedFragments = [], refetch: refetchRepliedFragments } = useQuery({
+    queryKey: ["replied-fragments", profileId],
+    queryFn: () => fetchRepliedFragments(profileId!).catch(() => []),
+    enabled: !!profileId,
   });
   const { data: allCollectionItems = new Map<string, string[]>(), refetch: refetchAllCollectionItems } = useQuery({
     queryKey: ["all-collection-items", profileId],
@@ -1901,6 +1906,7 @@ function GatePage() {
                         onReacted={() => {
                           refetchReactions();
                           refetchReplies();
+                          refetchRepliedFragments();
                         }}
                         featured={(profile.featured_entry_ids ?? []).includes(entry.id)}
                         onFeature={() => toggleFeatured(entry.id)}
@@ -1920,6 +1926,7 @@ function GatePage() {
             {inboxTab === "questions" && (
               <QASection
                 questions={questions}
+                repliedFragments={repliedFragments}
                 isOwner
                 ownerName={ownerName}
                 editMode
@@ -2044,6 +2051,7 @@ function GatePage() {
                         onReacted={() => {
                           refetchReactions();
                           refetchReplies();
+                          refetchRepliedFragments();
                         }}
                         featured={(profile.featured_entry_ids ?? []).includes(entry.id)}
                         onFeature={() => toggleFeatured(entry.id)}

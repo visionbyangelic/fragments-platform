@@ -33,7 +33,7 @@ import { fetchLatestPoll, type Poll } from "@/lib/polls";
 import { fetchActiveQuiz, fetchQuizSummary, type Quiz } from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
-import { fetchReplies } from "@/lib/replies";
+import { fetchRepliedFragments, fetchReplies, repliedFragmentIsPublic } from "@/lib/replies";
 import { getVisitorId } from "@/lib/visitor";
 import { shareOrCopyLink, wallShareUrl } from "@/lib/share";
 import { parseSocialLinks, showSection } from "@/lib/social";
@@ -620,6 +620,19 @@ function Wall() {
     queryFn: () => fetchReplies(publicEntryIds).catch(() => new Map()),
     enabled: !!profileId && deferredReady && publicEntryIds.length > 0,
   });
+  // Replied-to fragments for the Q/A tab, across the whole
+  // wall, not just the loaded page of fragments.
+  const { data: repliedFragments = [], refetch: refetchRepliedFragments } = useQuery({
+    queryKey: ["replied-fragments", profileId],
+    queryFn: () => fetchRepliedFragments(profileId!).catch(() => []),
+    enabled: !!profileId && deferredReady,
+  });
+  const publicRepliedCount = repliedFragments.filter(repliedFragmentIsPublic).length;
+  function openFragmentFromQa(entryId: string) {
+    setTab("board");
+    scrolledForRef.current = null;
+    setHighlightId(entryId);
+  }
 
   useEffect(() => {
     if (!profileId) return;
@@ -1420,8 +1433,9 @@ function Wall() {
               wallCounts?.fragments ??
               entries.filter((e: Entry) => !e.is_private && e.is_visible).length,
             qa:
-              wallCounts?.qa ??
-              questions.filter((q) => q.answer?.trim() && q.is_published).length,
+              (wallCounts?.qa ??
+                questions.filter((q) => q.answer?.trim() && q.is_published).length) +
+              publicRepliedCount,
           }}
           favouritesOnly={pgFavouritesOnly}
           onToggleFavourites={() => {
@@ -1577,11 +1591,14 @@ function Wall() {
                 onReacted={() => {
                   refetchReactions();
                   refetchReplies();
+                  refetchRepliedFragments();
                 }}
                 onChanged={() => void refetch()}
                 qaNode={
                   <QASection
                     questions={questions}
+                    repliedFragments={repliedFragments}
+                    onOpenFragment={openFragmentFromQa}
                     isOwner={isOwner}
                     ownerName={ownerName}
                               wallUsername={profile.username}
@@ -1785,6 +1802,7 @@ function Wall() {
                     onReacted={() => {
                       refetchReactions();
                       refetchReplies();
+                      refetchRepliedFragments();
                     }}
                     highlighted={highlightId === entry.id}
                     featured={(profile.featured_entry_ids ?? []).includes(entry.id)}
@@ -1894,6 +1912,8 @@ function Wall() {
           <>
             <QASection
               questions={questions}
+              repliedFragments={repliedFragments}
+              onOpenFragment={openFragmentFromQa}
               isOwner={isOwner}
               ownerName={ownerName}
                   wallUsername={profile.username}

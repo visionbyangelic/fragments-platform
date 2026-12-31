@@ -131,13 +131,15 @@ export function ReactionRow({
             aria-label={label}
             aria-pressed={mine}
             title={label}
-            className={`relative inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur transition before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] ${
+            className={`reaction-pill relative inline-flex min-h-9 min-w-11 items-center justify-center rounded-full border px-3 py-1.5 backdrop-blur transition before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
               mine
-                ? "bg-primary text-primary-foreground"
-                : "bg-background/55 hover:bg-background/75"
+                ? "border-transparent bg-primary shadow-md ring-2 ring-primary/50"
+                : "border-foreground/15 bg-background/70 hover:bg-background/90"
             }`}
           >
-            <span aria-hidden>{glyph}</span>
+            <span aria-hidden className="reaction-glyph text-[19px] leading-none">
+              {glyph}
+            </span>
           </button>
         );
       })}
@@ -295,7 +297,7 @@ export function FragmentCard({
     setReplySaving(true);
     try {
       await saveReply(entry.id, replyText);
-      toast.success("Your reply is public on the wall", { id: "fragment-card:Your reply is public on the wall" });
+      toast.success("Your reply is public on the wall and in Q&A", { id: "fragment-card:Your reply is public on the wall" });
       setReplyOpen(false);
       onReacted?.();
     } catch (err) {
@@ -411,6 +413,26 @@ export function FragmentCard({
             />
           )}
 
+          {/* Owner reply, surfaced: the owner sees Reply on
+              their own wall without hunting through edit mode.
+              Visitors never see this control. Private fragments
+              get no public reply. */}
+          {isOwner && !entry.is_private && (
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyText(reply ?? "");
+                  setReplyOpen(!replyOpen);
+                }}
+                aria-expanded={replyOpen}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Reply className="h-3.5 w-3.5" aria-hidden /> {reply ? "Edit reply" : "Reply"}
+              </button>
+            </div>
+          )}
+
           {/* Owner moderation: real buttons, keyboard
               activatable, 44px tap targets. A private fragment
               gets no Hide/Show (it is never on the public wall
@@ -436,18 +458,6 @@ export function FragmentCard({
               {onFeature && !entry.is_private && (
                 <button type="button" onClick={onFeature} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <Pin className="h-3.5 w-3.5" aria-hidden /> {featured ? "Unfeature" : "Feature"}
-                </button>
-              )}
-              {!entry.is_private && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReplyText(reply ?? "");
-                    setReplyOpen(!replyOpen);
-                  }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <Reply className="h-3.5 w-3.5" aria-hidden /> {reply ? "Edit reply" : "Reply"}
                 </button>
               )}
               <button
@@ -478,7 +488,7 @@ export function FragmentCard({
             </div>
           )}
 
-          {isOwner && editMode && replyOpen && (
+          {isOwner && !entry.is_private && replyOpen && (
             <div className="mt-3 space-y-2">
               <textarea
                 value={replyText}
