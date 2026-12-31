@@ -682,6 +682,33 @@ function GatePage() {
     }
   }, [initialised, loading, user, loadError, navigate]);
 
+  // Landing from the recovery-email confirmation link:
+  // /api/recovery-email redirects here with the outcome.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const state = params.get("email");
+    if (!state) return;
+    params.delete("email");
+    const rest = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + (rest ? `?${rest}` : ""),
+    );
+    if (state === "added") {
+      notify.success("Email added. You can reset your password with it now");
+      supabase.auth.refreshSession().then(() => refreshProfile(session));
+    } else if (state === "expired") {
+      notify.error("That link expired. Add your email again for a fresh one");
+    } else if (state === "taken") {
+      notify.error("That email already belongs to another wall");
+    } else {
+      notify.error("That link did not work. Add your email again");
+    }
+    // Runs once on landing; session/refresh are read as they are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.display_name);
@@ -1248,22 +1275,37 @@ function GatePage() {
     }
   }
 
-  // Username-only accounts add a real email here. Supabase
-  // emails a confirmation link to the new address; only after
-  // that tap does it become the sign-in and recovery address.
+  // Username-only accounts add a real email here. Our own
+  // route emails the confirmation link, because Supabase's
+  // email change can demand a tap from the hidden internal
+  // address nobody can read. Only after the tap does the
+  // address become the sign-in and recovery address.
   async function addRecoveryEmail() {
     const email = recoveryEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       notify.error("That email does not look right");
       return;
     }
+    if (!session?.access_token) {
+      notify.error("Sign in again, then add your email");
+      return;
+    }
     setSavingEmail(true);
     try {
-      const { error } = await supabase.auth.updateUser(
-        { email },
-        { emailRedirectTo: `${window.location.origin}/gate` },
-      );
-      if (error) throw error;
+      const res = await fetch("/api/recovery-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        throw new Error(data?.error ?? "Could not add that email");
+      }
       notify.success("Confirmation link sent. Tap it and this email is yours");
       setRecoveryEmail("");
     } catch (err) {

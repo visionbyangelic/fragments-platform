@@ -27,6 +27,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiLoginRouteImport } from './routes/api/login'
 import { Route as ApiNotifyRouteImport } from './routes/api/notify'
 import { Route as ApiOgRouteImport } from './routes/api/og'
+import { Route as ApiRecoveryEmailRouteImport } from './routes/api/recovery-email'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
 import { Route as UsernameFragmentIdRouteImport } from './routes/$username.fragment.$id'
 import { Route as UsernameQaIdRouteImport } from './routes/$username.qa.$id'
@@ -125,6 +126,11 @@ const ApiOgRoute = ApiOgRouteImport.update({
   path: '/api/og',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRecoveryEmailRoute = ApiRecoveryEmailRouteImport.update({
+  id: '/api/recovery-email',
+  path: '/api/recovery-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSignupRoute = ApiSignupRouteImport.update({
   id: '/api/signup',
   path: '/api/signup',
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
+  '/api/recovery-email': typeof ApiRecoveryEmailRoute
   '/api/signup': typeof ApiSignupRoute
   '/$username/fragment/$id': typeof UsernameFragmentIdRoute
   '/$username/qa/$id': typeof UsernameQaIdRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
+  '/api/recovery-email': typeof ApiRecoveryEmailRoute
   '/api/signup': typeof ApiSignupRoute
   '/$username/fragment/$id': typeof UsernameFragmentIdRoute
   '/$username/qa/$id': typeof UsernameQaIdRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/api/login': typeof ApiLoginRoute
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
+  '/api/recovery-email': typeof ApiRecoveryEmailRoute
   '/api/signup': typeof ApiSignupRoute
   '/$username/fragment/$id': typeof UsernameFragmentIdRoute
   '/$username/qa/$id': typeof UsernameQaIdRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/api/login'
     | '/api/notify'
     | '/api/og'
+    | '/api/recovery-email'
     | '/api/signup'
     | '/$username/fragment/$id'
     | '/$username/qa/$id'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/api/login'
     | '/api/notify'
     | '/api/og'
+    | '/api/recovery-email'
     | '/api/signup'
     | '/$username/fragment/$id'
     | '/$username/qa/$id'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/api/login'
     | '/api/notify'
     | '/api/og'
+    | '/api/recovery-email'
     | '/api/signup'
     | '/$username/fragment/$id'
     | '/$username/qa/$id'
@@ -346,6 +358,7 @@ export interface RootRouteChildren {
   ApiLoginRoute: typeof ApiLoginRoute
   ApiNotifyRoute: typeof ApiNotifyRoute
   ApiOgRoute: typeof ApiOgRouteWithChildren
+  ApiRecoveryEmailRoute: typeof ApiRecoveryEmailRoute
   ApiSignupRoute: typeof ApiSignupRoute
   ApiCronDailyDigestRoute: typeof ApiCronDailyDigestRoute
 }
@@ -478,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/recovery-email': {
+      id: '/api/recovery-email'
+      path: '/api/recovery-email'
+      fullPath: '/api/recovery-email'
+      preLoaderRoute: typeof ApiRecoveryEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/signup': {
       id: '/api/signup'
       path: '/api/signup'
@@ -577,6 +597,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLoginRoute: ApiLoginRoute,
   ApiNotifyRoute: ApiNotifyRoute,
   ApiOgRoute: ApiOgRouteWithChildren,
+  ApiRecoveryEmailRoute: ApiRecoveryEmailRoute,
   ApiSignupRoute: ApiSignupRoute,
   ApiCronDailyDigestRoute: ApiCronDailyDigestRoute,
 }
