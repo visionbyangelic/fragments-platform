@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { isInternalEmail } from "@/lib/auth-email";
+import {
+  recoveryEmailHtml,
+  recoveryEmailSubject,
+  recoveryEmailText,
+} from "@/lib/recovery-email-template";
 
 // Recovery email for username-only accounts.
 //
@@ -175,7 +180,7 @@ export const Route = createFileRoute("/api/recovery-email")({
             token_hash: await sha256(linkToken),
             auth_user_id: user.id,
             email: address,
-            expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+            expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
           });
         if (storeError) {
           console.error("[recovery-email] token store failed", storeError);
@@ -195,9 +200,9 @@ export const Route = createFileRoute("/api/recovery-email")({
           body: JSON.stringify({
             from: FROM,
             to: [address],
-            subject: "Confirm your Fragments recovery email",
-            text: `Tap this link to make ${address} the recovery email for your Fragments wall. It works for 24 hours.\n\n${link}\n\nIf you did not ask for this, ignore this email. Nothing changes.`,
-            html: `<p>Tap the button to make <strong>${address}</strong> the recovery email for your Fragments wall. It works for 24 hours.</p><p><a href="${link}" style="display:inline-block;background:#a91458;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Confirm my email</a></p><p>If you did not ask for this, ignore this email. Nothing changes.</p>`,
+            subject: recoveryEmailSubject(),
+            text: recoveryEmailText(link),
+            html: recoveryEmailHtml(link),
           }),
         }).catch(() => null);
         if (!res?.ok) {
