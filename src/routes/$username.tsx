@@ -400,12 +400,11 @@ function Wall() {
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
     };
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(() => setDeferredReady(true), { timeout: 600 });
-      return () => window.cancelIdleCallback?.(id);
-    }
-    const t = setTimeout(() => setDeferredReady(true), 250);
-    return () => clearTimeout(t);
+    let done = false;
+    const ready = () => { if (!done) { done = true; setDeferredReady(true); } };
+    const t = setTimeout(ready, 600);
+    const id = w.requestIdleCallback?.(ready, { timeout: 600 });
+    return () => { clearTimeout(t); if (id !== undefined) window.cancelIdleCallback?.(id); };
   }, []);
 
   const { data: profile, isLoading: profileLoading, isError: profileError, refetch: refetchProfile } = useQuery({
@@ -413,7 +412,9 @@ function Wall() {
     queryFn: () => fetchProfileByUsername(username),
     // Seeded by the loader: no second fetch, no loading card.
     initialData: loaderData?.profile ?? undefined,
+    initialDataUpdatedAt: Date.now(),
     staleTime: 30_000,
+    refetchOnMount: "always",
   });
 
   const profileId = profile?.id;
@@ -995,7 +996,7 @@ function Wall() {
             <span className="study-side-label">Fragments</span>
           </button>
           {qaOn && (
-            <button type="button" onClick={() => setTab("ama")} aria-label="Q&A">
+            <button type="button" onClick={() => { setDeferredReady(true); setTab("ama"); }} aria-label="Q&A">
               <span className="study-button study-button-blue" aria-hidden />
               <span className="study-side-label">Q&amp;A</span>
             </button>
@@ -1021,6 +1022,8 @@ function Wall() {
           username={profile.username}
           isOwner={isOwner || ownerPending}
           bio={profile.bio}
+          currentlyLabel={profile.currently_label}
+          currentlyText={profile.currently_text}
           socialLinks={wallSocialLinks}
           myUsername={myProfile?.username ?? null}
           previewMode={isPreviewVisitor}
@@ -1034,6 +1037,8 @@ function Wall() {
           username={profile.username}
           isOwner={isOwner || ownerPending}
           bio={profile.bio}
+          currentlyLabel={profile.currently_label}
+          currentlyText={profile.currently_text}
           socialLinks={wallSocialLinks}
           avatarUrl={
             profile.timeline_avatar_url && isAvatarUrl(profile.timeline_avatar_url)
@@ -1176,7 +1181,7 @@ function Wall() {
                 type="button"
                 role="tab"
                 aria-selected={effectiveTab === "ama"}
-                onClick={() => setTab("ama")}
+                onClick={() => { setDeferredReady(true); setTab("ama"); }}
                 className={`wall-tab ${effectiveTab === "ama" ? "is-active" : ""}`}
               >
                 <MessageCircleQuestion className="h-4 w-4" aria-hidden />

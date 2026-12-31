@@ -236,7 +236,7 @@ export function ProfileGridHeader({
         {currently && (
           <p className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[13px]">
             <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{currently}</span>
+            <span className="min-w-0 break-words leading-relaxed">{currently}</span>
           </p>
         )}
 

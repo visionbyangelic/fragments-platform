@@ -160,7 +160,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
           {bio?.trim() ||
             "Leave something behind, signed or anonymous."}
         </p>
-        {!isTimeline && (currently || statItems.length > 0) && (
+        {(currently || (!isTimeline && statItems.length > 0)) && (
           <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
             {currently && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-card-foreground">
@@ -168,7 +168,7 @@ export function Hero({ displayName, username, isOwner, onBegin, onSerendipity, b
                 {currently}
               </span>
             )}
-            {statItems.map(([count, label]) => (
+            {!isTimeline && statItems.map(([count, label]) => (
               <span
                 key={label as string}
                 className="inline-flex items-baseline gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[11px] text-card-foreground"

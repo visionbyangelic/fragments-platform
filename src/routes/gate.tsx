@@ -58,9 +58,7 @@ const QRCode = lazy(() => import("react-qr-code"));
 import { parseSocialLinks, showSection, SOCIAL_PLATFORMS, validateSocialUrl, type SocialLink, type WallSections } from "@/lib/social";
 import { FragmentCard } from "@/components/FragmentCard";
 import { QASection } from "@/components/QASection";
-const CreateSheet = lazy(() =>
-  import("@/components/CreateSheet").then((m) => ({ default: m.CreateSheet })),
-);
+import { CreateSheet } from "@/components/CreateSheet";
 import {
   Dialog,
   DialogContent,
@@ -228,7 +226,7 @@ function ClaimWallForm({
         auth_user_id: userId,
         ...(carried ? { theme: carried } : {}),
       });
-      if (newsletterOptIn) {
+      if (newsletterOptIn && visibleEmail(email)) {
         // Consent saves as its own step, so a database that
         // has not run migration 015 yet never blocks claiming.
         try {
@@ -611,6 +609,7 @@ function GatePage() {
     signOut,
   } = useSession();
   const { setTheme } = useTheme();
+  const queryClient = useQueryClient();
   // Restored place. The server paint is the loading screen
   // either way, so reading session storage here cannot
   // mismatch it; the tab only renders once the profile
@@ -829,17 +828,19 @@ function GatePage() {
     return out;
   }
 
-  function refreshAll() {
-    refreshProfile(session);
-    refetch();
-    refetchQuestions();
-    refetchPolls();
-    refetchQuizzes();
-    refetchCapsules();
-    refetchLetters();
-    refetchCollections();
-    refetchReactions();
-    refetchReplies();
+  async function refreshAll() {
+    await Promise.allSettled([
+      queryClient.invalidateQueries({ queryKey: ["capsules", profileId] }),
+      queryClient.invalidateQueries({ queryKey: ["polls", profileId] }),
+      queryClient.invalidateQueries({ queryKey: ["quizzes", profileId] }),
+      queryClient.invalidateQueries({ queryKey: ["letters", profileId] }),
+    ]);
+    await refreshProfile(session);
+    await Promise.allSettled([
+      refetch(), refetchQuestions(), refetchPolls(), refetchQuizzes(),
+      refetchCapsules(), refetchLetters(), refetchCollections(),
+      refetchReactions(), refetchReplies(),
+    ]);
   }
 
   useEffect(() => {
@@ -1228,6 +1229,7 @@ function GatePage() {
   // time it was given, so the record is exact. Turning it
   // off clears both.
   async function toggleNewsletterOptIn(value: boolean) {
+    if (value && !visibleEmail(user?.email)) { notify.error("Add a real email above first. A username-only account has no address for the newsletter."); return; }
     setNewsletterOptIn(value);
     try {
       await updateProfile(profile!.id, {
@@ -1416,7 +1418,7 @@ function GatePage() {
     ...(letters.map((l) => ({
       date: new Date(l.deliver_date),
       label: "Dear Future Me",
-      detail: `Arrives ${new Date(l.deliver_date).toLocaleDateString(undefined, { month: "long", day: "numeric" })}`,
+      detail: `Opens in your wall manager ${new Date(l.deliver_date).toLocaleDateString(undefined, { month: "long", day: "numeric" })}`,
     }))),
   ]
     .filter((m) => m.date > new Date())
@@ -1698,7 +1700,7 @@ function GatePage() {
                           <>
                             <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{l.letter}</p>
                             <p className="mt-2 text-xs text-muted-foreground">
-                              Arrived {new Date(l.deliver_date).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })} · kept private unless you share it
+                              Opened here {new Date(l.deliver_date).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })} · kept private unless you share it
                             </p>
                           </>
                         ) : (
@@ -1841,6 +1843,7 @@ function GatePage() {
                         editMode
                         ownerName={ownerName}
                         reactions={reactionsMap.get(entry.id)}
+                        reactionsEnabled={reactionsEnabled}
                         reply={repliesMap.get(entry.id) ?? null}
                         onReacted={() => {
                           refetchReactions();
@@ -1983,6 +1986,7 @@ function GatePage() {
                         editMode
                         ownerName={ownerName}
                         reactions={reactionsMap.get(entry.id)}
+                        reactionsEnabled={reactionsEnabled}
                         reply={repliesMap.get(entry.id) ?? null}
                         onReacted={() => {
                           refetchReactions();
@@ -2318,15 +2322,13 @@ function GatePage() {
                   Fragments updates and newsletter
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Email me Fragments updates and the newsletter
-                  {visibleEmail(user?.email) ? ` at ${visibleEmail(user?.email)}` : ""}. Off unless
-                  you choose it, and only opted-in addresses are ever
-                  used. This switch saves right away.
+                  {hasRealEmail ? `Email me Fragments updates and the newsletter at ${visibleEmail(user?.email)}. Off unless you choose it, and only opted-in addresses are ever used. This switch saves right away.` : "Add a real email above first. A username-only account has no address the newsletter could go to."}
                 </p>
               </div>
               <Switch
                 id="newsletter-opt-in"
-                checked={newsletterOptIn}
+                checked={hasRealEmail && newsletterOptIn}
+                disabled={!hasRealEmail}
                 onCheckedChange={toggleNewsletterOptIn}
               />
             </div>
@@ -2378,6 +2380,7 @@ function GatePage() {
               return (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => setCreateOpen(true)}
                   aria-label="Create something"
                   className="flex flex-col items-center gap-1 py-3 text-primary"
@@ -2423,7 +2426,6 @@ function GatePage() {
       </nav>
 
       {createOpen && (
-        <Suspense fallback={null}>
           <CreateSheet
             open={createOpen}
         onOpenChange={setCreateOpen}
@@ -2432,7 +2434,6 @@ function GatePage() {
         activePollQuestion={activePoll?.question ?? null}
             activeQuizTitle={activeQuiz?.title ?? null}
           />
-        </Suspense>
       )}
 
       <Dialog

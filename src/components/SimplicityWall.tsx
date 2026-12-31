@@ -14,6 +14,8 @@ interface Props {
   username: string;
   isOwner: boolean;
   bio?: string | null;
+  currentlyLabel?: string | null;
+  currentlyText?: string | null;
   socialLinks?: SocialLink[];
   avatarUrl?: string | null;
   myUsername?: string | null;
@@ -27,6 +29,8 @@ export function SimplicityHeader({
   username,
   isOwner,
   bio,
+  currentlyLabel,
+  currentlyText,
   socialLinks,
   avatarUrl,
   myUsername,
@@ -35,6 +39,7 @@ export function SimplicityHeader({
   onShare,
 }: Props) {
   const name = displayName.trim() || username;
+  const currently = currentlyText?.trim() ? `${currentlyLabel?.trim() || "currently"} ${currentlyText.trim()}` : null;
   return (
     <header className="simplicity-header relative shrink-0">
       <div className="mx-auto w-full max-w-[680px] px-4">
@@ -93,6 +98,7 @@ export function SimplicityHeader({
           {bio?.trim() || "Leave something behind, signed or anonymous."}
         </p>
 
+        {currently && <p className="mt-3 inline-flex max-w-full rounded-full border border-border bg-card px-3 py-1.5 text-[13px] leading-relaxed text-card-foreground">{currently}</p>}
         <SocialLinks links={socialLinks} align="left" />
 
         <div className={`mt-5 grid gap-2.5 ${isOwner || (previewMode && !isOwner) ? "grid-cols-1" : "grid-cols-2"}`}>

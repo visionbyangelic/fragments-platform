@@ -377,3 +377,5 @@ html[data-theme="ufo"] .wall-page .wall-tabs .wall-tab.is-active {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-7px); }
 }
+
+.alien-currently{display:inline-flex;max-width:100%;margin-top:.75rem;padding:.4rem .8rem;border:1px solid rgba(186,255,208,.35);border-radius:999px;background:rgba(3,32,20,.45);color:#eaffef;font-size:13px;line-height:1.5;overflow-wrap:anywhere}

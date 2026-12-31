@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Hourglass, Mail, MessageCircleQuestion, BarChart3, Gamepad2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   profile: Profile;
-  onCreated: () => void;
+  onCreated: () => void | Promise<void>;
   /** The live poll's question, when one is running: a new poll
       closes it, and the owner should hear that before, not after. */
   activePollQuestion?: string | null;
@@ -63,7 +63,8 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
   const [letterText, setLetterText] = useState("");
   const [letterDate, setLetterDate] = useState("");
 
-  const qaOn = showSection(profile.sections, "qa");
+  const [qaOn, setQaOn] = useState(() => showSection(profile.sections, "qa"));
+  useEffect(() => { if (open) setQaOn(showSection(profile.sections, "qa")); }, [open, profile.sections]);
 
   function close() {
     setView("menu");
@@ -105,7 +106,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
       });
       toast.success("Your poll is live on your wall");
       resetPoll();
-      onCreated();
+      await onCreated();
       close();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create the poll");
@@ -132,7 +133,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
       });
       toast.success("Your quiz is live on your wall");
       resetQuiz();
-      onCreated();
+      await onCreated();
       close();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create the quiz");
@@ -148,7 +149,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
       await createCapsule({ profile_id: profile.id, title: capsuleTitle, reveal_date: capsuleDate });
       toast.success("Your time capsule is sealed until its day");
       resetCapsule();
-      onCreated();
+      await onCreated();
       close();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create the capsule");
@@ -164,7 +165,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
       await createLetter({ profile_id: profile.id, letter: letterText, deliver_date: letterDate });
       toast.success("Your letter is sealed until its day");
       resetLetter();
-      onCreated();
+      await onCreated();
       close();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save the letter");
@@ -179,8 +180,9 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
       await updateProfile(profile.id, {
         sections: { ...profile.sections, qa: !qaOn },
       });
+      setQaOn(!qaOn);
       toast.success(qaOn ? "Question box hidden from your wall" : "Question box is back on your wall");
-      onCreated();
+      await onCreated();
       close();
     } catch {
       toast.error("Could not change that");
@@ -212,7 +214,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
                   : view === "capsule"
                   ? "A date and a title. Friends contribute while it is sealed, and it opens itself on the day."
                   : view === "letter"
-                    ? "A private letter to your future self. Heads up: the email doesn't work yet, so no email will arrive. Your letter is saved and will open here, on your dashboard, on the day."
+                    ? "A private letter to your future self. No email is sent: it is saved here and opens in your wall manager on the day."
                     : "Visitors ask, you answer. Switch the question box on or off your wall."}
           </DialogDescription>
         </DialogHeader>
@@ -655,7 +657,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="letter-date">It arrives on</Label>
+              <Label htmlFor="letter-date">It opens here on</Label>
               <Input
                 id="letter-date"
                 type="date"
@@ -664,9 +666,8 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
                 className="bg-background/70"
               />
               <p className="text-xs text-muted-foreground">
-                Heads up: the email doesn't work yet — nothing will be sent
-                to your inbox. Your letter is saved and will open here, on
-                your dashboard, on the day.
+                No email is sent. Your letter is saved here and
+                opens in your wall manager on the day.
               </p>
             </div>
             <Button type="submit" disabled={busy} className="w-full rounded-full">

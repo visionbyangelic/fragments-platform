@@ -391,7 +391,7 @@ export function FragmentCard({
             </div>
           )}
 
-          {reactionsEnabled && (
+          {reactionsEnabled && !entry.is_private && entry.is_visible && (
             <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
           )}
 
@@ -562,7 +562,7 @@ export function FragmentCard({
               </p>
             )}
             <div className="mt-[22px] flex flex-nowrap items-center justify-between gap-3 [&>*:first-child]:mt-0 [&>*:first-child]:flex-nowrap [&>*:first-child_button]:bg-[rgba(20,26,34,0.88)] [&>*:first-child_button]:text-white">
-              {reactionsEnabled ? (
+              {reactionsEnabled && !entry.is_private && entry.is_visible ? (
                 <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
               ) : (
                 <span />

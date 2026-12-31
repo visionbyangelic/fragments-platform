@@ -16,6 +16,8 @@ interface Props {
   username: string;
   isOwner: boolean;
   bio?: string | null;
+  currentlyLabel?: string | null;
+  currentlyText?: string | null;
   socialLinks?: SocialLink[];
   myUsername?: string | null;
   previewMode?: boolean;
@@ -161,6 +163,8 @@ export function AlienHeader({
   username,
   isOwner,
   bio,
+  currentlyLabel,
+  currentlyText,
   socialLinks,
   myUsername,
   previewMode = false,
@@ -170,6 +174,7 @@ export function AlienHeader({
 }: Props) {
   const name = displayName.trim() || username;
   const isUfo = variant === "ufo";
+  const currently = currentlyText?.trim() ? `${currentlyLabel?.trim() || "currently"} ${currentlyText.trim()}` : null;
   return (
     <header className={`alien-header alien-header--${variant} relative shrink-0`}>
       {isUfo ? <UfoScene /> : <AlienScene />}
@@ -220,6 +225,7 @@ export function AlienHeader({
             {bio?.trim() || "Leave something behind, signed or anonymous."}
           </p>
 
+          {currently && <p className="alien-currently">{currently}</p>}
           <SocialLinks links={socialLinks} align="left" />
 
           <div className="alien-actions">
