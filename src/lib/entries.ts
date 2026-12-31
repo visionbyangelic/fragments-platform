@@ -120,19 +120,35 @@ export async function fetchEntriesPage(
   opts: {
     cursor?: { created_at: string; id: string } | null;
     search?: string;
-    featuredId?: string | null;
+    featuredIds?: string[];
     favouritesOnly?: boolean;
   } = {},
 ): Promise<EntriesPage> {
-  const { data, error } = await sb.rpc("fetch_wall_entries_page", {
+  let { data, error } = await sb.rpc("fetch_wall_entries_page", {
     p_profile_id: profileId,
     p_limit: WALL_PAGE_SIZE + 1,
     p_before_created: opts.cursor?.created_at ?? null,
     p_before_id: opts.cursor?.id ?? null,
     p_search: opts.search?.trim() || null,
-    p_featured_id: opts.featuredId ?? null,
+    p_featured_ids: opts.featuredIds ?? [],
     p_favourites_only: opts.favouritesOnly ?? false,
   });
+  if (error) {
+    // Migration 027 not applied yet: the database still has
+    // the one-featured signature. Retry with it so walls keep
+    // loading either side of the migration.
+    const retry = await sb.rpc("fetch_wall_entries_page", {
+      p_profile_id: profileId,
+      p_limit: WALL_PAGE_SIZE + 1,
+      p_before_created: opts.cursor?.created_at ?? null,
+      p_before_id: opts.cursor?.id ?? null,
+      p_search: opts.search?.trim() || null,
+      p_featured_id: opts.featuredIds?.[0] ?? null,
+      p_favourites_only: opts.favouritesOnly ?? false,
+    } as never);
+    data = retry.data;
+    error = retry.error;
+  }
   if (!error) {
     const rows = ((data ?? []) as Entry[]).map((e) => ({
       ...e,

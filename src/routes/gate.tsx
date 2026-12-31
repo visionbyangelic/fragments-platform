@@ -142,10 +142,11 @@ function ClaimWallForm({
   const [touched, setTouched] = useState(Boolean(pending.username));
   const [state, setState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "reserved">("idle");
   const [busy, setBusy] = useState(false);
-  // Newsletter consent: explicit, default off, never bundled
-  // into claiming. The address already lives in Auth; this
-  // records permission to use it for updates (30 Dec 2026).
-  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
+  // Newsletter: on by default for new walls (Angelic,
+  // 31 Dec 2026), shown ticked so unticking is one tap
+  // before claiming. Existing walls keep their stored
+  // choice; nobody who turned it off is flipped back.
+  const [newsletterOptIn, setNewsletterOptIn] = useState(true);
 
   // This form is recovery now, not a step everyone passes
   // through. Username sign-up creates the wall with the
@@ -361,7 +362,7 @@ function ClaimWallForm({
             <span>
               Email me Fragments updates and the newsletter
               <span className="mt-0.5 block text-xs text-[#8a7466]">
-                Optional, off unless you tick it. Turn it off any time in your wall manager.
+                On by default. Untick it, or turn it off any time in your wall manager.
               </span>
             </span>
           </label>
@@ -638,17 +639,17 @@ function GatePage() {
   const [wallOpen, setWallOpen] = useState(true);
   const [approveMode, setApproveMode] = useState(false);
   const [emailNotifications, setEmailNotifications] = useState(true);
-  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
+  const [newsletterOptIn, setNewsletterOptIn] = useState(true);
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
   const [reactionsEnabled, setReactionsEnabled] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
-  // The currently line saves on its own button. Older tagline,
+  // One Save writes the whole Profile form, Currently
+  // included (Angelic, 31 Dec 2026). Older tagline,
   // about and rules values stay stored but are not shown or
   // edited; the introduction is enough.
   const [currentlyLabel, setCurrentlyLabel] = useState("");
   const [currentlyText, setCurrentlyText] = useState("");
-  const [savingExtras, setSavingExtras] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [memoryFilter, setMemoryFilter] = useState<string>("kept");
@@ -666,10 +667,15 @@ function GatePage() {
   // The gate wears the owner's saved look. The theme itself is
   // changed from the wall's palette button or the Themes tab here.
   const savedTheme = isThemeName(profile?.theme) ? profile.theme : "moonlight";
+  // Decorations belong on the wall, not floating over the
+  // theme picker while she is trying to compare tiles
+  // (Angelic, 31 Dec 2026).
   const gateDecorations =
-    parseThemeOverrides(profile?.theme_overrides)?.decorations ??
-    themeDef(savedTheme)?.decorations ??
-    [];
+    tab === "themes"
+      ? []
+      : (parseThemeOverrides(profile?.theme_overrides)?.decorations ??
+        themeDef(savedTheme)?.decorations ??
+        []);
 
   useEffect(() => {
     // Only a settled "nobody is signed in" may bounce to the
@@ -1177,11 +1183,13 @@ function GatePage() {
         // an older saved value says.
         email_notifications: hasRealEmail ? emailNotifications : false,
         custom_prompt: customPrompt.trim() || null,
+        currently_label: currentlyLabel.trim() || null,
+        currently_text: currentlyText.trim() || null,
       });
-      notify.success("Settings saved");
+      notify.success("Saved");
       refreshProfile(session);
     } catch {
-      notify.error("Could not save settings");
+      notify.error("Could not save. Try again.");
     } finally {
       setSaving(false);
     }
@@ -1196,21 +1204,6 @@ function GatePage() {
     }
   }
 
-  async function saveProfileExtras() {
-    setSavingExtras(true);
-    try {
-      await updateProfile(profile!.id, {
-        currently_label: currentlyLabel.trim() || null,
-        currently_text: currentlyText.trim() || null,
-      });
-      notify.success("Currently saved");
-      refreshProfile(session);
-    } catch {
-      notify.error("That needs the database update first. Nothing changed");
-    } finally {
-      setSavingExtras(false);
-    }
-  }
 
   async function copyQuizLink() {
     try {
@@ -1222,11 +1215,25 @@ function GatePage() {
   }
 
   async function toggleFeatured(entryId: string) {
+    const current = profile!.featured_entry_ids ?? [];
+    const removing = current.includes(entryId);
+    if (!removing && current.length >= 5) {
+      notify.error("You can feature up to 5 fragments. Unfeature one first.");
+      return;
+    }
+    const next = removing
+      ? current.filter((id) => id !== entryId)
+      : [...current, entryId];
     try {
       await updateProfile(profile!.id, {
-        featured_entry_id: profile!.featured_entry_id === entryId ? null : entryId,
+        featured_entry_ids: next,
+        featured_entry_id: next[0] ?? null,
       });
-      notify.success(profile!.featured_entry_id === entryId ? "Featured fragment removed" : "Fragment featured on your wall");
+      notify.success(
+        removing
+          ? "Featured fragment removed"
+          : `Fragment featured on your wall (${next.length} of 5)`,
+      );
       refreshProfile(session);
     } catch {
       notify.error("Could not change the featured fragment");
@@ -1895,7 +1902,7 @@ function GatePage() {
                           refetchReactions();
                           refetchReplies();
                         }}
-                        featured={profile.featured_entry_id === entry.id}
+                        featured={(profile.featured_entry_ids ?? []).includes(entry.id)}
                         onFeature={() => toggleFeatured(entry.id)}
                         wallUsername={profile.username}
                         wallTheme={profile.theme}
@@ -2038,7 +2045,7 @@ function GatePage() {
                           refetchReactions();
                           refetchReplies();
                         }}
-                        featured={profile.featured_entry_id === entry.id}
+                        featured={(profile.featured_entry_ids ?? []).includes(entry.id)}
                         onFeature={() => toggleFeatured(entry.id)}
                         wallUsername={profile.username}
                         wallTheme={profile.theme}
@@ -2162,10 +2169,6 @@ function GatePage() {
                 Shown as one line on your wall, like "listening to" and
                 the song. Words only, no player.
               </p>
-              <p className="text-xs text-muted-foreground">
-                This saves on its own button in the bar
-                below, separate from the rest of your settings.
-              </p>
             </div>
             <div className="space-y-3">
               <Label>Find me elsewhere</Label>
@@ -2280,7 +2283,7 @@ function GatePage() {
                 <p className="text-xs text-muted-foreground">
                   New fragments wait hidden in your inbox until you
                   approve them. Nothing goes on your wall until you
-                  choose it. This switch saves right away.
+                  choose it. Saves right away.
                 </p>
               </div>
               <Switch id="approve-mode" checked={approveMode} onCheckedChange={toggleApproveMode} />
@@ -2293,7 +2296,7 @@ function GatePage() {
                   or warmth. Turn it off and the buttons
                   hide everywhere on your wall. Reactions already
                   given are kept and come back if you turn it on.
-                  This switch saves right away.
+                  Saves right away.
                 </p>
               </div>
               <Switch
@@ -2348,7 +2351,7 @@ function GatePage() {
             </div>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <Label htmlFor="email-notifications">Email notifications</Label>
+                <Label htmlFor="email-notifications">Fragment updates</Label>
                 <p className="text-xs text-muted-foreground">
                   {hasRealEmail
                     ? `One email a day from hello@myfragment.link, only on days something lands: new fragments, questions and reactions, sent to ${visibleEmail(user?.email)}.`
@@ -2368,7 +2371,7 @@ function GatePage() {
                   Fragments updates and newsletter
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  {hasRealEmail ? `Email me Fragments updates and the newsletter at ${visibleEmail(user?.email)}. Off unless you choose it, and only opted-in addresses are ever used. This switch saves right away.` : "Add a real email above first. A username-only account has no address the newsletter could go to."}
+                  {hasRealEmail ? `Email me Fragments updates and the newsletter at ${visibleEmail(user?.email)}. On by default for new walls. Turn it off any time. Saves right away.` : "Add a real email above first. A username-only account has no address the newsletter could go to."}
                 </p>
               </div>
               <Switch
@@ -2379,31 +2382,20 @@ function GatePage() {
               />
             </div>
             </section>
-            <div className="glass sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-4xl p-3 shadow-lg">
-              <p aria-live="polite" className="min-w-40 flex-1 px-2 text-xs text-muted-foreground">
-                {settingsDirty || extrasDirty
-                  ? "You have unsaved changes."
-                  : "Everything here is saved."}
-                <span className="block">
-                  Switches marked “saves right away” are already done.
-                </span>
+            <div className="glass sticky bottom-3 z-20 flex items-center gap-3 rounded-full py-2 pl-5 pr-2 shadow-lg">
+              <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                {settingsDirty || extrasDirty ? "Unsaved changes" : "All saved"}
               </p>
               <Button
-                onClick={saveProfileExtras}
-                disabled={savingExtras}
-                variant="secondary"
-                className="min-h-11 rounded-full"
-              >
-                {savingExtras ? "Saving…" : "Save profile extras"}
-              </Button>
-              <Button
                 onClick={saveSettings}
-                disabled={saving}
-                className="min-h-11 rounded-full"
+                disabled={saving || !(settingsDirty || extrasDirty)}
+                className="min-h-11 shrink-0 rounded-full px-6"
               >
-                {saving ? "Saving…" : "Save settings"}
+                {saving ? "Saving…" : "Save"}
               </Button>
             </div>
+            {/* Room to scroll the last fields clear of the save bar. */}
+            <div aria-hidden className="h-24" />
           </div>
         )}
 

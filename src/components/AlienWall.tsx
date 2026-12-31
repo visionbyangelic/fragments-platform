@@ -5,10 +5,10 @@ import { SocialLinks } from "@/components/SocialLinks";
 // Alien and UFO (30 Dec 2026): Angelic approved both previews,
 // so both became real themes. Alien is the calmer first sketch,
 // UFO is the detailed second one with the beam lifting a note.
-// Neither theme takes a profile picture: the little alien is
-// the picture, fixed for everybody, so nobody can change it
-// and no storage is spent on it. The owner's name, handle, bio
-// and social links are still theirs.
+// The little alien is the default picture. On UFO the owner
+// may add their own profile picture instead (Angelic,
+// 31 Dec 2026): it replaces the alien, and removing it
+// brings the alien back. Alien itself stays fixed.
 
 interface Props {
   variant: "alien" | "ufo";
@@ -19,6 +19,8 @@ interface Props {
   currentlyLabel?: string | null;
   currentlyText?: string | null;
   socialLinks?: SocialLink[];
+  /** UFO only: the owner's own picture, replacing the alien. */
+  avatarUrl?: string | null;
   myUsername?: string | null;
   previewMode?: boolean;
   onBegin: () => void;
@@ -166,6 +168,7 @@ export function AlienHeader({
   currentlyLabel,
   currentlyText,
   socialLinks,
+  avatarUrl,
   myUsername,
   previewMode = false,
   onBegin,
@@ -209,7 +212,15 @@ export function AlienHeader({
         <section className="alien-hero">
           <div className="alien-avatar-wrap">
             <div className="alien-avatar">
-              <AlienFace />
+              {isUfo && avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={`${name} profile picture`}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <AlienFace />
+              )}
             </div>
             {isUfo && (
               <>

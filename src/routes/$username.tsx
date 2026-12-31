@@ -61,6 +61,7 @@ import {
   type PublicNote,
 } from "@/lib/public-share";
 import { applyWallpaperForTheme, clearWallpaperImage, isAvatarUrl, isWallpaperUrl } from "@/lib/wallpaper";
+import { DEFAULT_AVATAR_URL } from "@/lib/default-wall";
 import type { Decoration } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -145,7 +146,7 @@ export const Route = createFileRoute("/$username")({
       // leak into the page; the owner refetches once signed in.
       const [firstPage, counts, sharedNote] = await Promise.all([
         fetchEntriesPage(profile.id, {
-          featuredId: profile.featured_entry_id ?? null,
+          featuredIds: profile.featured_entry_ids ?? [],
         }).catch(() => null),
         fetchWallCounts(profile.id).catch(() => null),
         // The shared note behind ?fragment= / ?qa=, public
@@ -520,12 +521,12 @@ function Wall() {
       "entries",
       profileId,
       wallThemeNameEarly === "profile-grid" && pgFavouritesOnly,
-      profile?.featured_entry_id ?? null,
+      (profile?.featured_entry_ids ?? []).join(","),
     ],
     queryFn: ({ pageParam }) =>
       fetchEntriesPage(profileId!, {
         cursor: pageParam,
-        featuredId: profile?.featured_entry_id ?? null,
+        featuredIds: profile?.featured_entry_ids ?? [],
         favouritesOnly:
           wallThemeNameEarly === "profile-grid" && pgFavouritesOnly,
       }),
@@ -996,11 +997,13 @@ function Wall() {
 
   const publicFragments = entries
     .filter((e: Entry) => !e.is_private && (isOwner || e.is_visible))
-    // The featured fragment sits first on the wall.
+    // Featured fragments lead the wall, in the order picked.
     .sort((a: Entry, b: Entry) => {
-      if (a.id === profile.featured_entry_id) return -1;
-      if (b.id === profile.featured_entry_id) return 1;
-      return 0;
+      const rank = (id: string) => {
+        const i = (profile.featured_entry_ids ?? []).indexOf(id);
+        return i === -1 ? 100 : i;
+      };
+      return rank(a.id) - rank(b.id);
     });
 
   const shownFragments = publicFragments;
@@ -1020,14 +1023,24 @@ function Wall() {
       : tab;
 
   async function toggleFeatured(entryId: string) {
+    const current = profile!.featured_entry_ids ?? [];
+    const removing = current.includes(entryId);
+    if (!removing && current.length >= 5) {
+      toast.error("You can feature up to 5 fragments. Unfeature one first.");
+      return;
+    }
+    const next = removing
+      ? current.filter((id) => id !== entryId)
+      : [...current, entryId];
     try {
       await updateProfile(profile!.id, {
-        featured_entry_id: profile!.featured_entry_id === entryId ? null : entryId,
+        featured_entry_ids: next,
+        featured_entry_id: next[0] ?? null,
       });
       toast.success(
-        profile!.featured_entry_id === entryId
+        removing
           ? "Featured fragment removed"
-          : "Fragment featured on your wall",
+          : `Fragment featured on your wall (${next.length} of 5)`,
       );
       refetchProfile();
     } catch {
@@ -1355,6 +1368,13 @@ function Wall() {
           currentlyLabel={profile.currently_label}
           currentlyText={profile.currently_text}
           socialLinks={wallSocialLinks}
+          avatarUrl={
+            profile.timeline_avatar_url &&
+            profile.timeline_avatar_url !== DEFAULT_AVATAR_URL &&
+            isAvatarUrl(profile.timeline_avatar_url)
+              ? profile.timeline_avatar_url
+              : null
+          }
           myUsername={myProfile?.username ?? null}
           previewMode={isPreviewVisitor}
           onBegin={scrollToForm}
@@ -1679,9 +1699,9 @@ function Wall() {
               </div>
             )}
 
-            {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (
+            {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (isTimeline || isScene) && (
               <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : "mb-3 text-left text-[20px] font-semibold leading-tight"}>
-                {isTimeline ? "Signatures" : isScene ? sceneHeading : isSimplicity || isAlien ? "Fragments" : "Fragments"}
+                {isTimeline ? "Signatures" : sceneHeading}
               </h2>
             )}
 
@@ -1767,7 +1787,7 @@ function Wall() {
                       refetchReplies();
                     }}
                     highlighted={highlightId === entry.id}
-                    featured={profile.featured_entry_id === entry.id}
+                    featured={(profile.featured_entry_ids ?? []).includes(entry.id)}
                     onFeature={undefined}
                     wallUsername={profile.username}
                     wallTheme={wallThemeName}
@@ -2005,7 +2025,7 @@ function Wall() {
           leave pill on phones, clear of the Study Panel rail on
           the left. Dismissible for the session. Signed-in visitors go to their own
           wall, the owner never sees it. */}
-      {!isOwner && !ownerPending && !previewMode && !themePreviewActive && (!createDismissed || isSimplicity || isTimeline || isAlien || isScene) && !isProfileGrid && (
+      {!isOwner && !ownerPending && !myProfile && !previewMode && !themePreviewActive && (!createDismissed || isSimplicity || isTimeline || isAlien || isScene) && !isProfileGrid && (
         <div
           className={`visitor-only preview-hide fixed right-3 z-50 flex items-center overflow-hidden rounded-full border shadow-lg transition-[bottom] duration-300 motion-reduce:transition-none sm:bottom-6 sm:right-6 ${
             // Raised only while the sticky Leave pill is showing
@@ -2029,17 +2049,7 @@ function Wall() {
                 : "border-border bg-card text-card-foreground"
           }`}
         >
-          {myProfile ? (
-            <Link
-              to="/$username"
-              params={{ username: myProfile.username }}
-              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 pl-4 text-[13px] font-semibold transition hover:opacity-80 ${isSimplicity || isTimeline || isAlien || isScene ? "pr-4" : "pr-2"}`}
-            >
-              <Sparkles className={`h-4 w-4 ${isSimplicity || isAlien || isScene ? "text-[var(--m-cta,#d93a35)]" : "text-primary"}`} aria-hidden />
-              My wall
-            </Link>
-          ) : (
-            <Link
+          <Link
               to="/signup"
               search={
                 carriedTheme(wallThemeName)
@@ -2051,7 +2061,6 @@ function Wall() {
               <Sparkles className={`h-4 w-4 ${isSimplicity || isAlien || isScene ? "text-[var(--m-cta,#d93a35)]" : "text-primary"}`} aria-hidden />
               Create your wall
             </Link>
-          )}
           {!isSimplicity && !isTimeline && !isAlien && !isScene && (
           <button
             type="button"

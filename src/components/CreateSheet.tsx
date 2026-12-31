@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { Hourglass, Mail, MessageCircleQuestion, BarChart3, Gamepad2, ArrowLeft } from "lucide-react";
+import { Hourglass, Mail, BarChart3, Gamepad2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,8 +16,7 @@ import { createPoll } from "@/lib/polls";
 import { createQuiz, type QuizQuestionInput } from "@/lib/quizzes";
 import { createCapsule } from "@/lib/capsules";
 import { createLetter } from "@/lib/letters";
-import { updateProfile, type Profile } from "@/lib/platform";
-import { showSection } from "@/lib/social";
+import type { Profile } from "@/lib/platform";
 
 interface Props {
   open: boolean;
@@ -31,11 +30,13 @@ interface Props {
   activeQuizTitle?: string | null;
 }
 
-type View = "menu" | "poll" | "quiz" | "capsule" | "letter" | "question";
+type View = "menu" | "poll" | "quiz" | "capsule" | "letter";
 
 // The Create sheet: the middle button of the dashboard. One place to
-// start the things a wall can hold — a poll, a quiz, a time capsule,
-// a letter to your future self, or the question box. Future Me is a
+// start the things a wall can hold: a poll, a quiz, a time capsule,
+// or a letter to your future self. The question box is not created
+// here; it is a wall section switch under Profile, Wall settings
+// (Angelic, 31 Dec 2026: under Create it was pretty weird). Future Me is a
 // placeholder: letters are kept and revealed on the dashboard when
 // their day comes, and the email that would deliver one still waits
 // for the domain.
@@ -63,8 +64,6 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
   const [letterText, setLetterText] = useState("");
   const [letterDate, setLetterDate] = useState("");
 
-  const [qaOn, setQaOn] = useState(() => showSection(profile.sections, "qa"));
-  useEffect(() => { if (open) setQaOn(showSection(profile.sections, "qa")); }, [open, profile.sections]);
 
   function close() {
     setView("menu");
@@ -174,22 +173,6 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
     }
   }
 
-  async function toggleQuestionBox() {
-    setBusy(true);
-    try {
-      await updateProfile(profile.id, {
-        sections: { ...profile.sections, qa: !qaOn },
-      });
-      setQaOn(!qaOn);
-      toast.success(qaOn ? "Question box hidden from your wall" : "Question box is back on your wall");
-      await onCreated();
-      close();
-    } catch {
-      toast.error("Could not change that");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <Dialog
@@ -202,20 +185,18 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
       <DialogContent className="glass max-h-[85dvh] overflow-y-auto border-none sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
-            {view === "menu" ? "Create something" : view === "poll" ? "A poll" : view === "quiz" ? "A quiz" : view === "capsule" ? "A time capsule" : view === "letter" ? "Dear Future Me" : "Question box"}
+            {view === "menu" ? "Create something" : view === "poll" ? "A poll" : view === "quiz" ? "A quiz" : view === "capsule" ? "A time capsule" : "Dear Future Me"}
           </DialogTitle>
           <DialogDescription>
             {view === "menu"
-              ? "What would you like to leave behind?"
+              ? "Pick one to put on your wall."
               : view === "poll"
                 ? "Ask your visitors to vote. Results show after they vote."
                 : view === "quiz"
                   ? "How well do your friends know you? 3 to 10 questions — they play on your wall, you see every score, and you choose whether the leaderboard is public."
                   : view === "capsule"
                   ? "A date and a title. Friends contribute while it is sealed, and it opens itself on the day."
-                  : view === "letter"
-                    ? "A private letter to your future self. No email is sent: it is saved here and opens in your wall manager on the day."
-                    : "Visitors ask, you answer. Switch the question box on or off your wall."}
+                  : "A private letter to your future self. No email is sent: it is saved here and opens in your wall manager on the day."}
           </DialogDescription>
         </DialogHeader>
 
@@ -247,14 +228,6 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
               <p className="mt-1 text-xs text-muted-foreground">How well do you know me?</p>
             </button>
             <button
-              onClick={() => setView("letter")}
-              className="rounded-3xl border border-border bg-background/40 p-5 text-left transition hover:bg-background/70"
-            >
-              <Mail className="mb-3 h-6 w-6 text-primary" aria-hidden />
-              <p className="font-medium">Future me</p>
-              <p className="mt-1 text-xs text-muted-foreground">Write a letter to yourself.</p>
-            </button>
-            <button
               onClick={() => setView("capsule")}
               className="rounded-3xl border border-border bg-background/40 p-5 text-left transition hover:bg-background/70"
             >
@@ -263,12 +236,12 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
               <p className="mt-1 text-xs text-muted-foreground">Save something for later.</p>
             </button>
             <button
-              onClick={() => setView("question")}
+              onClick={() => setView("letter")}
               className="rounded-3xl border border-border bg-background/40 p-5 text-left transition hover:bg-background/70"
             >
-              <MessageCircleQuestion className="mb-3 h-6 w-6 text-primary" aria-hidden />
-              <p className="font-medium">Question box</p>
-              <p className="mt-1 text-xs text-muted-foreground">Invite people to ask you.</p>
+              <Mail className="mb-3 h-6 w-6 text-primary" aria-hidden />
+              <p className="font-medium">Future me</p>
+              <p className="mt-1 text-xs text-muted-foreground">Write a letter to yourself.</p>
             </button>
           </div>
         )}
@@ -676,18 +649,6 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
           </form>
         )}
 
-        {view === "question" && (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              The question box is the Q&A tab on your wall: visitors ask,
-              you answer, and you choose which answers go public.
-              {qaOn ? " It is on your wall right now." : " It is hidden from your wall right now."}
-            </p>
-            <Button onClick={toggleQuestionBox} disabled={busy} className="w-full rounded-full">
-              {busy ? "Please wait…" : qaOn ? "Hide the question box" : "Show the question box"}
-            </Button>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );

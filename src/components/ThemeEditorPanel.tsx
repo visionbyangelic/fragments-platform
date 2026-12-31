@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { MoveHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "@/context/ThemeContext";
 import { useSession } from "@/hooks/use-session";
@@ -15,6 +15,7 @@ import {
 } from "@/lib/fragment-palettes";
 import { updateProfile, type Profile } from "@/lib/platform";
 import { deleteWallpaperByUrl, themeOwnsWallpaper, WALLPAPER_TEXT_COLORS } from "@/lib/wallpaper";
+import { uploadAvatar } from "@/lib/avatar-upload";
 import { loadAllFonts } from "@/lib/fonts";
 import { COVER_PRESETS, TEXT_COVER_MAX, TEXT_COVER_SWATCHES, coverPresetFromValue, coverStyle, encodeTextCover, textCoverFromValue, type CoverPresetName, type TextCoverSwatchName } from "@/lib/covers";
 import { ThemePicker, ThemeSaveBar } from "@/components/ThemePicker";
@@ -143,7 +144,11 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     nonce: number;
   } | null>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
-  const previewChipsRef = useRef<HTMLDivElement>(null);
+  // Swipe is the way through themes (Angelic, 31 Dec 2026):
+  // no arrows, no chips row. A small hint pill teaches the
+  // gesture and fades for good after the first real swipe.
+  const [showSwipeHint, setShowSwipeHint] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const pickerScrollRef = useRef(0);
   const touchXRef = useRef<number | null>(null);
   const previewThemes = useMemo(() => {
@@ -158,6 +163,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
     setPreviewReady(false);
     setPreviewDragDx(0);
     setPreviewSwitch(null);
+    try {
+      setShowSwipeHint(
+        window.localStorage.getItem("fragments-swipe-hint-seen") !== "1",
+      );
+    } catch {
+      setShowSwipeHint(true);
+    }
     setPreviewSession({ theme, key: Date.now() });
     setPreviewTheme(theme);
   }
@@ -177,11 +189,20 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       (from >= 0 && to >= 0 && to < from && !(from === previewThemes.length - 1 && to === 0)
         ? -1
         : 1);
+    setPreviewDragDx(0);
     setPreviewSwitch({ dir: inferred, nonce: Date.now() });
     setPreviewTheme(next);
   }
-  function stepPreview(dir: 1 | -1) {
+  function stepPreview(dir: 1 | -1, viaSwipe = false) {
     if (!previewTheme) return;
+    if (viaSwipe && showSwipeHint) {
+      setShowSwipeHint(false);
+      try {
+        window.localStorage.setItem("fragments-swipe-hint-seen", "1");
+      } catch {
+        /* the hint just shows again next time */
+      }
+    }
     const i = previewThemes.indexOf(previewTheme);
     const next = previewThemes[(i + dir + previewThemes.length) % previewThemes.length];
     choosePreviewTheme(next, dir);
@@ -208,25 +229,13 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       if (!isThemePreviewMessage(event.data)) return;
       if (event.data.type === "ready") setPreviewReady(true);
       if (event.data.type === "drag") setPreviewDragDx(event.data.dx);
-      if (event.data.type === "step") stepPreview(event.data.dir);
+      if (event.data.type === "step") stepPreview(event.data.dir, true);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
     // stepPreview reads the current theme, so rebind per theme.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewSession, previewTheme, previewThemes]);
-  // Keep the current theme chip in sight while swiping.
-  useEffect(() => {
-    const box = previewChipsRef.current;
-    const chip = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!box || !chip) return;
-    box.scrollTo({
-      left: chip.offsetLeft - box.clientWidth / 2 + chip.clientWidth / 2,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
-  }, [previewTheme]);
 
   // No new picture uploads anywhere (Angelic, 30 Dec 2026, to
   // save storage): shared default picture, shared cat cover and
@@ -308,6 +317,28 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       ...u,
       [kind]: kind === "avatar" ? DEFAULT_AVATAR_URL : null,
     }));
+  }
+
+  // UFO profile picture: the alien is the default, an
+  // uploaded picture replaces it, removing brings the
+  // alien back. Draft until Save theme, like the rest.
+  async function handleUfoAvatar(file: File | undefined) {
+    if (!file) return;
+    const userId = session?.user?.id;
+    if (!userId) {
+      toast.error("Sign in again, then add your picture");
+      return;
+    }
+    setUploadingAvatar(true);
+    try {
+      const url = await uploadAvatar(userId, file);
+      setTimelineUrls((u) => ({ ...u, avatar: url }));
+      toast.success("Picture added. Save theme to keep it");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add that picture");
+    } finally {
+      setUploadingAvatar(false);
+    }
   }
 
   // Covers are preset artworks, not uploads. Picking one is
@@ -643,7 +674,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
       </section>
       )}
 
-      {(draftTheme === "timeline" || draftTheme === "profile-grid" || draftTheme === "simplicity" || draftTheme === "simple-white") && (
+      {(draftTheme === "timeline" || draftTheme === "simplicity" || draftTheme === "simple-white") && (
         <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
           <p className="text-sm font-medium">{draftTheme === "timeline" ? "Cover and picture" : "Profile picture"}</p>
           <p className="text-xs text-muted-foreground">
@@ -773,6 +804,57 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 className="rounded-full"
               >
                 Use default picture
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      {draftTheme === "ufo" && (
+        <div className="space-y-3 rounded-3xl border border-border bg-background/40 p-4">
+          <p className="text-sm font-medium">Profile picture</p>
+          <p className="text-xs text-muted-foreground">
+            The alien is your picture by default. Add your own
+            and it takes the alien's place. Remove it and the
+            alien comes back. Your picture is shrunk small
+            before it is stored.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {timelineUrls.avatar && timelineUrls.avatar !== DEFAULT_AVATAR_URL ? (
+              <img
+                src={timelineUrls.avatar}
+                alt="Your profile picture"
+                className="h-14 w-14 rounded-full object-cover"
+              />
+            ) : (
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-emerald-300/20 text-xs font-semibold text-emerald-200">
+                Alien
+              </span>
+            )}
+            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">
+              {uploadingAvatar
+                ? "Adding…"
+                : timelineUrls.avatar && timelineUrls.avatar !== DEFAULT_AVATAR_URL
+                  ? "Change picture"
+                  : "Add your picture"}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                disabled={uploadingAvatar}
+                onChange={(e) => {
+                  void handleUfoAvatar(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {timelineUrls.avatar && timelineUrls.avatar !== DEFAULT_AVATAR_URL ? (
+              <Button
+                variant="ghost"
+                onClick={() => setTimelineUrls((u) => ({ ...u, avatar: null }))}
+                className="rounded-full"
+              >
+                Remove, back to alien
               </Button>
             ) : null}
           </div>
@@ -989,7 +1071,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
             if (touchXRef.current === null) return;
             const dx = e.changedTouches[0].clientX - touchXRef.current;
             touchXRef.current = null;
-            if (Math.abs(dx) > 56) stepPreview(dx < 0 ? 1 : -1);
+            if (Math.abs(dx) > 56) stepPreview(dx < 0 ? 1 : -1, true);
           }}
         >
           <div className="flex items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -997,7 +1079,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
               type="button"
               onClick={closePreview}
               aria-label="Close preview"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10"
             >
               <X className="h-5 w-5" aria-hidden />
             </button>
@@ -1008,9 +1090,6 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                   <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold">Saved</span>
                 )}
               </p>
-              <p className="truncate text-xs text-white/60">
-                Swipe your wall to try themes. Not saved yet
-              </p>
             </div>
             <div className="flex shrink-0 rounded-full bg-white/10 p-1" role="group" aria-label="Preview as">
               {(["visitor", "owner"] as const).map((mode) => (
@@ -1019,7 +1098,7 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                   type="button"
                   aria-pressed={previewAs === mode}
                   onClick={() => setPreviewAs(mode)}
-                  className={`min-h-9 rounded-full px-3 text-[13px] font-semibold capitalize ${previewAs === mode ? "bg-white text-black" : "text-white/70"}`}
+                  className={`min-h-8 rounded-full px-2.5 text-xs font-semibold capitalize ${previewAs === mode ? "bg-white text-black" : "text-white/70"}`}
                 >
                   {mode}
                 </button>
@@ -1080,25 +1159,28 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                 )}
               </div>
             )}
+            <div
+              aria-hidden={!showSwipeHint}
+              className={`pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-black/70 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition-opacity duration-500 ${
+                showSwipeHint ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              <MoveHorizontal
+                className="theme-preview-hint-icon h-4 w-4"
+                aria-hidden
+              />
+              Swipe to try themes
+            </div>
           </div>
           <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => stepPreview(-1)}
-                aria-label="Previous theme"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden />
-              </button>
-              <button
+            <button
                 type="button"
                 disabled={saving || previewTheme === savedTheme}
                 onClick={async () => {
                   await handleSave(previewTheme);
                   closePreview();
                 }}
-                className="min-h-11 flex-1 rounded-full bg-white px-5 text-sm font-bold text-black disabled:opacity-50"
+                className="min-h-11 w-full rounded-full bg-white px-5 text-sm font-bold text-black disabled:opacity-50"
               >
                 {previewTheme === savedTheme
                   ? "This is your saved theme"
@@ -1106,28 +1188,6 @@ export function ThemeEditorPanel({ profile, onSaved, onPreviewDecorations }: Pro
                     ? "Saving…"
                     : "Use this theme"}
               </button>
-              <button
-                type="button"
-                onClick={() => stepPreview(1)}
-                aria-label="Next theme"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <div ref={previewChipsRef} className="mt-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="All themes">
-              {previewThemes.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={t === previewTheme}
-                  onClick={() => choosePreviewTheme(t)}
-                  className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold ${t === previewTheme ? "bg-white text-black" : "bg-white/10 text-white/75"}`}
-                >
-                  {themeLabel(t)}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       )}

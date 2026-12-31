@@ -12,7 +12,31 @@ import {
   type ThemeName,
 } from "@/lib/themes";
 import { buildCustomThemeVars, type CustomTheme } from "@/lib/custom-theme";
-import { Check, Eye, Paintbrush, Search } from "lucide-react";
+import {
+  AtSign,
+  BookOpen,
+  CakeSlice,
+  Camera,
+  Cat,
+  Check,
+  Disc3,
+  Eye,
+  Flame,
+  Flower,
+  Flower2,
+  GraduationCap,
+  LampDesk,
+  Mail,
+  Newspaper,
+  Paintbrush,
+  Rocket,
+  Search,
+  Shell,
+  Smartphone,
+  Sparkles,
+  Terminal,
+  type LucideIcon,
+} from "lucide-react";
 import { useState, type CSSProperties } from "react";
 
 interface Props {
@@ -55,7 +79,7 @@ function StateBadge({ state }: { state: TileState }) {
   const label = state === "current" ? "Current" : state === "previewing" ? "Previewing" : "Saved";
   return (
     <span
-      className={`absolute left-1.5 top-1.5 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow ${
+      className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
         state === "saved"
           ? "bg-background/90 text-foreground"
           : "bg-primary text-primary-foreground"
@@ -67,8 +91,33 @@ function StateBadge({ state }: { state: TileState }) {
   );
 }
 
-// One miniature wall, compact: the theme's real CSS variables
-// behind a small fragment card, name underneath.
+// One miniature wall per theme, recognisable at a glance:
+// the theme's own colours and type, its mascot cue large,
+// the owner's name, one short fragment that fits whole.
+// No fake bio line, nothing truncated, nothing spilling
+// over the name row below (Angelic, 31 Dec 2026: the old
+// tiles all looked the same and the words overlapped).
+const THEME_CUES: Record<string, LucideIcon> = {
+  simplicity: Cat,
+  "simple-white": Cat,
+  "study-panel": GraduationCap,
+  timeline: AtSign,
+  "profile-grid": Camera,
+  ufo: Rocket,
+  "fragments-post": Mail,
+  "fragments-reef": Shell,
+  "fragments-garden": Flower2,
+  "fragments-desk": LampDesk,
+  "fragments-bakery": CakeSlice,
+  "fragments-camp": Flame,
+  "fragments-records": Disc3,
+  "fragments-times": Newspaper,
+  "phone-diary": Smartphone,
+  sakura: Flower,
+  library: BookOpen,
+  "tech-terminal": Terminal,
+};
+
 function Preview({
   name,
   cardStyle,
@@ -80,54 +129,49 @@ function Preview({
   vars?: CSSProperties;
   ownerName?: string;
 }) {
+  const Cue = THEME_CUES[name] ?? Sparkles;
   return (
     <div data-theme={name} data-card-style={cardStyle} style={vars}>
       <div
-        className="h-[104px] px-2 pb-2 pt-7 sm:h-[116px]"
+        className="relative h-[136px] overflow-hidden px-3 pb-3 pt-3"
         style={{
           backgroundImage: "var(--gradient-aura), var(--gradient-sanctuary)",
           backgroundSize: "var(--wall-pattern-size, auto), auto",
         }}
       >
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p
+              className="truncate font-serif text-[15px] font-semibold leading-tight"
+              style={{ color: "var(--foreground)" }}
+            >
+              {ownerName?.trim() || "Your wall"}
+            </p>
+            <p
+              className="mt-0.5 text-[10px] leading-tight opacity-70"
+              style={{ color: "var(--foreground)" }}
+            >
+              Leave a fragment
+            </p>
+          </div>
           <span
             aria-hidden
-            className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[9px] font-bold"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
             style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
           >
-            {(ownerName?.trim() || "Y").charAt(0).toUpperCase()}
+            <Cue className="h-6 w-6" />
           </span>
-          <p
-            className="min-w-0 truncate font-serif text-[13px] leading-tight"
-            style={{ color: "var(--foreground)" }}
-          >
-            {ownerName?.trim() || "Your wall"}
-          </p>
         </div>
-        <p
-          className="mt-1 truncate text-[9px] leading-tight opacity-70"
-          style={{ color: "var(--foreground)" }}
-        >
-          Leave something behind, signed or anonymous.
-        </p>
         <div
-          className="frag-card mt-1.5 p-1.5"
+          className="frag-card mt-3 p-2.5"
           style={{
             background: "var(--frag-blush)",
             color: "var(--frag-foreground)",
             borderRadius: "var(--card-radius)",
           }}
         >
-          <p className="truncate font-serif text-[11px] leading-snug">A kind word lives here</p>
-        </div>
-        <div
-          className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[9px] font-medium"
-          style={{
-            background: "var(--primary)",
-            color: "var(--primary-foreground)",
-          }}
-        >
-          Leave a fragment
+          <p className="font-serif text-[12px] leading-snug">A kind word lives here</p>
+          <p className="mt-1 text-[10px] italic leading-none opacity-70">signed, or anonymous</p>
         </div>
       </div>
     </div>
@@ -166,17 +210,18 @@ function LayoutTile({
         selected ? "ring-primary" : "ring-transparent hover:ring-border"
       }`}
     >
-      <StateBadge state={state} />
       <div className="pointer-events-none">
         <Preview name={previewTheme.name} cardStyle={previewTheme.cardStyle} ownerName={ownerName} />
       </div>
-      <div className="flex items-center justify-between gap-1 bg-card px-2 py-1.5">
-        <p className="min-w-0 truncate text-xs font-medium leading-tight">{layout.label}</p>
-        {selected && (
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Check className="h-2.5 w-2.5" />
+      <div className="flex min-h-11 items-center justify-between gap-2 bg-card px-3 py-2">
+        <p className="min-w-0 text-sm font-semibold leading-tight">{layout.label}</p>
+        {state ? (
+          <StateBadge state={state} />
+        ) : selected ? (
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Check className="h-3 w-3" />
           </span>
-        )}
+        ) : null}
       </div>
       <span className="sr-only">{layout.blurb}</span>
     </button>
@@ -361,7 +406,7 @@ export function ThemePicker({
               <p className="mb-2 mt-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 Your current look
               </p>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 <LayoutTile
                   layout={{
                     id: pinnedSaved.name,
@@ -374,7 +419,7 @@ export function ThemePicker({
                   state={stateFor(pinnedSaved.name, value, saved)}
                   onClick={() => (onPreview ? onPreview(pinnedSaved.name as ThemeName) : onChange(pinnedSaved.name as ThemeName))}
                 />
-                <p className="col-span-2 self-center text-xs leading-relaxed text-muted-foreground sm:col-span-3">
+                <p className="self-center text-xs leading-relaxed text-muted-foreground">
                   {pinnedSaved.label} is the look your wall already
                   wears. It stays yours exactly as it is; tap it any
                   time to come back to it.
@@ -385,7 +430,7 @@ export function ThemePicker({
           <p className={`mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground ${simple ? "mt-0" : "mt-6"}`}>
             Layouts
           </p>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {shownLayouts.map((layout) => {
               const previewTheme = layout.theme ? themeDef(layout.theme) : undefined;
               if (!previewTheme) return null;

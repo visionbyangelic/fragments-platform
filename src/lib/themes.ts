@@ -935,6 +935,11 @@ export const PICKER_HIDDEN_THEMES: string[] = [
   // Hidden only: walls already wearing one keep rendering
   // and their owner keeps it pinned in the picker.
   "alien",
+  // Instagram deleted from the picker at Angelic's word on
+  // 31 Dec 2026, reversing the earlier keep. Hidden only:
+  // a wall already wearing it keeps rendering and its
+  // owner keeps it pinned, like the other scrapped themes.
+  "profile-grid",
   "aquarium",
   "strawberry-lemonade",
   "retro-arcade",
@@ -960,7 +965,6 @@ const THEME_LAYOUT_ORDER: string[] = [
   "simple-white",
   "study-panel",
   "timeline",
-  "profile-grid",
   "ufo",
   "fragments-post",
   "fragments-reef",

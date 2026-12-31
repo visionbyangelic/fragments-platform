@@ -151,9 +151,11 @@ export const Route = createFileRoute("/api/signup")({
         const userId = created.user.id;
 
         // The wall is born with the account. Display name
-        // starts as the username they picked; newsletter
-        // consent stays off (the column default) because
-        // sign-up never asked. The username unique constraint
+        // starts as the username they picked. Fragment
+        // updates and the newsletter start on (Angelic,
+        // 31 Dec 2026); both turn off in the wall manager,
+        // and a username-only wall has no real address
+        // until its owner adds one. The username unique constraint
         // is the last word in a race: whoever inserts first
         // owns the name, and the loser's account is removed
         // again so no half-made sign-in is left behind.
@@ -170,6 +172,9 @@ export const Route = createFileRoute("/api/signup")({
           timeline_banner_url: NEW_WALL_BANNER,
           timeline_avatar_url: NEW_WALL_AVATAR,
           reactions_enabled: NEW_WALL_REACTIONS_ENABLED,
+          email_notifications: true,
+          newsletter_opt_in: true,
+          newsletter_opt_in_at: new Date().toISOString(),
         });
         let profileCreated = !profileError;
         if (profileError) {

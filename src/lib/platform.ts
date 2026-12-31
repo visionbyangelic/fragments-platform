@@ -68,6 +68,8 @@ export type Profile = {
   sections: WallSections;
   qotd: string | null;
   featured_entry_id: string | null;
+  /** Up to five featured fragments, in the order picked. */
+  featured_entry_ids: string[];
   suspended: boolean;
   is_platform_admin: boolean;
   auth_user_id: string | null;
@@ -166,6 +168,7 @@ const PUBLIC_PROFILE_COLUMNS_WITH_APPROVE = `${PUBLIC_PROFILE_COLUMNS}, approve_
 const PUBLIC_PROFILE_COLUMNS_FULL = `${PUBLIC_PROFILE_COLUMNS_WITH_APPROVE}, currently_label, currently_text`;
 const PUBLIC_PROFILE_COLUMNS_TIMELINE = `${PUBLIC_PROFILE_COLUMNS_FULL}, timeline_banner_url, timeline_avatar_url`;
 const PUBLIC_PROFILE_COLUMNS_REACTIONS = `${PUBLIC_PROFILE_COLUMNS_TIMELINE}, reactions_enabled`;
+const PUBLIC_PROFILE_COLUMNS_FEATURED = `${PUBLIC_PROFILE_COLUMNS_REACTIONS}, featured_entry_ids`;
 
 function asProfile(row: Record<string, unknown> | null): Profile | null {
   if (!row) return null;
@@ -185,6 +188,11 @@ function asProfile(row: Record<string, unknown> | null): Profile | null {
     is_platform_admin: false,
     auth_user_id: null,
     ...row,
+    featured_entry_ids: Array.isArray(row.featured_entry_ids)
+      ? (row.featured_entry_ids as string[]).slice(0, 5)
+      : row.featured_entry_id
+        ? [row.featured_entry_id as string]
+        : [],
   } as Profile;
 }
 
@@ -194,6 +202,7 @@ export async function fetchProfileByUsername(username: string): Promise<Profile 
   // the columns that have always existed, and its error, if it
   // still fails, is the real one and surfaces honestly.
   for (const columns of [
+    PUBLIC_PROFILE_COLUMNS_FEATURED,
     PUBLIC_PROFILE_COLUMNS_REACTIONS,
     PUBLIC_PROFILE_COLUMNS_TIMELINE,
     PUBLIC_PROFILE_COLUMNS_FULL,
@@ -300,7 +309,7 @@ export async function updateProfile(
   patch: Partial<
     Pick<
       Profile,
-      "display_name" | "tagline" | "about" | "rules" | "currently_label" | "currently_text" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "timeline_banner_url" | "timeline_avatar_url" | "wall_open" | "approve_mode" | "email_notifications" | "newsletter_opt_in" | "newsletter_opt_in_at" | "custom_prompt" | "reactions_enabled" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id"
+      "display_name" | "tagline" | "about" | "rules" | "currently_label" | "currently_text" | "theme" | "custom_theme" | "theme_overrides" | "wallpaper_url" | "wallpaper_text_color" | "timeline_banner_url" | "timeline_avatar_url" | "wall_open" | "approve_mode" | "email_notifications" | "newsletter_opt_in" | "newsletter_opt_in_at" | "custom_prompt" | "reactions_enabled" | "suspended" | "bio" | "social_links" | "sections" | "qotd" | "featured_entry_id" | "featured_entry_ids"
     >
   >, // custom_prompt is the owner's ask line, shown to every visitor.
 ): Promise<void> {
