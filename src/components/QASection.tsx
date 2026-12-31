@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SenderMark } from "@/components/SenderMark";
 import { undoableDelete } from "@/lib/undoable-delete";
 import type { CustomTheme } from "@/lib/custom-theme";
+import { qaShareUrl } from "@/lib/share";
 
 interface Props {
   questions: Question[];
@@ -74,7 +75,7 @@ function ShareCardButton({
         onAction={async (theme, action, style) =>
           (await import("@/lib/share-card")).shareAnswerCard(input, { theme, size: "compact", customTheme, action, style })
         }
-        linkUrl={`https://www.myfragment.link/${wallUsername}?qa=${question.id}`}
+        linkUrl={qaShareUrl(wallUsername, question.id)}
         linkTitle={`Ask ${ownerName} anything`}
         linkText={`Ask ${ownerName} a question, signed or anonymous.`}
           />

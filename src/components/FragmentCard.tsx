@@ -34,6 +34,7 @@ import {
 import { deleteReply, saveReply } from "@/lib/replies";
 import { getVisitorId } from "@/lib/visitor";
 import type { Collection } from "@/lib/collections";
+import { fragmentShareUrl } from "@/lib/share";
 
 interface Props {
   entry: Entry;
@@ -197,7 +198,7 @@ function FragmentShareButton({
         onAction={async (theme, action, style) =>
           (await import("@/lib/share-card")).shareFragmentCard(input, { theme, size: "compact", customTheme, action, style })
         }
-        linkUrl={`https://www.myfragment.link/${wallUsername}?fragment=${entryId}`}
+        linkUrl={fragmentShareUrl(wallUsername, entryId)}
         linkTitle={`A fragment for ${ownerName}`}
         linkText={`Leave ${ownerName} a fragment, signed or anonymous.`}
           />

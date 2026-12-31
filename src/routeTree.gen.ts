@@ -28,6 +28,8 @@ import { Route as ApiLoginRouteImport } from './routes/api/login'
 import { Route as ApiNotifyRouteImport } from './routes/api/notify'
 import { Route as ApiOgRouteImport } from './routes/api/og'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
+import { Route as UsernameFragmentIdRouteImport } from './routes/$username.fragment.$id'
+import { Route as UsernameQaIdRouteImport } from './routes/$username.qa.$id'
 import { Route as ApiCronDailyDigestRouteImport } from './routes/api/cron.daily-digest'
 import { Route as ApiOgUsernameRouteImport } from './routes/api/og.$username'
 import { Route as ApiOgFragmentUsernameIdRouteImport } from './routes/api/og.fragment.$username.$id'
@@ -128,6 +130,16 @@ const ApiSignupRoute = ApiSignupRouteImport.update({
   path: '/api/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsernameFragmentIdRoute = UsernameFragmentIdRouteImport.update({
+  id: '/fragment/$id',
+  path: '/fragment/$id',
+  getParentRoute: () => UsernameRoute,
+} as any)
+const UsernameQaIdRoute = UsernameQaIdRouteImport.update({
+  id: '/qa/$id',
+  path: '/qa/$id',
+  getParentRoute: () => UsernameRoute,
+} as any)
 const ApiCronDailyDigestRoute = ApiCronDailyDigestRouteImport.update({
   id: '/api/cron/daily-digest',
   path: '/api/cron/daily-digest',
@@ -151,7 +163,7 @@ const ApiOgQaUsernameIdRoute = ApiOgQaUsernameIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/$username': typeof UsernameRoute
+  '/$username': typeof UsernameRouteWithChildren
   '/anonymous-message-link': typeof AnonymousMessageLinkRoute
   '/ask-me-anything-link': typeof AskMeAnythingLinkRoute
   '/faq': typeof FaqRoute
@@ -169,6 +181,8 @@ export interface FileRoutesByFullPath {
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/$username/fragment/$id': typeof UsernameFragmentIdRoute
+  '/$username/qa/$id': typeof UsernameQaIdRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
   '/api/og/fragment/$username/$id': typeof ApiOgFragmentUsernameIdRoute
@@ -176,7 +190,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/$username': typeof UsernameRoute
+  '/$username': typeof UsernameRouteWithChildren
   '/anonymous-message-link': typeof AnonymousMessageLinkRoute
   '/ask-me-anything-link': typeof AskMeAnythingLinkRoute
   '/faq': typeof FaqRoute
@@ -194,6 +208,8 @@ export interface FileRoutesByTo {
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/$username/fragment/$id': typeof UsernameFragmentIdRoute
+  '/$username/qa/$id': typeof UsernameQaIdRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
   '/api/og/fragment/$username/$id': typeof ApiOgFragmentUsernameIdRoute
@@ -202,7 +218,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/$username': typeof UsernameRoute
+  '/$username': typeof UsernameRouteWithChildren
   '/anonymous-message-link': typeof AnonymousMessageLinkRoute
   '/ask-me-anything-link': typeof AskMeAnythingLinkRoute
   '/faq': typeof FaqRoute
@@ -220,6 +236,8 @@ export interface FileRoutesById {
   '/api/notify': typeof ApiNotifyRoute
   '/api/og': typeof ApiOgRouteWithChildren
   '/api/signup': typeof ApiSignupRoute
+  '/$username/fragment/$id': typeof UsernameFragmentIdRoute
+  '/$username/qa/$id': typeof UsernameQaIdRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/og/$username': typeof ApiOgUsernameRoute
   '/api/og/fragment/$username/$id': typeof ApiOgFragmentUsernameIdRoute
@@ -247,6 +265,8 @@ export interface FileRouteTypes {
     | '/api/notify'
     | '/api/og'
     | '/api/signup'
+    | '/$username/fragment/$id'
+    | '/$username/qa/$id'
     | '/api/cron/daily-digest'
     | '/api/og/$username'
     | '/api/og/fragment/$username/$id'
@@ -272,6 +292,8 @@ export interface FileRouteTypes {
     | '/api/notify'
     | '/api/og'
     | '/api/signup'
+    | '/$username/fragment/$id'
+    | '/$username/qa/$id'
     | '/api/cron/daily-digest'
     | '/api/og/$username'
     | '/api/og/fragment/$username/$id'
@@ -297,6 +319,8 @@ export interface FileRouteTypes {
     | '/api/notify'
     | '/api/og'
     | '/api/signup'
+    | '/$username/fragment/$id'
+    | '/$username/qa/$id'
     | '/api/cron/daily-digest'
     | '/api/og/$username'
     | '/api/og/fragment/$username/$id'
@@ -305,7 +329,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  UsernameRoute: typeof UsernameRoute
+  UsernameRoute: typeof UsernameRouteWithChildren
   AnonymousMessageLinkRoute: typeof AnonymousMessageLinkRoute
   AskMeAnythingLinkRoute: typeof AskMeAnythingLinkRoute
   FaqRoute: typeof FaqRoute
@@ -461,6 +485,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$username/fragment/$id': {
+      id: '/$username/fragment/$id'
+      path: '/fragment/$id'
+      fullPath: '/$username/fragment/$id'
+      preLoaderRoute: typeof UsernameFragmentIdRouteImport
+      parentRoute: typeof UsernameRoute
+    }
+    '/$username/qa/$id': {
+      id: '/$username/qa/$id'
+      path: '/qa/$id'
+      fullPath: '/$username/qa/$id'
+      preLoaderRoute: typeof UsernameQaIdRouteImport
+      parentRoute: typeof UsernameRoute
+    }
     '/api/cron/daily-digest': {
       id: '/api/cron/daily-digest'
       path: '/api/cron/daily-digest'
@@ -492,6 +530,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface UsernameRouteChildren {
+  UsernameFragmentIdRoute: typeof UsernameFragmentIdRoute
+  UsernameQaIdRoute: typeof UsernameQaIdRoute
+}
+
+const UsernameRouteChildren: UsernameRouteChildren = {
+  UsernameFragmentIdRoute: UsernameFragmentIdRoute,
+  UsernameQaIdRoute: UsernameQaIdRoute,
+}
+
+const UsernameRouteWithChildren = UsernameRoute._addFileChildren(
+  UsernameRouteChildren,
+)
+
 interface ApiOgRouteChildren {
   ApiOgUsernameRoute: typeof ApiOgUsernameRoute
   ApiOgFragmentUsernameIdRoute: typeof ApiOgFragmentUsernameIdRoute
@@ -508,7 +560,7 @@ const ApiOgRouteWithChildren = ApiOgRoute._addFileChildren(ApiOgRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  UsernameRoute: UsernameRoute,
+  UsernameRoute: UsernameRouteWithChildren,
   AnonymousMessageLinkRoute: AnonymousMessageLinkRoute,
   AskMeAnythingLinkRoute: AskMeAnythingLinkRoute,
   FaqRoute: FaqRoute,

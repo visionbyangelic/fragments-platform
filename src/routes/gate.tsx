@@ -53,7 +53,7 @@ import {
 import { getVisitorId } from "@/lib/visitor";
 import { supabase } from "@/integrations/supabase/client";
 import { isInternalEmail, visibleEmail } from "@/lib/auth-email";
-import { canNativeShare, shareOrCopyLink } from "@/lib/share";
+import { canNativeShare, quizShareUrl, shareOrCopyLink, wallShareUrl } from "@/lib/share";
 const QRCode = lazy(() => import("react-qr-code"));
 import { parseSocialLinks, showSection, SOCIAL_PLATFORMS, validateSocialUrl, type SocialLink, type WallSections } from "@/lib/social";
 import { FragmentCard } from "@/components/FragmentCard";
@@ -1064,7 +1064,7 @@ function GatePage() {
     );
   }
 
-  const wallUrl = `${window.location.origin}/${profile.username}`;
+  const wallUrl = wallShareUrl(profile.username);
   const ownerName = profile.display_name.trim() || profile.username;
   // Username-only accounts have a hidden internal address that
   // receives no mail, so anything emailed is off for them until
@@ -1186,7 +1186,7 @@ function GatePage() {
 
   async function copyQuizLink() {
     try {
-      await navigator.clipboard.writeText(`${wallUrl}#quiz`);
+      await navigator.clipboard.writeText(quizShareUrl(profile!.username));
       notify.success("Quiz link copied");
     } catch {
       notify.error("Copy failed, long-press the link instead");
@@ -1562,7 +1562,7 @@ function GatePage() {
                   <div className="rounded-3xl bg-white p-3 shadow-sm">
                     <Suspense fallback={<div className="h-28 w-28" aria-hidden />}>
                       <QRCode
-                        value={`https://myfragment.link/${profile.username}`}
+                        value={wallUrl}
                         size={112}
                         role="img"
                         aria-label={`QR code for myfragment.link/${profile.username}`}

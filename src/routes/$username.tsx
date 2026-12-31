@@ -32,7 +32,7 @@ import { fetchCapsules, type Capsule } from "@/lib/capsules";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
 import { fetchReplies } from "@/lib/replies";
 import { getVisitorId } from "@/lib/visitor";
-import { shareOrCopyLink } from "@/lib/share";
+import { shareOrCopyLink, wallShareUrl } from "@/lib/share";
 import { parseSocialLinks, showSection } from "@/lib/social";
 import { fetchProfileByUsername, reportWall, updateProfile, USERNAME_RE } from "@/lib/platform";
 import { readOwnWallHint, useSession } from "@/hooks/use-session";
@@ -936,7 +936,7 @@ function Wall() {
   async function shareWall() {
     try {
       const done = await shareOrCopyLink(
-        `${window.location.origin}/${profile!.username}`,
+        wallShareUrl(profile!.username),
         `${ownerName} on Fragments`,
       );
       if (done === "copied") toast.success("Wall link copied");
@@ -1079,7 +1079,7 @@ function Wall() {
           onCopyLink={async () => {
             try {
               await navigator.clipboard.writeText(
-                `${window.location.origin}/${profile.username}`,
+                wallShareUrl(profile.username),
               );
               toast.success("Wall link copied");
             } catch {
@@ -1409,7 +1409,7 @@ function Wall() {
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(
-                            `${window.location.origin}/${profile.username}`,
+                            wallShareUrl(profile.username),
                           );
                           toast.success("Your link is copied");
                         } catch {
