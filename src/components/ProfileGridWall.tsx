@@ -486,7 +486,9 @@ export function ProfileGridBody({
                 <span className="mt-1 block text-[15px] font-medium leading-snug">
                   {question.question}
                 </span>
-                <span className="mt-1 block text-[13px] text-white/60">Answered. Tap to read</span>
+                <span className="mt-1 block text-[13px] text-white/60">
+                  {question.answer?.trim() ? "Answered. Tap to read" : "Waiting for an answer"}
+                </span>
               </button>
             ))}
         </div>
@@ -550,10 +552,18 @@ export function ProfileGridBody({
                     : open.question.name}
                 </DialogDescription>
               </DialogHeader>
-              <p className="whitespace-pre-wrap text-[16px] leading-relaxed">
-                {open.question.answer}
-              </p>
-              <p className="text-sm text-muted-foreground">Answered by {ownerName}</p>
+              {open.question.answer?.trim() ? (
+                <>
+                  <p className="whitespace-pre-wrap text-[16px] leading-relaxed">
+                    {open.question.answer}
+                  </p>
+                  <p className="text-sm text-muted-foreground">Answered by {ownerName}</p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {ownerName} has not answered yet.
+                </p>
+              )}
             </>
           )}
           {open?.kind === "poll" && (

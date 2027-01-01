@@ -9,7 +9,7 @@ export const SITE_DESCRIPTION =
 // Versioned so platforms holding the old purple thumbnail in
 // cache fetch the new card instead of serving the stale one.
 // Bump this whenever the share card design changes.
-export const OG_IMAGE_VERSION = "20261230-2";
+export const OG_IMAGE_VERSION = "20270101-1";
 export const OG_IMAGE = `${SITE_URL}/og-image.png?v=${OG_IMAGE_VERSION}`;
 export const OG_IMAGE_ALT = "Fragments, one link for everything people want to tell you";
 // Share text is written for the tap, SEO text for the search

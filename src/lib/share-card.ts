@@ -111,6 +111,10 @@ export interface FragmentCardInput {
       ("blush", "sky", ...). The card wears it as its glow and
       shard, so the picture keeps the fragment's own colour. */
   color?: string | null;
+  /** The owner's public reply, when they answered this
+      fragment. It is drawn under the fragment, labelled, so
+      the saved image carries both sides of the exchange. */
+  reply?: string | null;
 }
 
 // The stored fragment colours, kept in step with FRAGMENT_COLORS
@@ -409,7 +413,11 @@ async function renderAnswerCanvas(
   let boxH = 0;
   for (;;) {
     ctx.font = `500 ${aSize}px ${SERIF}`;
-    aLines = wrapLines(ctx, input.answer, innerW - 96);
+    aLines = wrapLines(
+      ctx,
+      input.answer.trim() || `Waiting for ${input.displayName} to answer.`,
+      innerW - 96,
+    );
     boxH = aLines.length * aSize * 1.22 + 150;
     if (y + boxH <= footerTop || aSize <= 32) break;
     aSize -= 4;
@@ -438,7 +446,9 @@ async function renderAnswerCanvas(
   ctx.fillStyle = pal.letterInk;
   ctx.globalAlpha = 0.75;
   ctx.textAlign = layout.centred ? "center" : "left";
-  ctx.fillText(`— ${input.displayName}`, layout.centred ? W / 2 : layout.pad + 48, ay + 16);
+  if (input.answer.trim()) {
+    ctx.fillText(`— ${input.displayName}`, layout.centred ? W / 2 : layout.pad + 48, ay + 16);
+  }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
 
@@ -513,6 +523,111 @@ async function renderFragmentCanvas(
   const footerTop = layout.footerTop;
   const contentTop = y;
   const availH = footerTop - contentTop;
+
+  // With a reply, the card holds the whole exchange: the
+  // fragment up top at a calmer size, then the owner's reply
+  // on a letter card underneath, labelled with their name.
+  // Both shrink to fit, and each ends with an ellipsis rather
+  // than running off the card.
+  const replyText = input.reply?.trim();
+  if (replyText) {
+    const gap = 56;
+    const fragAvail = Math.floor(availH * 0.52);
+    let fSize = 84;
+    let fLines: string[] = [];
+    for (;;) {
+      ctx.font = `500 ${fSize}px ${SERIF}`;
+      fLines = wrapLines(ctx, input.message, innerW);
+      if (fLines.length * fSize * 1.22 + 84 <= fragAvail || fSize <= 34) break;
+      fSize -= 4;
+    }
+    const fLineH = fSize * 1.22;
+    const maxFragLines = Math.max(1, Math.floor((fragAvail - 84) / fLineH));
+    if (fLines.length > maxFragLines) {
+      fLines = fLines.slice(0, maxFragLines);
+      fLines[maxFragLines - 1] = `${fLines[maxFragLines - 1].replace(/\s+\S*$/, "")}…`;
+    }
+    let ty = contentTop;
+    ctx.font = `500 ${fSize}px ${SERIF}`;
+    ctx.fillStyle = style === "minimal" ? pal.letterInk : pal.ink;
+    if (layout.centred) {
+      ty = drawCentredLines(ctx, fLines, ty, fLineH);
+    } else {
+      for (const line of fLines) {
+        ty += fLineH;
+        ctx.fillText(line, layout.pad, ty);
+      }
+    }
+    ctx.font = `italic 600 36px ${SERIF}`;
+    ctx.globalAlpha = 0.75;
+    ctx.textAlign = layout.centred ? "center" : "left";
+    ctx.fillText(`— ${input.author}`, layout.centred ? W / 2 : layout.pad, ty + 58);
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
+
+    const boxTop = contentTop + fragAvail + gap;
+    const boxAvail = footerTop - boxTop;
+    let rSize = 54;
+    let rLines: string[] = [];
+    let boxH = 0;
+    for (;;) {
+      ctx.font = `500 ${rSize}px ${SERIF}`;
+      rLines = wrapLines(ctx, replyText, innerW - 96);
+      boxH = rLines.length * rSize * 1.22 + 168;
+      if (boxH <= boxAvail || rSize <= 32) break;
+      rSize -= 4;
+    }
+    const rLineH = rSize * 1.22;
+    const maxReplyLines = Math.max(1, Math.floor((boxAvail - 168) / rLineH));
+    if (rLines.length > maxReplyLines) {
+      rLines = rLines.slice(0, maxReplyLines);
+      rLines[maxReplyLines - 1] = `${rLines[maxReplyLines - 1].replace(/\s+\S*$/, "")}…`;
+      boxH = rLines.length * rLineH + 168;
+    }
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.28)";
+    ctx.shadowBlur = 42;
+    ctx.shadowOffsetY = 14;
+    roundRect(ctx, layout.pad, boxTop, innerW, boxH, 28);
+    ctx.fillStyle = style === "minimal" ? pal.bg[1] : pal.letter;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.font = `600 26px ${SANS}`;
+    ctx.fillStyle = pal.accent;
+    ctx.textAlign = layout.centred ? "center" : "left";
+    ctx.fillText(
+      `${input.displayName.toUpperCase()} REPLIED`,
+      layout.centred ? W / 2 : layout.pad + 48,
+      boxTop + 62,
+    );
+    ctx.textAlign = "left";
+    let ry = boxTop + 62;
+    ctx.font = `500 ${rSize}px ${SERIF}`;
+    ctx.fillStyle = pal.letterInk;
+    if (layout.centred) {
+      ry = drawCentredLines(ctx, rLines, ry, rLineH);
+    } else {
+      for (const line of rLines) {
+        ry += rLineH;
+        ctx.fillText(line, layout.pad + 48, ry);
+      }
+    }
+    ctx.font = `italic 600 36px ${SERIF}`;
+    ctx.globalAlpha = 0.75;
+    ctx.textAlign = layout.centred ? "center" : "left";
+    ctx.fillText(
+      `— ${input.displayName}`,
+      layout.centred ? W / 2 : layout.pad + 48,
+      ry + 58,
+    );
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
+
+    drawCardFooter(ctx, pal, input.username, "Leave a little something", style);
+    return canvas;
+  }
+
   let fSize = 110;
   let fLines: string[] = [];
   let blockH = 0;

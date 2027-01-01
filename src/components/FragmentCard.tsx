@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type Entry,
@@ -98,10 +98,12 @@ export function ReactionRow({
   entryId,
   reactions,
   onReacted,
+  className = "mt-3",
 }: {
   entryId: string;
   reactions: ReactionCounts | undefined;
   onReacted?: () => void;
+  className?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const counts = reactions ?? { heart: 0, laugh: 0, warm: 0, mine: [] };
@@ -120,7 +122,7 @@ export function ReactionRow({
   }
 
   return (
-    <div className="mt-3 flex flex-wrap gap-1.5">
+    <div className={`${className} flex flex-wrap gap-1.5`}>
       {REACTION_KINDS.map(({ kind, label, glyph }) => {
         const mine = counts.mine.includes(kind);
         return (
@@ -160,10 +162,13 @@ function FragmentShareButton({
   ownerName,
   wallTheme,
   customTheme,
+  reply,
 }: {
   entryId: string;
   message: string;
   author: string;
+  /** The owner's public reply, carried onto the saved image. */
+  reply?: string | null;
   color?: string | null;
   wallUsername: string;
   ownerName: string;
@@ -179,9 +184,10 @@ function FragmentShareButton({
     displayName: ownerName,
     theme: wallTheme,
     customTheme,
+    reply: reply?.trim() || null,
   };
   return (
-    <div className="mt-1 flex justify-end">
+    <div className="flex">
       <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} className="min-h-9 rounded-full px-2.5 text-xs opacity-80">
         <Share2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Share
@@ -202,7 +208,7 @@ function FragmentShareButton({
         }
         linkUrl={fragmentShareUrl(wallUsername, entryId)}
         linkTitle={`A fragment for ${ownerName}`}
-        linkText={`Leave ${ownerName} a fragment, signed or anonymous.`}
+        linkText={reply?.trim() ? `${ownerName} replied to this fragment. Leave ${ownerName} one too, signed or anonymous.` : `Leave ${ownerName} a fragment, signed or anonymous.`}
           />
         </Suspense>
       )}
@@ -240,6 +246,18 @@ export function FragmentCard({
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState(reply ?? "");
   const [replySaving, setReplySaving] = useState(false);
+  const replyBoxRef = useRef<HTMLTextAreaElement>(null);
+
+  // The reply editor starts at two lines and grows only as
+  // the words need it, so a short reply never sits in a
+  // giant empty box. It stops growing at a readable cap
+  // and scrolls inside itself past that.
+  useEffect(() => {
+    const box = replyBoxRef.current;
+    if (!box || !replyOpen) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, 168)}px`;
+  }, [replyText, replyOpen]);
 
   function refreshEntries() {
     queryClient.invalidateQueries({ queryKey: ["entries"] });
@@ -334,7 +352,7 @@ export function FragmentCard({
         <div
           data-fragment-color={entry.color}
           style={colorStyle(entry.color)}
-          className={`frag-card group relative w-full rounded-[var(--card-radius)] p-4 sm:p-5 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
+          className={`frag-card group relative w-full rounded-[var(--card-radius)] p-3.5 sm:p-5 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
         >
           <button onClick={() => setOpen(true)} className="block w-full text-left">
             {entry.is_private && isOwner && (
@@ -358,7 +376,7 @@ export function FragmentCard({
             <p className="font-serif text-base leading-[1.45] line-clamp-6 sm:text-[17px] whitespace-pre-wrap break-words">
               {entry.message}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <SenderMark name={entry.name} />
               <p className="min-w-0 text-[13px] italic opacity-70">
                 {displayName}
@@ -385,40 +403,50 @@ export function FragmentCard({
           </button>
 
           {reply && (
-            <div className="mt-4 border-t border-black/5 pt-3">
-              <p className="text-sm leading-relaxed">
+            <div className="mt-2.5 border-t border-black/5 pt-2.5">
+              <p className="text-sm leading-snug">
                 <span className="font-medium">{ownerName ?? "The wall's owner"} replied: </span>
                 {reply}
               </p>
             </div>
           )}
 
-          {reactionsEnabled && !entry.is_private && entry.is_visible && (
-            <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} />
-          )}
+          {/* One compact row for everything a person can do
+              with the card: reactions on the left, Share and
+              the owner's Reply on the right. It wraps only
+              when the card is too narrow to hold them. */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            {reactionsEnabled && !entry.is_private && entry.is_visible && (
+              <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} className="" />
+            )}
 
-          {/* Shareable as an image — public fragments only. A private
-              or hidden fragment never gets the button, so nothing
-              hidden can leak out as a picture. */}
-          {wallUsername && !entry.is_private && entry.is_visible && (
-            <FragmentShareButton
-              entryId={entry.id}
-              message={entry.message}
-              author={displayName}
-              color={entry.color}
-              wallUsername={wallUsername}
-              ownerName={ownerName ?? wallUsername}
-              wallTheme={wallTheme ?? "moonlight"}
-              customTheme={customTheme}
-            />
-          )}
+            {/* Shareable as an image, public fragments only. A
+                private or hidden fragment never gets the
+                button, so nothing hidden can leak out as a
+                picture. */}
+            {wallUsername && !entry.is_private && entry.is_visible && (
+              <div className="ml-auto">
+                <FragmentShareButton
+                  entryId={entry.id}
+                  message={entry.message}
+                  author={displayName}
+                  color={entry.color}
+                  wallUsername={wallUsername}
+                  ownerName={ownerName ?? wallUsername}
+                  wallTheme={wallTheme ?? "moonlight"}
+                  customTheme={customTheme}
+                  reply={reply}
+                />
+              </div>
+            )}
 
-          {/* Owner reply, surfaced: the owner sees Reply on
-              their own wall without hunting through edit mode.
-              Visitors never see this control. Private fragments
-              get no public reply. */}
-          {isOwner && !entry.is_private && (
-            <div className="mt-3 flex justify-end">
+            {/* Owner reply, surfaced: the owner sees Reply on
+                their own wall without hunting through edit
+                mode. Visitors never see this control. Private
+                fragments get no public reply. The tap area
+                stays tall through the invisible inset, even
+                though the pill itself is small. */}
+            {isOwner && !entry.is_private && (
               <button
                 type="button"
                 onClick={() => {
@@ -426,12 +454,12 @@ export function FragmentCard({
                   setReplyOpen(!replyOpen);
                 }}
                 aria-expanded={replyOpen}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className={`relative inline-flex min-h-9 items-center gap-1.5 rounded-full bg-background/55 px-3 text-xs font-medium backdrop-blur transition before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${wallUsername && !entry.is_private && entry.is_visible ? "" : "ml-auto"}`}
               >
                 <Reply className="h-3.5 w-3.5" aria-hidden /> {reply ? "Edit reply" : "Reply"}
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Owner moderation: real buttons, keyboard
               activatable, 44px tap targets. A private fragment
@@ -489,20 +517,21 @@ export function FragmentCard({
           )}
 
           {isOwner && !entry.is_private && replyOpen && (
-            <div className="mt-3 space-y-2">
+            <div className="mt-2.5 space-y-2">
               <textarea
+                ref={replyBoxRef}
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder="Reply publicly, in your own words…"
-                rows={3}
+                rows={2}
                 maxLength={1000}
-                className="w-full rounded-3xl border border-border bg-background/70 p-3 text-sm"
+                className="w-full resize-none overflow-y-auto rounded-2xl border border-border bg-background/70 px-3 py-2.5 text-sm leading-snug"
               />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={submitReply}
                   disabled={replySaving || !replyText.trim()}
-                  className="min-h-11 rounded-full bg-primary px-5 text-xs font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                  className="relative min-h-9 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:opacity-90 disabled:opacity-60"
                 >
                   {replySaving ? "Saving…" : "Post reply"}
                 </button>
@@ -510,11 +539,21 @@ export function FragmentCard({
                   <button
                     onClick={removeReply}
                     disabled={replySaving}
-                    className="min-h-11 rounded-full bg-background/55 px-5 text-xs font-medium text-destructive backdrop-blur transition hover:bg-background/75"
+                    className="relative min-h-9 rounded-full bg-background/55 px-4 text-xs font-medium text-destructive backdrop-blur transition before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:bg-background/75"
                   >
                     Remove reply
                   </button>
                 )}
+                <button
+                  onClick={() => {
+                    setReplyText(reply ?? "");
+                    setReplyOpen(false);
+                  }}
+                  disabled={replySaving}
+                  className="relative ml-auto min-h-9 rounded-full px-3 text-xs font-medium opacity-75 transition before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:opacity-100"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           )}
@@ -590,6 +629,7 @@ export function FragmentCard({
                     ownerName={ownerName ?? wallUsername}
                     wallTheme={wallTheme ?? "moonlight"}
                     customTheme={customTheme}
+                    reply={reply}
                   />
                 </div>
               )}

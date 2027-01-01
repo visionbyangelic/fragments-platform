@@ -127,6 +127,9 @@ function QuestionAdminControls({
 }) {
   const queryClient = useQueryClient();
   const [answer, setAnswer] = useState(question.answer ?? "");
+  // The last answer the server accepted, so the field can
+  // clear on success while the saved state stays visible.
+  const [savedAnswer, setSavedAnswer] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -138,6 +141,12 @@ function QuestionAdminControls({
     setBusy(true);
     try {
       await answerQuestion(question.id, answer);
+      // Only now, after the server said yes: clear the field
+      // so it does not look unsent, and keep the published
+      // words on show underneath. A failed save never reaches
+      // here, so the text stays put for another try.
+      setSavedAnswer(answer.trim());
+      setAnswer("");
       toast.success("Answer published");
       refreshQuestions();
     } catch (err) {
@@ -147,14 +156,15 @@ function QuestionAdminControls({
     }
   }
 
-  async function unpublish() {
+  async function togglePublished() {
+    const next = !question.is_published;
     setBusy(true);
     try {
-      await setQuestionPublished(question.id, false);
-      toast.success("Answer unpublished");
+      await setQuestionPublished(question.id, next);
+      toast.success(next ? "Question shown on your wall" : "Question hidden from your wall");
       refreshQuestions();
     } catch {
-      toast.error("Could not unpublish answer");
+      toast.error(next ? "Could not show question" : "Could not hide question");
     } finally {
       setBusy(false);
     }
@@ -188,33 +198,40 @@ function QuestionAdminControls({
       <Textarea
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
-        placeholder="Write your answer…"
+        placeholder={savedAnswer ? "Write a new answer to replace it…" : "Write your answer…"}
         rows={4}
         maxLength={2000}
         className="resize-none bg-card/60"
       />
-      <p className="mt-3 text-sm text-muted-foreground">
-        {question.is_published
-          ? "This answer is live on your wall. Unpublish hides it."
-          : "Saving publishes this answer on your wall straight away."}
-      </p>
+      {savedAnswer ? (
+        <p className="mt-3 text-sm text-muted-foreground" role="status">
+          <span className="font-medium text-foreground">Saved and published:</span>{" "}
+          {savedAnswer}
+        </p>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {question.is_published
+            ? question.answer?.trim()
+              ? "This question and answer are live on your wall. Hide takes both down."
+              : "This question is already live on your wall, waiting for your answer."
+            : "This question is hidden. Saving an answer puts it back on your wall."}
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button type="button" size="sm" disabled={busy || !answer.trim()} onClick={saveAnswer} className="min-h-11 rounded-full px-5">
           <Send className="mr-2 h-3.5 w-3.5" aria-hidden /> Save and publish
         </Button>
-        {question.is_published && (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={busy}
-            onClick={unpublish}
-            className="min-h-11 rounded-full px-5"
-          >
-            <CheckCircle2 className="mr-2 h-3.5 w-3.5" aria-hidden />
-            Unpublish
-          </Button>
-        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={togglePublished}
+          className="min-h-11 rounded-full px-5"
+        >
+          <CheckCircle2 className="mr-2 h-3.5 w-3.5" aria-hidden />
+          {question.is_published ? "Hide from wall" : "Show on wall"}
+        </Button>
         <Button
           type="button"
           size="sm"
@@ -319,13 +336,26 @@ export function QASection({ questions, repliedFragments = [], onOpenFragment, is
   // Cards being deleted, hidden from the screen while their undo
   // toast runs. The row itself is only unpublished until then.
   const [goneIds, setGoneIds] = useState<ReadonlySet<string>>(new Set());
+  // Safety-held questions live only in the owner's flagged
+  // queue in Manage wall, never in Q/A.
+  // Safe questions post themselves the moment they are asked,
+  // so visitors see waiting questions too, clearly labelled.
+  // Safety-held and owner-hidden questions never reach here.
   const visibleQuestions = (isOwner
-    ? questions
-    : questions.filter((q) => q.is_published && q.answer)
+    ? questions.filter((q) => !q.safety_flag)
+    : questions.filter(
+        (q) =>
+          q.is_published &&
+          !q.pending_approval &&
+          !q.owner_hidden &&
+          !q.safety_flag,
+      )
   ).filter((q) => !goneIds.has(q.id));
-  const unansweredCount = questions.filter((q) => !q.answer).length;
+  const unansweredCount = questions.filter(
+    (q) => !q.answer?.trim() && !q.safety_flag && !q.owner_hidden,
+  ).length;
   const unpublishedAnsweredCount = questions.filter(
-    (q) => q.answer?.trim() && !q.is_published,
+    (q) => q.answer?.trim() && !q.is_published && !q.safety_flag,
   ).length;
   // Visitors only see replies on public fragments. The owner
   // also sees replies on their hidden fragments, labelled.
@@ -359,7 +389,7 @@ export function QASection({ questions, repliedFragments = [], onOpenFragment, is
           Asked &amp; answered
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-foreground/75">
-          Questions people have left on this wall, and fragments {ownerName} replied to, with the answers.
+          Questions people have left on this wall, answered and still waiting, plus fragments {ownerName} replied to.
           {!previewMode && <> Want to ask one? Leave a fragment and flip on “ask a question”.</>}
         </p>
         {isOwner && (
@@ -375,7 +405,7 @@ export function QASection({ questions, repliedFragments = [], onOpenFragment, is
         <div className="space-y-5">
           {items.length === 0 ? (
             <div className="glass rounded-4xl p-6 text-center text-muted-foreground">
-              No answered questions or replies yet.
+              No questions or replies yet.
             </div>
           ) : (
             items.map((qaItem, idx) =>
@@ -405,13 +435,14 @@ export function QASection({ questions, repliedFragments = [], onOpenFragment, is
                         </span>
                       )}
                     </span>
-                    {isOwner && (
+                    {!q.answer?.trim() && q.is_published && (
                       <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-                        {q.is_published
-                          ? "Published"
-                          : q.answer?.trim()
-                            ? "Answered, not published"
-                            : "Waiting for answer"}
+                        Waiting for {ownerName}&rsquo;s answer
+                      </span>
+                    )}
+                    {isOwner && !q.is_published && (
+                      <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+                        {q.answer?.trim() ? "Answered, hidden" : "Hidden from wall"}
                       </span>
                     )}
                   </div>
@@ -427,9 +458,13 @@ export function QASection({ questions, repliedFragments = [], onOpenFragment, is
                       </p>
                       <p className="mt-4 text-sm opacity-70">— {ownerName}</p>
                     </div>
-                  ) : isOwner && <p className="mt-5 text-sm text-muted-foreground">Not answered yet.</p>}
+                  ) : (
+                    <p className="mt-5 text-sm text-muted-foreground">
+                      {ownerName} has not answered yet.
+                    </p>
+                  )}
 
-                  {q.answer && q.is_published && (
+                  {q.is_published && !q.safety_flag && (
                     <ShareCardButton
                       question={q}
                       wallUsername={wallUsername}

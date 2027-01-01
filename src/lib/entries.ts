@@ -14,6 +14,8 @@ export type Entry = {
       visitors until approved or kept hidden. Absent before
       migration 010, which reads as not pending. */
   pending_approval?: boolean;
+  /** Safety hold reason, owner only. Null for visitors. */
+  safety_flag?: string | null;
   is_private: boolean;
   is_favorite: boolean;
   reveal_date: string | null;
@@ -43,6 +45,7 @@ export type SealedEntry = {
       approve-first queue, so no placeholder shows visitors yet. */
   is_visible?: boolean;
   pending_approval?: boolean;
+  safety_flag?: string | null;
 };
 
 // The generated Database type does not yet include our tables, so we use a
@@ -276,9 +279,20 @@ export async function setEntryVisibility(id: string, is_visible: boolean): Promi
   // with visibility alone, which is all older walls ever had.
   const settled = await sb
     .from("entries")
-    .update({ is_visible, pending_approval: false })
+    .update({
+      is_visible,
+      pending_approval: false,
+      ...(is_visible
+        ? { safety_flag: null, safety_reviewed_at: new Date().toISOString() }
+        : {}),
+    })
     .eq("id", id);
   if (!settled.error) return;
+  const retry = await sb
+    .from("entries")
+    .update({ is_visible, pending_approval: false })
+    .eq("id", id);
+  if (!retry.error) return;
   const { error } = await sb.from("entries").update({ is_visible }).eq("id", id);
   if (error) throw error;
 }
@@ -348,4 +362,16 @@ export async function fetchRandomEntry(profileId: string): Promise<Entry | null>
     sender_hidden: false,
     sender_visitor_id: null,
   };
+}
+
+// Block the sender of a fragment by hashed fingerprint. The
+// database stores only hashes; the owner never sees the
+// visitor id or a hidden username. False means there was no
+// fingerprint to block.
+export async function blockEntrySender(id: string): Promise<boolean> {
+  const { data, error } = await sb.rpc("block_sender_for_entry", {
+    p_entry_id: id,
+  });
+  if (error) throw error;
+  return data === true;
 }

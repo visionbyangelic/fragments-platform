@@ -19,6 +19,7 @@ import { ChevronDown } from "lucide-react";
 export type SentInfo = {
   kind: "fragment" | "question";
   entryId?: string;
+  questionId?: string;
   /** True only for a fragment a visitor can see on the wall
       right now: not sealed, not private, not waiting for
       approval. Everything else gets honest words, no scroll
@@ -132,7 +133,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
     setSubmitting(true);
     try {
       if (asQuestion) {
-        await submitQuestion({
+        const questionId = await submitQuestion({
           profile_id: profileId,
           name: anonymous ? null : name.trim().slice(0, 40) || null,
           question: clean,
@@ -141,7 +142,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
           sender_visitor_id: getVisitorId(),
         });
         successToast(`Question sent for ${ownerName} to answer ✨`);
-        onSent?.({ kind: "question", visibleOnWall: false });
+        onSent?.({ kind: "question", questionId, visibleOnWall: true });
       } else {
         const entryId = await submitEntry({
           profile_id: profileId,

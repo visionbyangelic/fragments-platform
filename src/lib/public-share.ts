@@ -21,7 +21,8 @@ export interface PublicNote {
   senderName: string | null;
   /** The fragment words, or the question words. */
   text: string;
-  /** The owner's answer, Q&A only, when one is published. */
+  /** The owner's published Q&A answer, or their public reply
+      to a fragment. Null when they have not responded. */
   answer: string | null;
 }
 
@@ -56,6 +57,16 @@ export async function fetchPublicFragment(
       .eq("profile_id", wall.id)
       .maybeSingle();
     if (!data?.message?.trim()) return null;
+    // The owner's reply rides along only after the fragment
+    // itself passed the public view above. fragment_replies is
+    // row-level-security gated the same way, so a reply on a
+    // private, hidden, sealed or suspended-wall fragment can
+    // never be read here either.
+    const { data: replyRow } = await sb
+      .from("fragment_replies")
+      .select("reply")
+      .eq("entry_id", data.id)
+      .maybeSingle();
     return {
       kind: "fragment",
       id: data.id,
@@ -64,7 +75,7 @@ export async function fetchPublicFragment(
       avatarUrl: wall.timeline_avatar_url ?? null,
       senderName: data.name?.trim() || null,
       text: data.message.trim(),
-      answer: null,
+      answer: replyRow?.reply?.trim() || null,
     };
   } catch {
     return null;

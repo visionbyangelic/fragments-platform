@@ -10,6 +10,12 @@ export type Question = {
   answer: string | null;
   is_anonymous: boolean;
   is_published: boolean;
+  pending_approval?: boolean;
+  /** Owner deliberately hid it. Future auto-posting and the
+      backfill must leave it hidden. */
+  owner_hidden?: boolean;
+  /** Safety hold reason, owner only. Null for visitors. */
+  safety_flag?: string | null;
   answered_at: string | null;
   /** The sender's wall username when they were signed in. Only ever
       shown to the wall's owner, and only when is_anonymous is false. */
@@ -84,15 +90,18 @@ export async function submitQuestion(input: {
     throw new Error("Question must be between 3 and 800 characters.");
   }
 
-  // Id minted here, not read back: an unpublished question is
-  // not readable by its sender, so returning the row would fail.
+  // Id minted here, not read back. A safe question is posted
+  // to the wall by the database trigger, but a safety-held
+  // one is not readable by its sender, so returning the row
+  // would fail for exactly the rows that need privacy.
   const id = crypto.randomUUID();
   // Only the columns migration 009 grants insert on. Naming
   // is_published, answer or answered_at here, even as false and
   // null, is refused with a column permission error, because a
   // sender must never be able to publish or answer their own
-  // question. The column defaults already say unpublished and
-  // unanswered, so leaving them out stores the same row.
+  // question. The database trigger does the publishing: safe
+  // questions go straight onto the wall, flagged slurs and
+  // threats stay private for owner approval.
   const { error } = await sb
     .from("questions")
     .insert({
@@ -108,30 +117,43 @@ export async function submitQuestion(input: {
   return id;
 }
 
+// owner_hidden arrives with migration 031. Until it runs, a
+// write naming it would fail, so retry once without it rather
+// than breaking answering or hiding on the live site.
+async function updateQuestion(
+  id: string,
+  values: Record<string, unknown>,
+): Promise<void> {
+  const { error } = await sb.from("questions").update(values).eq("id", id);
+  if (!error) return;
+  const message = String(error.message ?? error);
+  if (!("owner_hidden" in values) || !/owner_hidden/.test(message)) throw error;
+  const { owner_hidden: _dropped, ...rest } = values;
+  const retry = await sb.from("questions").update(rest).eq("id", id);
+  if (retry.error) throw retry.error;
+}
+
 export async function answerQuestion(id: string, answer: string): Promise<void> {
   const cleanAnswer = answer.trim();
   if (cleanAnswer.length < 1 || cleanAnswer.length > 2000) {
     throw new Error("Answer must be between 1 and 2000 characters.");
   }
 
-  // Answering publishes in the same update. A question stays
-  // unpublished while it waits for an answer, then goes live
-  // the moment the owner answers. Unpublish is the deliberate
-  // way to hide it again.
-  const { error } = await sb
-    .from("questions")
-    .update({
-      answer: cleanAnswer,
-      answered_at: new Date().toISOString(),
-      is_published: true,
-    })
-    .eq("id", id);
-  if (error) throw error;
+  // The question is already live waiting. Answering publishes
+  // the answer in the same update and clears any earlier hide,
+  // because answering is the owner choosing to show it.
+  await updateQuestion(id, {
+    answer: cleanAnswer,
+    answered_at: new Date().toISOString(),
+    is_published: true,
+    owner_hidden: false,
+  });
 }
 
 export async function setQuestionPublished(id: string, is_published: boolean): Promise<void> {
-  const { error } = await sb.from("questions").update({ is_published }).eq("id", id);
-  if (error) throw error;
+  // Hiding is recorded as the owner's choice, so auto-posting
+  // and any migration rerun never put it back on the wall.
+  await updateQuestion(id, { is_published, owner_hidden: !is_published });
 }
 
 export async function deleteQuestion(id: string): Promise<void> {
@@ -143,4 +165,35 @@ export function subscribeToQuestions(onChange: () => void, _profileId: string) {
   // Polling, not realtime: realtime payloads carry whole rows,
   // sender columns included. See subscribeToEntries.
   return pollWhileVisible(onChange);
+}
+
+// Approve a safety-held question. Approval is the owner
+// confirming it, so it then posts to the wall like any other
+// question, answered or still waiting.
+export async function approveSafetyQuestion(id: string): Promise<void> {
+  await updateQuestion(id, {
+    pending_approval: false,
+    safety_flag: null,
+    safety_reviewed_at: new Date().toISOString(),
+    is_published: true,
+    owner_hidden: false,
+  });
+}
+
+// Hide a safety-held question for good. The flag stays, so it
+// cannot be answered or published later by accident.
+export async function hideSafetyQuestion(id: string): Promise<void> {
+  await updateQuestion(id, {
+    pending_approval: false,
+    is_published: false,
+    owner_hidden: true,
+  });
+}
+
+export async function blockQuestionSender(id: string): Promise<boolean> {
+  const { data, error } = await sb.rpc("block_sender_for_question", {
+    p_question_id: id,
+  });
+  if (error) throw error;
+  return data === true;
 }

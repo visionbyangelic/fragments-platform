@@ -262,9 +262,13 @@ export const Route = createFileRoute("/$username")({
       ogDescription: note
         ? note.kind === "qa"
           ? `“${noteExcerpt(note.text, 110)}”${note.answer ? ` ${name}: “${noteExcerpt(note.answer, 60)}”` : ""} Tap to see it on ${name}'s wall.`
-          : `“${noteExcerpt(note.text, 120)}” — ${noteSender}. Tap to see it on ${name}'s wall.`
+          : `“${noteExcerpt(note.text, note.answer ? 90 : 120)}” — ${noteSender}.${note.answer ? ` ${name} replied: “${noteExcerpt(note.answer, 70)}”` : ""} Tap to see it on ${name}'s wall.`
         : `Signed or anonymous, sealed notes, polls, questions. Leave ${name} a fragment on their wall.`,
-      description: note ? noteExcerpt(note.text) : description,
+      description: note
+        ? note.answer && note.kind === "fragment"
+          ? `${noteExcerpt(note.text, 90)} ${name} replied: ${noteExcerpt(note.answer, 60)}`
+          : noteExcerpt(note.text)
+        : description,
       path: note
         ? `/${handle.toLowerCase()}?${note.kind === "qa" ? "qa" : "fragment"}=${note.id}`
         : `/${handle.toLowerCase()}`,
@@ -275,7 +279,7 @@ export const Route = createFileRoute("/$username")({
       imageAlt: note
         ? note.kind === "qa"
           ? `A question asked on ${name}'s wall: ${noteExcerpt(note.text, 100)}`
-          : `A fragment for ${name}: ${noteExcerpt(note.text, 100)}`
+          : `A fragment for ${name}: ${noteExcerpt(note.text, 100)}${note.answer ? ` ${name} replied: ${noteExcerpt(note.answer, 60)}` : ""}`
         : `Leave a message for ${name} on Fragments`,
       keywords: `${name}, @${handle}, anonymous messages, ask me anything, Fragments wall`,
       noindex: preview,
@@ -1132,6 +1136,28 @@ function Wall() {
   // private and waiting-for-approval fragments are not on the
   // wall to scroll to; their toast already said so honestly.
   async function handleSent(info: SentInfo) {
+    if (info.kind === "question") {
+      // Safe questions post themselves, so take the asker to
+      // theirs waiting in Q&A. A safety-held question is not
+      // in the refreshed list, and then nothing moves: it is
+      // private with the owner, exactly as it should be.
+      const result = await refetchQuestions();
+      const mine = result.data?.pages
+        .flatMap((pg) => pg.questions)
+        .find((q) => q.id === info.questionId && q.is_published);
+      if (!mine) return;
+      setDeferredReady(true);
+      setTab("ama");
+      setTimeout(() => {
+        const el = document.querySelector(`[data-qa-id="${mine.id}"]`);
+        if (!el) return;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+        el.classList.add("fragment-just-sent");
+        setTimeout(() => el.classList.remove("fragment-just-sent"), 3600);
+      }, 350);
+      return;
+    }
     if (info.kind !== "fragment") return;
     const [result] = await Promise.all([refetch(), refetchSealed()]);
     if (!info.visibleOnWall || !info.entryId) return;
@@ -1434,7 +1460,9 @@ function Wall() {
               entries.filter((e: Entry) => !e.is_private && e.is_visible).length,
             qa:
               (wallCounts?.qa ??
-                questions.filter((q) => q.answer?.trim() && q.is_published).length) +
+                questions.filter(
+                  (q) => q.is_published && !q.safety_flag && !q.owner_hidden,
+                ).length) +
               publicRepliedCount,
           }}
           favouritesOnly={pgFavouritesOnly}
@@ -1577,7 +1605,10 @@ function Wall() {
                 sealed={showSection(profile.sections, "sealed") ? sealed : []}
                 answeredQuestions={
                   qaOn
-                    ? questions.filter((q) => q.answer?.trim() && q.is_published)
+                    ? questions.filter(
+                        (q) =>
+                          q.is_published && !q.safety_flag && !q.owner_hidden,
+                      )
                     : []
                 }
                 poll={showSection(profile.sections, "poll") ? latestPoll : null}

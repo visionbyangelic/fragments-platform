@@ -15,6 +15,8 @@ import {
   type Profile,
 } from "@/lib/platform";
 import {
+  blockEntrySender,
+  deleteEntry,
   dismissPendingEntry,
   fetchEntries,
   fetchOwnerSealedEntries,
@@ -23,7 +25,16 @@ import {
   type Entry,
   type SealedEntry,
 } from "@/lib/entries";
-import { fetchQuestions, subscribeToQuestions } from "@/lib/questions";
+import {
+  approveSafetyQuestion,
+  blockQuestionSender,
+  deleteQuestion,
+  fetchQuestions,
+  hideSafetyQuestion,
+  subscribeToQuestions,
+  type Question,
+} from "@/lib/questions";
+import { safetyFlagLabel } from "@/lib/safety";
 import { fetchPolls, closePoll, type Poll } from "@/lib/polls";
 import {
   buildLeaderboard,
@@ -434,15 +445,24 @@ function PendingRow({
   entry,
   onApprove,
   onKeepHidden,
+  onDelete,
+  onBlock,
 }: {
   entry: Entry;
   onApprove: () => void;
   onKeepHidden: () => void;
+  onDelete?: () => void;
+  onBlock?: () => void;
 }) {
   return (
     <div className="glass rounded-3xl p-5">
+      {entry.safety_flag && (
+        <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-red-900">
+          <ShieldCheck className="h-3 w-3" aria-hidden /> {safetyFlagLabel(entry.safety_flag)}
+        </p>
+      )}
       {entry.is_private && (
-        <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
+        <p className="mb-2 ml-1 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
           <Lock className="h-3 w-3" aria-hidden /> Only for you · private
         </p>
       )}
@@ -461,9 +481,59 @@ function PendingRow({
           Approve
         </Button>
         <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onKeepHidden}>
-          Keep hidden
+          {entry.safety_flag ? "Hide" : "Keep hidden"}
         </Button>
+        {entry.safety_flag && onDelete && (
+          <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onDelete}>
+            Delete
+          </Button>
+        )}
+        {entry.safety_flag && onBlock && (
+          <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onBlock}>
+            Block sender
+          </Button>
+        )}
       </div>
+      {entry.safety_flag && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Nobody else can see this. It is not on your wall, in counts or in share previews until you approve it.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function FlaggedQuestionRow({
+  question,
+  onApprove,
+  onHide,
+  onDelete,
+  onBlock,
+}: {
+  question: Question;
+  onApprove: () => void;
+  onHide: () => void;
+  onDelete: () => void;
+  onBlock: () => void;
+}) {
+  return (
+    <div className="glass rounded-3xl p-5 text-left">
+      <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-red-900">
+        <ShieldCheck className="h-3 w-3" aria-hidden /> {safetyFlagLabel(question.safety_flag)}
+      </p>
+      <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{question.question}</p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        from {question.is_anonymous ? "Anonymous" : question.name?.trim() || "Anonymous"}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" className="min-h-11 rounded-full px-5" onClick={onApprove}>Approve</Button>
+        <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onHide}>Hide</Button>
+        <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onDelete}>Delete</Button>
+        <Button size="sm" variant="secondary" className="min-h-11 rounded-full px-5" onClick={onBlock}>Block sender</Button>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Nobody else can see this. Approving lets it wait for your answer like a normal question.
+      </p>
     </div>
   );
 }
@@ -1161,7 +1231,9 @@ function GatePage() {
   const extrasDirty =
     currentlyLabel !== (profile.currently_label ?? "") ||
     currentlyText !== (profile.currently_text ?? "");
-  const unanswered = questions.filter((q) => !q.answer).length;
+  const unanswered = questions.filter(
+    (q) => !q.answer?.trim() && !q.safety_flag && !q.owner_hidden,
+  ).length;
   const activePoll = polls.find((p) => !p.closed && (!p.expires_at || new Date(p.expires_at) > new Date())) ?? null;
 
   async function saveSettings() {
@@ -1373,6 +1445,68 @@ function GatePage() {
     }
   }
 
+  async function deleteFlaggedEntry(entryId: string) {
+    try {
+      await deleteEntry(entryId);
+      notify.success("Deleted");
+      refetch();
+      refetchSealed();
+    } catch {
+      notify.error("Could not delete that fragment");
+    }
+  }
+
+  async function blockFlaggedEntry(entryId: string) {
+    try {
+      const blocked = await blockEntrySender(entryId);
+      notify.success(blocked ? "Sender blocked from this wall" : "Hidden. No sender fingerprint was available to block");
+      refetch();
+      refetchSealed();
+    } catch {
+      notify.error("Could not block that sender");
+    }
+  }
+
+  async function approveFlaggedQuestion(questionId: string) {
+    try {
+      await approveSafetyQuestion(questionId);
+      notify.success("Approved. It now waits for your answer");
+      refetchQuestions();
+    } catch {
+      notify.error("Could not approve that question");
+    }
+  }
+
+  async function hideFlaggedQuestion(questionId: string) {
+    try {
+      await hideSafetyQuestion(questionId);
+      notify.success("Hidden");
+      refetchQuestions();
+    } catch {
+      notify.error("Could not hide that question");
+    }
+  }
+
+  async function deleteFlaggedQuestion(questionId: string) {
+    try {
+      await deleteQuestion(questionId);
+      notify.success("Deleted");
+      refetchQuestions();
+    } catch {
+      notify.error("Could not delete that question");
+    }
+  }
+
+  async function blockFlaggedQuestion(questionId: string) {
+    try {
+      const blocked = await blockQuestionSender(questionId);
+      notify.success(blocked ? "Sender blocked from this wall" : "Hidden. No sender fingerprint was available to block");
+      refetchQuestions();
+    } catch {
+      notify.error("Could not block that sender");
+    }
+  }
+
   async function closeActivePoll() {
     if (!activePoll) return;
     try {
@@ -1484,8 +1618,9 @@ function GatePage() {
     .slice(0, 5);
 
   const pendingEntries = entries.filter((e) => e.pending_approval && !e.is_visible);
+  const flaggedQuestions = questions.filter((q) => q.pending_approval && q.safety_flag);
   const pendingSealed = sealed.filter((e) => e.pending_approval && e.is_visible === false);
-  const waitingCount = pendingEntries.length + pendingSealed.length;
+  const waitingCount = pendingEntries.length + pendingSealed.length + flaggedQuestions.length;
 
   // The Memory Box holds kept pieces only: starred, or filed
   // into a collection. It is not a second copy of the inbox.
@@ -1565,6 +1700,18 @@ function GatePage() {
                 {greeting}. <span className="text-gradient">{ownerName}</span>
               </h1>
               <p className="mt-2 text-muted-foreground">Your wall manager. Your little corner is waiting.</p>
+              {unanswered > 0 && (
+                <button
+                  onClick={() => {
+                    setInboxTab("questions");
+                    setTab("inbox");
+                  }}
+                  className="mt-3 mr-2 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
+                >
+                  {unanswered} {unanswered === 1 ? "question is" : "questions are"} live on your wall waiting for your answer
+                  <span aria-hidden>→</span>
+                </button>
+              )}
               {unreadCount > 0 && (
                 <button
                   onClick={() => setTab("inbox")}
@@ -1854,6 +2001,8 @@ function GatePage() {
                         entry={entry}
                         onApprove={() => approvePending(entry.id)}
                         onKeepHidden={() => keepPendingHidden(entry.id)}
+                        onDelete={() => deleteFlaggedEntry(entry.id)}
+                        onBlock={() => blockFlaggedEntry(entry.id)}
                       />
                     ))}
                   </div>
@@ -1924,6 +2073,27 @@ function GatePage() {
             )}
 
             {inboxTab === "questions" && (
+              <>
+              {flaggedQuestions.length > 0 && (
+                <div className="mx-auto mb-8 max-w-3xl space-y-3">
+                  <div>
+                    <h2 className="font-serif text-2xl">Held for your approval</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      These questions matched the safety hold. Nobody else can see them until you approve one.
+                    </p>
+                  </div>
+                  {flaggedQuestions.map((question) => (
+                    <FlaggedQuestionRow
+                      key={question.id}
+                      question={question}
+                      onApprove={() => approveFlaggedQuestion(question.id)}
+                      onHide={() => hideFlaggedQuestion(question.id)}
+                      onDelete={() => deleteFlaggedQuestion(question.id)}
+                      onBlock={() => blockFlaggedQuestion(question.id)}
+                    />
+                  ))}
+                </div>
+              )}
               <QASection
                 questions={questions}
                 repliedFragments={repliedFragments}
@@ -1934,6 +2104,7 @@ function GatePage() {
                 wallTheme={profile.theme}
                 customTheme={parseCustomTheme(profile.custom_theme)}
               />
+              </>
             )}
 
             {inboxTab === "memory" && (

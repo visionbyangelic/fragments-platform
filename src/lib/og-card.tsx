@@ -355,10 +355,21 @@ function clip(text: string, limit: number): string {
 function NoteCard({ note, avatarUrl }: { note: OgNote; avatarUrl: string | null }) {
   const isQa = note.kind === "qa";
   const sender = note.senderName?.trim() || "Anonymous";
-  const body = clip(note.text, isQa && note.answer ? 150 : 300);
+  const body = clip(note.text, note.answer ? 150 : 300);
   const answer = note.answer ? clip(note.answer, 170) : null;
-  const bodySize =
-    body.length <= 60 ? 64 : body.length <= 120 ? 54 : body.length <= 200 ? 46 : 40;
+  const bodySize = answer
+    ? body.length <= 60
+      ? 56
+      : body.length <= 120
+        ? 48
+        : 42
+    : body.length <= 60
+      ? 64
+      : body.length <= 120
+        ? 54
+        : body.length <= 200
+          ? 46
+          : 40;
   const link = `myfragment.link/${note.username}`;
 
   return (
@@ -449,7 +460,7 @@ function NoteCard({ note, avatarUrl }: { note: OgNote; avatarUrl: string | null 
               color: POCKET,
             }}
           >
-            {note.ownerName}: {answer}
+            {isQa ? `${note.ownerName}: ` : `${note.ownerName} replied: `}{answer}
           </div>
         ) : null}
         <div

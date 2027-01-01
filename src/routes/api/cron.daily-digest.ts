@@ -117,24 +117,49 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
             const startIso = windowStart.toISOString();
             const endIso = windowEnd.toISOString();
 
-            const { data: entries } = await admin
+            let entriesResult = await admin
               .from("entries")
               .select(
-                "id, name, sender_hidden, message, is_visible, is_private, pending_approval, reveal_date, created_at",
+                "id, name, sender_hidden, message, is_visible, is_private, pending_approval, safety_flag, reveal_date, created_at",
               )
               .eq("profile_id", profile.id)
               .gt("created_at", startIso)
               .lte("created_at", endIso)
               .order("created_at", { ascending: false })
               .limit(200);
-            const { data: questions } = await admin
+            if (entriesResult.error) {
+              // Before migration 031 there is no safety_flag.
+              entriesResult = await admin
+                .from("entries")
+                .select(
+                  "id, name, sender_hidden, message, is_visible, is_private, pending_approval, reveal_date, created_at",
+                )
+                .eq("profile_id", profile.id)
+                .gt("created_at", startIso)
+                .lte("created_at", endIso)
+                .order("created_at", { ascending: false })
+                .limit(200);
+            }
+            const entries = entriesResult.data;
+            let questionsResult = await admin
               .from("questions")
-              .select("id, name, is_anonymous, question, created_at")
+              .select("id, name, is_anonymous, question, pending_approval, safety_flag, created_at")
               .eq("profile_id", profile.id)
               .gt("created_at", startIso)
               .lte("created_at", endIso)
               .order("created_at", { ascending: false })
               .limit(200);
+            if (questionsResult.error) {
+              questionsResult = await admin
+                .from("questions")
+                .select("id, name, is_anonymous, question, created_at")
+                .eq("profile_id", profile.id)
+                .gt("created_at", startIso)
+                .lte("created_at", endIso)
+                .order("created_at", { ascending: false })
+                .limit(200);
+            }
+            const questions = questionsResult.data;
 
             // Reactions land on fragments, so gather this wall's
             // fragment ids first, then the reactions in the window.
@@ -161,8 +186,14 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
               }
             }
 
-            const entryRows = entries ?? [];
-            const questionRows = questions ?? [];
+            // Safety-held content is excluded from the digest
+            // entirely: no count, no excerpt, before approval.
+            const entryRows = (entries ?? []).filter(
+              (e: any) => !e.safety_flag,
+            );
+            const questionRows = (questions ?? []).filter(
+              (q: any) => !q.safety_flag && q.pending_approval !== true,
+            );
             const quotable = entryRows.filter(
               (e: any) =>
                 e.is_visible === true &&
