@@ -5,8 +5,10 @@
 // Safety rules baked into the shape of the data: excerpts only ever
 // carry public, unsealed fragments and questions. Sealed and private
 // fragments arrive here as a count and nothing else, so their words
-// and their senders cannot reach an inbox. Reactions are counts by
-// kind; who reacted is never part of this.
+// and their senders cannot reach an inbox. Due sealed fragments and
+// Future Me letters are a safe ready notice and a Manage wall link,
+// never the message or letter itself. Reactions are counts by kind;
+// who reacted is never part of this.
 
 export interface DigestExcerpt {
   name: string;
@@ -18,6 +20,8 @@ export interface DailyDigest {
   username: string;
   fragmentCount: number;
   sealedOrPrivateCount: number;
+  sealedReadyCount?: number;
+  futureMeReadyCount?: number;
   questionCount: number;
   reactionCounts: { heart: number; laugh: number; warm: number };
   fragmentExcerpts: DigestExcerpt[];
@@ -40,6 +44,8 @@ function plural(count: number, one: string, many: string): string {
 
 export function digestTotal(d: DailyDigest): number {
   return (
+    (d.sealedReadyCount ?? 0) +
+    (d.futureMeReadyCount ?? 0) +
     d.fragmentCount +
     d.questionCount +
     d.reactionCounts.heart +
@@ -50,6 +56,18 @@ export function digestTotal(d: DailyDigest): number {
 
 export function digestSubject(d: DailyDigest): string {
   const bits: string[] = [];
+  if (d.sealedReadyCount)
+    bits.push(
+      plural(d.sealedReadyCount, "sealed message ready", "sealed messages ready"),
+    );
+  if (d.futureMeReadyCount)
+    bits.push(
+      plural(
+        d.futureMeReadyCount,
+        "Future Me letter ready",
+        "Future Me letters ready",
+      ),
+    );
   if (d.fragmentCount)
     bits.push(plural(d.fragmentCount, "new fragment", "new fragments"));
   if (d.questionCount)
@@ -79,6 +97,18 @@ export function digestHtml(d: DailyDigest): string {
   const reactions =
     d.reactionCounts.heart + d.reactionCounts.laugh + d.reactionCounts.warm;
   const summary: string[] = [];
+  if (d.sealedReadyCount)
+    summary.push(
+      plural(d.sealedReadyCount, "sealed message ready to open", "sealed messages ready to open"),
+    );
+  if (d.futureMeReadyCount)
+    summary.push(
+      plural(
+        d.futureMeReadyCount,
+        "Future Me letter ready to open",
+        "Future Me letters ready to open",
+      ),
+    );
   if (d.fragmentCount)
     summary.push(plural(d.fragmentCount, "new fragment", "new fragments"));
   if (d.questionCount)
@@ -91,6 +121,10 @@ export function digestHtml(d: DailyDigest): string {
   const sealedLine = d.sealedOrPrivateCount
     ? `<p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:#2a1430;">${plural(d.sealedOrPrivateCount, "of those fragments is", "of those fragments are")} sealed or private, so nothing about ${d.sealedOrPrivateCount === 1 ? "it" : "them"} is quoted here. Open Manage wall to see what is waiting.</p>`
     : "";
+  const readyLine =
+    d.sealedReadyCount || d.futureMeReadyCount
+      ? `<p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#2a1430;">Something you were waiting for is ready. Open Manage wall and tap <strong>Open</strong>. Nothing sealed is quoted in this email.</p>`
+      : "";
   return [
     `<div style="background:#ffe7a3;padding:32px 16px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">`,
     `<div style="max-width:520px;margin:0 auto;background:#ffffff;border:2px dashed #a91458;border-radius:24px;padding:32px 28px;">`,
@@ -100,6 +134,7 @@ export function digestHtml(d: DailyDigest): string {
     excerptHtml("NEW FRAGMENTS", d.fragmentExcerpts),
     excerptHtml("QUESTIONS WAITING", d.questionExcerpts),
     reactionLine,
+    readyLine,
     sealedLine,
     `<p style="margin:28px 0 0;"><a href="${gateUrl}" style="display:inline-block;background:#a91458;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:999px;">Manage wall</a></p>`,
     `<p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#8a7580;">Your wall: <a href="${escapeHtml(wallUrl)}" style="color:#a91458;">${escapeHtml(wallUrl.replace("https://", ""))}</a></p>`,
@@ -118,6 +153,11 @@ export function digestText(d: DailyDigest): string {
     lines.push(``, `"${item.text}"`, `from ${item.name}`);
   for (const item of d.questionExcerpts)
     lines.push(``, `Question: "${item.text}"`, `from ${item.name}`);
+  if (d.sealedReadyCount || d.futureMeReadyCount)
+    lines.push(
+      ``,
+      `Something you were waiting for is ready. Open Manage wall and tap Open. Nothing sealed is quoted in this email.`,
+    );
   if (d.sealedOrPrivateCount)
     lines.push(
       ``,

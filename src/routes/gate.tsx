@@ -20,6 +20,10 @@ import {
   dismissPendingEntry,
   fetchEntries,
   fetchOwnerSealedEntries,
+  fetchOwnerSealedReadyEntries,
+  isSealedReady,
+  markSealedOpened,
+  readOpenedSealedIds,
   setEntryVisibility,
   subscribeToEntries,
   type Entry,
@@ -49,7 +53,7 @@ import {
   type QuizQuestion,
 } from "@/lib/quizzes";
 import { fetchCapsules, type Capsule } from "@/lib/capsules";
-import { fetchLetters, type Letter } from "@/lib/letters";
+import { fetchLetters, markLetterOpened, type Letter } from "@/lib/letters";
 import { fetchReactions, type ReactionCounts } from "@/lib/reactions";
 import { fetchRepliedFragments, fetchReplies } from "@/lib/replies";
 import {
@@ -68,6 +72,7 @@ import { canNativeShare, quizShareUrl, shareOrCopyLink, wallShareUrl } from "@/l
 const QRCode = lazy(() => import("react-qr-code"));
 import { parseSocialLinks, showSection, SOCIAL_PLATFORMS, validateSocialUrl, type SocialLink, type WallSections } from "@/lib/social";
 import { FragmentCard } from "@/components/FragmentCard";
+import { SealedReadyCard } from "@/components/SealedReadyCard";
 import { QASection } from "@/components/QASection";
 import { CreateSheet } from "@/components/CreateSheet";
 import {
@@ -421,7 +426,7 @@ function SealedRow({
           read it early.{" "}
           {waiting
             ? "It is waiting for your approval, so no sealed note shows on your wall yet."
-            : "It opens itself on the day."}
+            : "On the day it will wait at the top here and on your wall with an Open button."}
         </p>
         {waiting && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -854,6 +859,18 @@ function GatePage() {
     queryFn: () => fetchOwnerSealedEntries(profileId!),
     enabled: !!profileId,
   });
+  const { data: sealedReadyServer = null, refetch: refetchSealedReady } = useQuery({
+    queryKey: ["sealed-ready", profileId],
+    queryFn: () => fetchOwnerSealedReadyEntries(profileId!),
+    enabled: !!profileId,
+  });
+  const [openedSealedIds, setOpenedSealedIds] = useState<string[]>([]);
+  const [justOpenedSealedIds, setJustOpenedSealedIds] = useState<string[]>([]);
+  const [justOpenedLetterIds, setJustOpenedLetterIds] = useState<string[]>([]);
+  useEffect(() => {
+    setOpenedSealedIds(profileId ? readOpenedSealedIds(profileId) : []);
+    setJustOpenedSealedIds([]);
+  }, [profileId]);
   const { data: questions = [], refetch: refetchQuestions } = useQuery({
     queryKey: ["questions", profileId],
     queryFn: () => fetchQuestions(profileId!),
@@ -1621,6 +1638,48 @@ function GatePage() {
   const flaggedQuestions = questions.filter((q) => q.pending_approval && q.safety_flag);
   const pendingSealed = sealed.filter((e) => e.pending_approval && e.is_visible === false);
   const waitingCount = pendingEntries.length + pendingSealed.length + flaggedQuestions.length;
+  const sealedReadyById = new Map<string, Entry>();
+  for (const entry of [...entries, ...(sealedReadyServer ?? [])]) {
+    if (isSealedReady(entry)) sealedReadyById.set(entry.id, entry);
+  }
+  const sealedReady = [...sealedReadyById.values()]
+    .filter(
+      (entry) =>
+        justOpenedSealedIds.includes(entry.id) ||
+        !openedSealedIds.includes(entry.id),
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.reveal_date ?? 0).getTime() -
+        new Date(b.reveal_date ?? 0).getTime(),
+    );
+  async function openSealedReady(entry: Entry) {
+    setJustOpenedSealedIds((ids) =>
+      ids.includes(entry.id) ? ids : [...ids, entry.id],
+    );
+    setOpenedSealedIds((ids) =>
+      ids.includes(entry.id) ? ids : [...ids, entry.id],
+    );
+    await markSealedOpened(profileId!, entry.id);
+    void refetchSealedReady();
+  }
+
+  const dueLetters = letters.filter(
+    (letter) =>
+      new Date(letter.deliver_date).getTime() <= Date.now() &&
+      (!letter.opened || justOpenedLetterIds.includes(letter.id)),
+  );
+  async function openLetter(letter: Letter) {
+    setJustOpenedLetterIds((ids) =>
+      ids.includes(letter.id) ? ids : [...ids, letter.id],
+    );
+    try {
+      await markLetterOpened(letter.id);
+      void refetchLetters();
+    } catch {
+      /* the letter is open on screen; bookkeeping can retry */
+    }
+  }
 
   // The Memory Box holds kept pieces only: starred, or filed
   // into a collection. It is not a second copy of the inbox.
@@ -1722,6 +1781,63 @@ function GatePage() {
                 </button>
               )}
             </div>
+
+            {sealedReady.length > 0 && (
+              <div>
+                {sealedReady.map((entry) => (
+                  <SealedReadyCard
+                    key={entry.id}
+                    entry={entry}
+                    onOpen={(opened) => void openSealedReady(opened)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {dueLetters.map((letter) => {
+              const opened =
+                letter.opened || justOpenedLetterIds.includes(letter.id);
+              return (
+                <section
+                  key={letter.id}
+                  aria-label="Future Me letter ready to open"
+                  className="glass rounded-4xl p-6 sm:p-8"
+                >
+                  <p className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-primary-foreground">
+                    <Mail className="h-3.5 w-3.5" aria-hidden />
+                    {opened ? "Opened" : "Ready to open"}
+                  </p>
+                  <h2 className="mt-3 font-serif text-2xl leading-tight">
+                    {opened
+                      ? "Dear Future Me"
+                      : "Your Future Me letter is ready"}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Sealed until{" "}
+                    {new Date(letter.deliver_date).toLocaleDateString(undefined, {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}{" "}
+                    · private, only for you
+                  </p>
+                  {opened ? (
+                    <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-background/60 p-4 text-[16px] leading-relaxed">
+                      {letter.letter}
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void openLetter(letter)}
+                      className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-[16px] font-bold text-primary-foreground transition hover:opacity-90 sm:w-auto"
+                    >
+                      <Mail className="h-5 w-5" aria-hidden />
+                      Open Future Me letter
+                    </button>
+                  )}
+                </section>
+              );
+            })}
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="glass rounded-3xl p-5 text-center">
@@ -1890,14 +2006,25 @@ function GatePage() {
               </div>
             )}
 
-            {letters.length > 0 && (
+            {letters.some(
+              (letter) =>
+                new Date(letter.deliver_date).getTime() > Date.now() ||
+                (letter.opened && !justOpenedLetterIds.includes(letter.id)),
+            ) && (
               <div className="glass rounded-4xl p-6 sm:p-8">
                 <div className="flex items-center gap-2">
                   <Mail className="h-5 w-5 text-primary" aria-hidden />
                   <p className="text-sm font-medium">Dear Future Me</p>
                 </div>
                 <div className="mt-3 space-y-3">
-                  {letters.map((l) => {
+                  {letters
+                    .filter(
+                      (letter) =>
+                        new Date(letter.deliver_date).getTime() > Date.now() ||
+                        (letter.opened &&
+                          !justOpenedLetterIds.includes(letter.id)),
+                    )
+                    .map((l) => {
                     const due = new Date(l.deliver_date) <= new Date();
                     return (
                       <div key={l.id} className="rounded-3xl border border-border bg-background/40 p-4">
@@ -1985,6 +2112,13 @@ function GatePage() {
 
             {inboxTab === "fragments" && (
               <>
+                {sealedReady.map((entry) => (
+                  <SealedReadyCard
+                    key={entry.id}
+                    entry={entry}
+                    onOpen={(opened) => void openSealedReady(opened)}
+                  />
+                ))}
                 {pendingEntries.length > 0 && (
                   <div className="mx-auto max-w-3xl space-y-3">
                     <div>

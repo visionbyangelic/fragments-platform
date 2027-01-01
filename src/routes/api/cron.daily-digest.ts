@@ -13,7 +13,10 @@ import type {} from "@tanstack/react-start";
 // Vercel Cron (see vercel.json, 18:00 UTC, 19:00 in Lagos).
 //
 // One email per owner per day, only when something landed since
-// their last digest: new fragments, questions waiting, reactions.
+// their last digest: new fragments, questions waiting, reactions,
+// or a sealed fragment / Future Me letter becoming due. Due
+// reminders are stamped once in migration 032, so they never
+// repeat daily.
 // This replaces the old per-event emails, which are switched off in
 // /api/notify, so nobody ever gets both.
 //
@@ -29,8 +32,13 @@ import type {} from "@tanstack/react-start";
 // Privacy, same rules as the wall itself: excerpts only from public,
 // unsealed, approved fragments and from questions. Sealed and
 // private fragments are a count only, never quoted, sender never
-// named. Reactions are counts by kind; visitor ids are never
-// selected. Sender recording columns are never selected either.
+// named. A due sealed fragment or Future Me letter is a safe
+// ready notice with a Manage wall link, never its contents.
+// Reactions are counts by kind; visitor ids are never selected.
+// Sender recording columns are never selected either. Only owners
+// with email notifications on and a real confirmed account or
+// recovery email are emailed; internal username-only addresses
+// never receive mail.
 
 const FROM = "Fragments <hello@myfragment.link>";
 const MAX_EXCERPTS = 3;
@@ -161,6 +169,36 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
             }
             const questions = questionsResult.data;
 
+            // Due sealed and Future Me reminders. Ids only: no
+            // message, letter or sender is selected for email.
+            // Before migration 032 these columns do not exist and
+            // no reminder is claimed or sent.
+            const sealedReadyResult = await admin
+              .from("entries")
+              .select("id")
+              .eq("profile_id", profile.id)
+              .not("reveal_date", "is", null)
+              .lte("reveal_date", endIso)
+              .is("sealed_opened_at", null)
+              .is("sealed_reminder_sent_at", null)
+              .eq("pending_approval", false)
+              .is("safety_flag", null)
+              .limit(200);
+            const sealedReadyIds = sealedReadyResult.error
+              ? []
+              : (sealedReadyResult.data ?? []).map((e: any) => e.id);
+            const lettersReadyResult = await admin
+              .from("letters")
+              .select("id")
+              .eq("profile_id", profile.id)
+              .lte("deliver_date", endIso)
+              .eq("opened", false)
+              .is("reminder_sent_at", null)
+              .limit(200);
+            const lettersReadyIds = lettersReadyResult.error
+              ? []
+              : (lettersReadyResult.data ?? []).map((l: any) => l.id);
+
             // Reactions land on fragments, so gather this wall's
             // fragment ids first, then the reactions in the window.
             // Only the kind is selected, never who reacted.
@@ -208,6 +246,8 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
               username: profile.username as string,
               fragmentCount: entryRows.length,
               sealedOrPrivateCount: entryRows.length - quotable.length,
+              sealedReadyCount: sealedReadyIds.length,
+              futureMeReadyCount: lettersReadyIds.length,
               questionCount: questionRows.length,
               reactionCounts,
               fragmentExcerpts: quotable
@@ -256,6 +296,8 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
                   fragments: digest.fragmentCount,
                   questions: digest.questionCount,
                   reactions: reactionCounts,
+                  sealedReady: sealedReadyIds.length,
+                  futureMeReady: lettersReadyIds.length,
                 },
               });
             if (claimError) {
@@ -269,6 +311,32 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
                 );
               }
               continue;
+            }
+
+            // Stamp reminders before sending, only where still
+            // unstamped. A failed send clears exactly these
+            // stamps below, so the next digest can retry once.
+            let claimedSealedIds: string[] = [];
+            let claimedLetterIds: string[] = [];
+            if (sealedReadyIds.length) {
+              const { data: claimed } = await admin
+                .from("entries")
+                .update({ sealed_reminder_sent_at: endIso })
+                .in("id", sealedReadyIds)
+                .is("sealed_reminder_sent_at", null)
+                .is("sealed_opened_at", null)
+                .select("id");
+              claimedSealedIds = (claimed ?? []).map((e: any) => e.id);
+            }
+            if (lettersReadyIds.length) {
+              const { data: claimed } = await admin
+                .from("letters")
+                .update({ reminder_sent_at: endIso })
+                .in("id", lettersReadyIds)
+                .is("reminder_sent_at", null)
+                .eq("opened", false)
+                .select("id");
+              claimedLetterIds = (claimed ?? []).map((l: any) => l.id);
             }
 
             let sendOk = false;
@@ -302,6 +370,20 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
             }
 
             if (!sendOk) {
+              if (claimedSealedIds.length) {
+                await admin
+                  .from("entries")
+                  .update({ sealed_reminder_sent_at: null })
+                  .in("id", claimedSealedIds)
+                  .eq("sealed_reminder_sent_at", endIso);
+              }
+              if (claimedLetterIds.length) {
+                await admin
+                  .from("letters")
+                  .update({ reminder_sent_at: null })
+                  .in("id", claimedLetterIds)
+                  .eq("reminder_sent_at", endIso);
+              }
               await admin
                 .from("digest_log")
                 .delete()

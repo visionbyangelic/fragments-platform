@@ -19,6 +19,8 @@ export type Entry = {
   is_private: boolean;
   is_favorite: boolean;
   reveal_date: string | null;
+  /** Owner opened a due sealed fragment. Absent before migration 032. */
+  sealed_opened_at?: string | null;
   /** The sender's wall username when they were signed in. Only ever
       shown to the wall's owner, and only when sender_hidden is false. */
   sender_username: string | null;
@@ -374,4 +376,77 @@ export async function blockEntrySender(id: string): Promise<boolean> {
   });
   if (error) throw error;
   return data === true;
+}
+
+
+// A sealed fragment whose day has arrived and whose owner has
+// not opened it yet. Pending and safety-held pieces stay in the
+// approval queue first; private pieces are owner-only here, the
+// same as everywhere else.
+export function isSealedReady(entry: Entry, now = Date.now()): boolean {
+  return Boolean(
+    entry.reveal_date &&
+      new Date(entry.reveal_date).getTime() <= now &&
+      !entry.sealed_opened_at &&
+      !(entry.pending_approval && !entry.is_visible) &&
+      !entry.safety_flag,
+  );
+}
+
+const openedSealedKey = (profileId: string) =>
+  `fragments-opened-sealed:${profileId}`;
+
+// Before migration 032 the opened mark lives on this browser, so
+// the ready card still works and does not nag after opening.
+export function readOpenedSealedIds(profileId: string): string[] {
+  try {
+    const raw = localStorage.getItem(openedSealedKey(profileId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberOpenedSealed(profileId: string, entryId: string) {
+  try {
+    const ids = new Set(readOpenedSealedIds(profileId));
+    ids.add(entryId);
+    localStorage.setItem(openedSealedKey(profileId), JSON.stringify([...ids]));
+  } catch {
+    /* storage is a convenience, never a blocker */
+  }
+}
+
+// Due, unopened sealed fragments for the owner, message included.
+// The database function checks ownership and the reveal date, so
+// a future sealed message can never arrive through here. Null
+// means migration 032 has not run yet; callers fall back to the
+// entries already loaded plus the browser opened mark.
+export async function fetchOwnerSealedReadyEntries(
+  profileId: string,
+): Promise<Entry[] | null> {
+  const { data, error } = await sb.rpc("fetch_owner_sealed_ready", {
+    p_profile_id: profileId,
+  });
+  if (error) return null;
+  return ((data ?? []) as Entry[]).map((e) => ({
+    ...e,
+    sender_visitor_id: null,
+  }));
+}
+
+export async function markSealedOpened(
+  profileId: string,
+  entryId: string,
+): Promise<void> {
+  rememberOpenedSealed(profileId, entryId);
+  const { error } = await sb.rpc("mark_sealed_opened", {
+    p_entry_id: entryId,
+  });
+  if (!error) return;
+  // Migration 032 not applied yet: the browser mark above is the
+  // record for now. Never block opening on bookkeeping.
 }

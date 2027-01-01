@@ -36,10 +36,10 @@ type View = "menu" | "poll" | "quiz" | "capsule" | "letter";
 // start the things a wall can hold: a poll, a quiz, a time capsule,
 // or a letter to your future self. The question box is not created
 // here; it is a wall section switch under Profile, Wall settings
-// (Angelic, 31 Dec 2026: under Create it was pretty weird). Future Me is a
-// placeholder: letters are kept and revealed on the dashboard when
-// their day comes, and the email that would deliver one still waits
-// for the domain.
+// (Angelic, 31 Dec 2026: under Create it was pretty weird). Future Me
+// letters wait in Manage wall with an Open button on their day,
+// and the daily email reminds owners who have a real email and
+// notifications on. The letter itself never goes in email.
 export function CreateSheet({ open, onOpenChange, profile, onCreated, activePollQuestion, activeQuizTitle }: Props) {
   const [view, setView] = useState<View>("menu");
   const [busy, setBusy] = useState(false);
@@ -196,7 +196,7 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
                   ? "How well do your friends know you? 3 to 10 questions — they play on your wall, you see every score, and you choose whether the leaderboard is public."
                   : view === "capsule"
                   ? "A date and a title. Friends contribute while it is sealed, and it opens itself on the day."
-                  : "A private letter to your future self. No email is sent: it is saved here and opens in your wall manager on the day."}
+                  : "A private letter to your future self. It waits in Manage wall with an Open button on the day, and we email a reminder if you have a real email and notifications on."}
           </DialogDescription>
         </DialogHeader>
 
@@ -639,8 +639,10 @@ export function CreateSheet({ open, onOpenChange, profile, onCreated, activePoll
                 className="bg-background/70"
               />
               <p className="text-xs text-muted-foreground">
-                No email is sent. Your letter is saved here and
-                opens in your wall manager on the day.
+                Your letter stays private here. On the day it waits
+                in Manage wall with an Open button, and we email a
+                reminder if you have a real email and notifications
+                on. The letter itself is never emailed.
               </p>
             </div>
             <Button type="submit" disabled={busy} className="w-full rounded-full">

@@ -20,10 +20,15 @@ import { SerendipityModal } from "@/components/SerendipityModal";
 import { PollCard } from "@/components/PollCard";
 import { LeaderboardList, QuizCard } from "@/components/QuizCard";
 import { CapsuleSection } from "@/components/CapsuleSection";
+import { SealedReadyCard } from "@/components/SealedReadyCard";
 import {
   fetchEntriesPage,
   fetchWallCounts,
   fetchSealedEntries,
+  fetchOwnerSealedReadyEntries,
+  isSealedReady,
+  markSealedOpened,
+  readOpenedSealedIds,
   subscribeToEntries,
   type Entry,
   type SealedEntry,
@@ -423,6 +428,8 @@ function Wall() {
   const themedFor = useRef<string | null>(null);
   const [serendipityOpen, setSerendipityOpen] = useState(false);
   const [tab, setTab] = useState<"board" | "ama" | "leaderboard">("board");
+  const [openedSealedIds, setOpenedSealedIds] = useState<string[]>([]);
+  const [justOpenedSealedIds, setJustOpenedSealedIds] = useState<string[]>([]);
   const [pgTab, setPgTab] = useState<ProfileGridTab>("grid");
   const [pgFavouritesOnly, setPgFavouritesOnly] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -573,6 +580,19 @@ function Wall() {
     queryFn: () => fetchSealedEntries(profileId!),
     enabled: !!profileId && deferredReady,
   });
+  // Owner only: due sealed fragments, pinned with an Open
+  // button instead of buried by their original date. The
+  // visitor preview never asks for these.
+  const { data: sealedReadyServer = null, refetch: refetchSealedReady } = useQuery({
+    queryKey: ["sealed-ready", profileId],
+    queryFn: () => fetchOwnerSealedReadyEntries(profileId!),
+    enabled:
+      !!profileId && deferredReady && myProfile?.id === profileId && !previewAsVisitor,
+  });
+  useEffect(() => {
+    setOpenedSealedIds(profileId ? readOpenedSealedIds(profileId) : []);
+    setJustOpenedSealedIds([]);
+  }, [profileId]);
   const questionsQuery = useInfiniteQuery({
     queryKey: ["questions", profileId],
     queryFn: ({ pageParam }) => fetchQuestionsPage(profileId!, pageParam),
@@ -1024,6 +1044,33 @@ function Wall() {
     });
 
   const shownFragments = publicFragments;
+  const sealedReadyById = new Map<string, Entry>();
+  for (const entry of sealedReadyServer ?? entries) {
+    if (isSealedReady(entry)) sealedReadyById.set(entry.id, entry);
+  }
+  const sealedReady = isOwner
+    ? [...sealedReadyById.values()]
+        .filter(
+          (entry) =>
+            justOpenedSealedIds.includes(entry.id) ||
+            !openedSealedIds.includes(entry.id),
+        )
+        .sort(
+          (a, b) =>
+            new Date(a.reveal_date ?? 0).getTime() -
+            new Date(b.reveal_date ?? 0).getTime(),
+        )
+    : [];
+  async function openSealedReady(entry: Entry) {
+    setJustOpenedSealedIds((ids) =>
+      ids.includes(entry.id) ? ids : [...ids, entry.id],
+    );
+    setOpenedSealedIds((ids) =>
+      ids.includes(entry.id) ? ids : [...ids, entry.id],
+    );
+    await markSealedOpened(profileId!, entry.id);
+    void refetchSealedReady();
+  }
 
   const qaOn = showSection(profile.sections, "qa");
   // The leaderboard gets its own tab: the quiz card stays in the
@@ -1597,6 +1644,13 @@ function Wall() {
 
         {effectiveTab === "board" ? (
           <>
+            {sealedReady.map((entry) => (
+              <SealedReadyCard
+                key={entry.id}
+                entry={entry}
+                onOpen={(opened) => void openSealedReady(opened)}
+              />
+            ))}
             {isProfileGrid && (
               <ProfileGridBody
                 tab={pgTab}

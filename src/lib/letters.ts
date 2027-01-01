@@ -1,11 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyWriteError } from "@/lib/friendly-error";
 
-// Dear Future Me letters. A placeholder for now: a letter is written,
-// stored, and revealed on the owner's own dashboard when its day
-// comes. The email that would deliver it is not built — that waits
-// for the domain — and the feature is only switched on for the
-// heaven test account until then.
+// Dear Future Me letters. A letter is written, stored, and
+// waits in Manage wall with an Open button when its day comes.
+// The daily digest email also carries a one-time reminder
+// notice for owners with a real email and notifications on.
+// The letter itself is never put in email.
 
 const sb = supabase as unknown as {
   from: (table: string) => any;
@@ -50,4 +50,13 @@ export async function createLetter(input: {
     .single();
   if (error) throw friendlyWriteError(error);
   return data as Letter;
+}
+
+
+export async function markLetterOpened(id: string): Promise<void> {
+  const { error } = await sb
+    .from("letters")
+    .update({ opened: true })
+    .eq("id", id);
+  if (error) throw friendlyWriteError(error);
 }
