@@ -18,6 +18,13 @@
 -- owner-only. The reminder email carries no message, no
 -- letter and no sender identity, only a notice and a link.
 --
+-- There is no public.messages table in this schema.
+-- Sealed fragments live in public.entries (message is a
+-- column there) and Future Me letters live in
+-- public.letters. The preflight below names the real
+-- tables, columns and helper functions and fails clearly
+-- before changing anything if any of them is missing.
+--
 -- Safe to run more than once. Run after 031.
 
 begin;
@@ -55,6 +62,16 @@ begin
   );
   if missing is not null then
     raise exception 'migration 032 missing columns: %', missing;
+  end if;
+
+  select string_agg(f, ', ' order by f) into missing
+  from unnest(array[
+    'public.caller_owns_profile(uuid)',
+    'public.caller_is_admin()'
+  ]) as f
+  where to_regprocedure(f) is null;
+  if missing is not null then
+    raise exception 'migration 032 missing functions: %', missing;
   end if;
 end $$;
 
