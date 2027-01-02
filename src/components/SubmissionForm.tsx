@@ -167,9 +167,9 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
             : onlyForOwner && sealed
               ? `Sealed until its day, and only for ${ownerName} after that 🔒`
               : onlyForOwner && approveMode
-                ? `Sent only for ${ownerName} 🤍 It waits for their okay, and never shows on the public wall`
+                ? `Sent only for ${ownerName} 🤍 It waits for their okay and stays hidden unless they choose to unhide it`
                 : onlyForOwner
-                  ? `Sent only for ${ownerName} 🤍 It will never show on the public wall`
+                  ? `Sent only for ${ownerName} 🤍 It stays hidden unless they choose to unhide it`
                   : sealed && approveMode
                     ? `Sealed, and waiting for ${ownerName} to approve it before its day comes 🔒`
                     : sealed
@@ -357,7 +357,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
             )}
             {!asQuestion && (
               <p className="pb-1 pl-12 text-xs leading-relaxed text-muted-foreground">
-                A private fragment that can only be seen by {ownerName}.
+                A private fragment for {ownerName}. It stays hidden from the wall unless they choose to unhide it.
               </p>
             )}
           </div>
@@ -368,7 +368,7 @@ export function SubmissionForm({ profileId, ownerName, qaEnabled = true, approve
       {approveMode && !asQuestion && (
         <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
           {onlyForOwner
-            ? `${ownerName} reads fragments before anything appears here, so yours will wait for their okay first. Private stays private either way: approving it never puts it on the public wall.`
+            ? `${ownerName} reads fragments before anything appears here, so yours will wait for their okay first. Approving it keeps it hidden unless they later choose to unhide it.`
             : `${ownerName} reads fragments before they appear here, so yours will wait for their okay first. Nothing shows on the wall until they approve it.`}
         </p>
       )}

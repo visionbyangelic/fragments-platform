@@ -48,6 +48,9 @@ export type SealedEntry = {
   is_visible?: boolean;
   pending_approval?: boolean;
   safety_flag?: string | null;
+  /** Sent only for the owner: hidden even after it opens,
+      until the owner unhides it. Absent before migration 033. */
+  is_private?: boolean;
 };
 
 // The generated Database type does not yet include our tables, so we use a
@@ -226,7 +229,8 @@ export async function submitEntry(input: {
       every visitor read path (fetch_wall_entries, entries_public,
       sealed_entries, the entry id policy, all since migration
       009) leaves it out entirely. The owner reads it in their
-      gate. It never appears on the public wall. */
+      gate. It arrives hidden, like any hidden fragment,
+      until the owner taps Unhide. */
   is_private?: boolean;
   /** The wall is approve-first: the fragment lands hidden in the
       owner's queue instead of going straight onto the wall. */
@@ -254,12 +258,11 @@ export async function submitEntry(input: {
       message: input.message,
       color: input.color,
       is_private: input.is_private ?? false,
-      // A private fragment still arrives "visible" in the owner's
-      // sense (not hidden, not waiting), it is the private mark
-      // that keeps it off the public wall. On an approve-first
-      // wall it waits hidden like any other fragment, and
-      // approving it keeps it private.
-      is_visible: !input.approve_mode,
+      // Only-for-you fragments use the ordinary hidden state:
+      // they arrive off the wall automatically. Unhide is the
+      // owner's Show for them. Approve-first fragments also
+      // arrive hidden while they wait.
+      is_visible: !input.approve_mode && !input.is_private,
       // Only named when approve-first is on, which can only be
       // true once migration 010 has added the column. Naming it
       // on every insert would break sending on walls that have
@@ -321,6 +324,23 @@ export async function restorePendingEntry(id: string): Promise<void> {
     .update({ is_visible: false, pending_approval: true })
     .eq("id", id);
   if (error) throw error;
+}
+
+// Unhide an only-for-you fragment. There is no separate
+// private/public switch: private fragments arrive hidden,
+// Unhide shows one on the wall, and the ordinary Hide button
+// hides it again. This goes through a database function, not
+// a broad update grant on is_private: the function checks
+// ownership and refuses to unhide a safety-held,
+// approval-waiting or not-yet-open sealed fragment.
+export async function unhidePrivateEntry(id: string): Promise<void> {
+  const { data, error } = await sb.rpc("unhide_private_entry", {
+    p_entry_id: id,
+  });
+  if (error) throw error;
+  if (data !== true) {
+    throw new Error("Only the wall owner can unhide this fragment.");
+  }
 }
 
 export async function setEntryFavorite(id: string, is_favorite: boolean): Promise<void> {

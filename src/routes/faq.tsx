@@ -71,8 +71,8 @@ function FaqPage() {
       <LegalSection heading="What is a private fragment?">
         <p>
           A note marked "only for you". It lands in the owner's private
-          inbox and never appears on the public wall. Other visitors never
-          receive it. A sealed fragment is different: nobody, not even the
+          inbox, hidden from the wall, unless the owner chooses to
+          unhide it. Until then, other visitors never receive it. A sealed fragment is different: nobody, not even the
           owner, can read it until the day it opens.
         </p>
       </LegalSection>

@@ -41,7 +41,7 @@ function TermsPage() {
           You can sign your fragment or leave it anonymous. Anonymous hides
           your name from the owner and from visitors; it does not make you
           untraceable if you abuse it, and the Privacy page explains exactly
-          what is recorded. A private fragment is for the owner's eyes only.
+          what is recorded. An only-for-you fragment arrives hidden from the wall; the owner can choose to unhide it.
           A sealed fragment opens on the day its sender picked.
         </p>
         <p>

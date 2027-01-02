@@ -57,8 +57,8 @@ function PrivacyPage() {
       <LegalSection heading="Private, sealed and waiting fragments">
         <p>
           A private fragment ("only for you") goes to the owner's private
-          inbox and never appears on the public wall. Other visitors never
-          receive it. A sealed fragment stays unread, even by the owner,
+          inbox, hidden from the wall, unless the owner chooses to
+          unhide it. Until then, other visitors never receive it. A sealed fragment stays unread, even by the owner,
           until its opening day. On a wall with approve-first turned on, a
           new fragment waits hidden until the owner approves it; nothing
           goes public until they choose it.

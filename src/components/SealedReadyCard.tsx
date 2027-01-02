@@ -6,8 +6,8 @@ import type { Entry } from "@/lib/entries";
 // placeholder and join the wall by its original date, buried.
 // This card sits at the top for the owner only, with one obvious
 // Open button. Visitors never see it: a public sealed fragment
-// joins their wall on its day exactly as before, and a private
-// one stays owner-only.
+// joins their wall on its day exactly as before, and an
+// only-for-you one stays hidden until the owner unhides it.
 export function SealedReadyCard({
   entry,
   onOpen,
@@ -54,7 +54,7 @@ export function SealedReadyCard({
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
             {entry.is_private
-              ? "This stays private. Visitors cannot see it."
+              ? "This stays hidden from your wall until you unhide it in your inbox."
               : entry.is_visible
                 ? "It is on your wall now too."
                 : "It stays hidden from your wall until you show it."}

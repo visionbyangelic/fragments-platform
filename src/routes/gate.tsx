@@ -426,7 +426,9 @@ function SealedRow({
           read it early.{" "}
           {waiting
             ? "It is waiting for your approval, so no sealed note shows on your wall yet."
-            : "On the day it will wait at the top here and on your wall with an Open button."}
+            : entry.is_private
+              ? "It was sent only for you, so it stays hidden from your wall after it opens until you unhide it."
+              : "On the day it will wait at the top here and on your wall with an Open button."}
         </p>
         {waiting && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -468,7 +470,7 @@ function PendingRow({
       )}
       {entry.is_private && (
         <p className="mb-2 ml-1 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
-          <Lock className="h-3 w-3" aria-hidden /> Only for you · private
+          <Lock className="h-3 w-3" aria-hidden /> Only for you · hidden
         </p>
       )}
       <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{entry.message}</p>
@@ -478,7 +480,7 @@ function PendingRow({
           ? ` · signed in as @${entry.sender_username}`
           : ""}
         {entry.is_private
-          ? " · approving keeps it private, it never goes on your public wall"
+          ? " · approving keeps it hidden unless you later unhide it"
           : ""}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -1440,10 +1442,19 @@ function GatePage() {
     }
   }
 
-  async function approvePending(entryId: string) {
+  async function approvePending(entryId: string, isPrivate = false) {
     try {
+      // Approving clears the wait and any safety hold. An
+      // only-for-you fragment still stays hidden from the
+      // wall until the owner taps Unhide; the database keeps
+      // private rows hidden even though this settles approval
+      // through the ordinary visibility update.
       await setEntryVisibility(entryId, true);
-      notify.success("Approved. It is on your wall now");
+      notify.success(
+        isPrivate
+          ? "Approved. It stays hidden until you unhide it"
+          : "Approved. It is on your wall now",
+      );
       refetch();
       refetchSealed();
     } catch {
@@ -2133,7 +2144,7 @@ function GatePage() {
                       <PendingRow
                         key={entry.id}
                         entry={entry}
-                        onApprove={() => approvePending(entry.id)}
+                        onApprove={() => approvePending(entry.id, entry.is_private)}
                         onKeepHidden={() => keepPendingHidden(entry.id)}
                         onDelete={() => deleteFlaggedEntry(entry.id)}
                         onBlock={() => blockFlaggedEntry(entry.id)}
@@ -2147,7 +2158,7 @@ function GatePage() {
                       <SealedRow
                         key={s.id}
                         entry={s}
-                        onApprove={() => approvePending(s.id)}
+                        onApprove={() => approvePending(s.id, s.is_private ?? false)}
                         onKeepHidden={() => keepPendingHidden(s.id)}
                       />
                     ))}
@@ -2247,8 +2258,8 @@ function GatePage() {
                   <h2 className="font-serif text-2xl">Memory Box</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Only kept pieces live here: fragments you starred
-                    or filed into a collection. Private pieces are
-                    only for you, and sealed pieces stay unreadable
+                    or filed into a collection. Only-for-you pieces
+                    arrive hidden, and sealed pieces stay unreadable
                     until their day; both sit under their own
                     labelled filters.
                   </p>
@@ -2268,7 +2279,7 @@ function GatePage() {
                   >
                     <option value="kept">Kept fragments ({keptEntries.length})</option>
                     <option value="favourites">Favourites</option>
-                    <option value="private">Only for you · private ({privateEntries.length})</option>
+                    <option value="private">Only for you · hidden ({privateEntries.length})</option>
                     <option value="sealed">Sealed ({sealed.length})</option>
                     {collections.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -2326,7 +2337,7 @@ function GatePage() {
                         <SealedRow
                           key={entry.id}
                           entry={entry}
-                          onApprove={() => approvePending(entry.id)}
+                          onApprove={() => approvePending(entry.id, entry.is_private ?? false)}
                           onKeepHidden={() => keepPendingHidden(entry.id)}
                         />
                       ))}
@@ -2337,7 +2348,7 @@ function GatePage() {
                     {search.trim()
                       ? "Nothing here matches that search."
                       : memoryFilter === "private"
-                        ? "Nothing private yet. Fragments marked only for you wait here, labelled, and never go on your public wall."
+                        ? "Nothing private yet. Fragments marked only for you wait here, labelled, and stay hidden from your wall unless you unhide them."
                         : "Nothing kept here yet. Keep a fragment with the star, or file one into a collection, and it will wait here."}
                   </p>
                 ) : (

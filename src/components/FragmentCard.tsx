@@ -4,6 +4,7 @@ import {
   type Entry,
   colorStyle,
   setEntryVisibility,
+  unhidePrivateEntry,
   setEntryFavorite,
   deleteEntry,
   restorePendingEntry,
@@ -240,6 +241,8 @@ export function FragmentCard({
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmUnhide, setConfirmUnhide] = useState(false);
+  const [unhideBusy, setUnhideBusy] = useState(false);
   // Gone from the screen while the undo toast runs. The row is
   // only hidden in the database until that toast closes.
   const [gone, setGone] = useState(false);
@@ -262,9 +265,22 @@ export function FragmentCard({
   function refreshEntries() {
     queryClient.invalidateQueries({ queryKey: ["entries"] });
     queryClient.invalidateQueries({ queryKey: ["sealed"] });
+    queryClient.invalidateQueries({ queryKey: ["wall-counts"] });
   }
-  const hidden = !entry.is_visible;
+  // Private fragments are stored hidden, but their label already
+  // says so. Dimming is for fragments the owner hid from the wall.
+  const hidden = !entry.is_visible && !entry.is_private;
   const displayName = entry.name?.trim() ? entry.name : "Anonymous";
+  const waitingApproval = !!entry.pending_approval && !entry.is_visible;
+  const sealedNotOpen =
+    !!entry.reveal_date && new Date(entry.reveal_date).getTime() > Date.now();
+  const unhideBlockedReason = entry.safety_flag
+    ? "Approve this flagged fragment before you can unhide it."
+    : waitingApproval
+      ? "Approve this fragment before you can unhide it."
+      : sealedNotOpen
+        ? "This sealed fragment cannot be unhidden before it opens."
+        : null;
 
   async function toggleVisibility() {
     try {
@@ -283,6 +299,30 @@ export function FragmentCard({
       refreshEntries();
     } catch {
       toast.error("Could not update fragment", { id: "fragment-card:Could not update fragment" });
+    }
+  }
+
+  async function unhidePrivate() {
+    if (unhideBusy) return;
+    setUnhideBusy(true);
+    try {
+      await unhidePrivateEntry(entry.id);
+      setConfirmUnhide(false);
+      toast.success("Fragment unhidden. It is on your wall now", {
+        id: "fragment-card:unhide",
+      });
+      refreshEntries();
+      onReacted?.();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      toast.error(
+        /approve|sealed|owner/i.test(message)
+          ? message
+          : "Could not unhide this fragment",
+        { id: "fragment-card:unhide-error" },
+      );
+    } finally {
+      setUnhideBusy(false);
     }
   }
 
@@ -357,7 +397,7 @@ export function FragmentCard({
           <button onClick={() => setOpen(true)} className="block w-full text-left">
             {entry.is_private && isOwner && (
               <span className="mb-2 mr-2 inline-flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
-                <Lock className="h-3 w-3" aria-hidden /> Only for you · private
+                <Lock className="h-3 w-3" aria-hidden /> Only for you · hidden
               </span>
             )}
             {entry.pending_approval && !entry.is_visible && isOwner && (
@@ -462,12 +502,26 @@ export function FragmentCard({
           </div>
 
           {/* Owner moderation: real buttons, keyboard
-              activatable, 44px tap targets. A private fragment
-              gets no Hide/Show (it is never on the public wall
-              either way), no Feature and no public Reply. */}
+              activatable, 44px tap targets. Hide/Show is the
+              one visibility control. An only-for-you fragment
+              arrives hidden; Unhide is its Show, after a plain
+              confirmation because the sender sent it only for
+              the owner. Safety-held, approval-waiting and
+              not-yet-open sealed fragments stay hidden until
+              those gates clear. Re-hiding uses Hide above. */}
           {isOwner && editMode && (
             <div className="mt-4 flex flex-wrap gap-2 border-t border-black/5 pt-3">
-              {!entry.is_private && (
+              {entry.is_private ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmUnhide(true)}
+                  disabled={unhideBusy || !!unhideBlockedReason}
+                  title={unhideBlockedReason ?? "Show on wall"}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden /> Unhide
+                </button>
+              ) : (
                 <button type="button" onClick={toggleVisibility} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   {entry.is_visible ? (
                     <>
@@ -514,6 +568,12 @@ export function FragmentCard({
                 </select>
               )}
             </div>
+          )}
+
+          {isOwner && editMode && entry.is_private && unhideBlockedReason && (
+            <p className="mt-2 text-xs leading-relaxed opacity-75">
+              {unhideBlockedReason}
+            </p>
           )}
 
           {isOwner && !entry.is_private && replyOpen && (
@@ -601,7 +661,7 @@ export function FragmentCard({
             )}
             {isOwner && entry.is_private && (
               <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/5 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
-                <Lock className="h-3 w-3" aria-hidden /> Only for you · private, never on your public wall
+                <Lock className="h-3 w-3" aria-hidden /> Only for you · hidden from your wall
               </p>
             )}
             {reply && (
@@ -638,6 +698,17 @@ export function FragmentCard({
         </DialogContent>
       </Dialog>
 
+      <ConfirmDialog
+        open={confirmUnhide}
+        onOpenChange={setConfirmUnhide}
+        title="Unhide this fragment?"
+        description="The sender sent this only for you, so it arrived hidden from your wall. Unhiding will show the fragment and the name they left on your wall. You can hide it again later."
+        confirmLabel="Unhide"
+        cancelLabel="Keep hidden"
+        confirmTone="primary"
+        busy={unhideBusy}
+        onConfirm={() => void unhidePrivate()}
+      />
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}

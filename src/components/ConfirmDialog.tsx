@@ -22,6 +22,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Keep it",
+  confirmTone = "destructive",
   busy = false,
   onConfirm,
 }: {
@@ -30,6 +32,8 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel: string;
+  cancelLabel?: string;
+  confirmTone?: "destructive" | "primary";
   busy?: boolean;
   onConfirm: () => void;
 }) {
@@ -47,7 +51,7 @@ export function ConfirmDialog({
             disabled={busy}
             className="mt-0 min-h-11 rounded-full border-border bg-card/60 px-5"
           >
-            Keep it
+            {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={busy}
@@ -58,7 +62,11 @@ export function ConfirmDialog({
               e.preventDefault();
               onConfirm();
             }}
-            className="min-h-11 rounded-full bg-destructive px-5 text-destructive-foreground hover:bg-destructive/90"
+            className={
+              confirmTone === "primary"
+                ? "min-h-11 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90"
+                : "min-h-11 rounded-full bg-destructive px-5 text-destructive-foreground hover:bg-destructive/90"
+            }
           >
             {busy ? "Please wait…" : confirmLabel}
           </AlertDialogAction>
