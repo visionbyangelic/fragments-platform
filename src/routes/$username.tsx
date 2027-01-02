@@ -21,6 +21,7 @@ import { PollCard } from "@/components/PollCard";
 import { LeaderboardList, QuizCard } from "@/components/QuizCard";
 import { CapsuleSection } from "@/components/CapsuleSection";
 import { SealedReadyCard } from "@/components/SealedReadyCard";
+import { FavoritesStrip } from "@/components/FavoritesStrip";
 import {
   fetchEntriesPage,
   fetchWallCounts,
@@ -152,6 +153,7 @@ export const Route = createFileRoute("/$username")({
       const [firstPage, counts, sharedNote] = await Promise.all([
         fetchEntriesPage(profile.id, {
           featuredIds: profile.featured_entry_ids ?? [],
+          excludeFavorites: profile.theme !== "profile-grid",
         }).catch(() => null),
         fetchWallCounts(profile.id).catch(() => null),
         // The shared note behind ?fragment= / ?qa=, public
@@ -532,6 +534,7 @@ function Wall() {
       "entries",
       profileId,
       wallThemeNameEarly === "profile-grid" && pgFavouritesOnly,
+      wallThemeNameEarly !== "profile-grid",
       (profile?.featured_entry_ids ?? []).join(","),
     ],
     queryFn: ({ pageParam }) =>
@@ -540,6 +543,7 @@ function Wall() {
         featuredIds: profile?.featured_entry_ids ?? [],
         favouritesOnly:
           wallThemeNameEarly === "profile-grid" && pgFavouritesOnly,
+        excludeFavorites: wallThemeNameEarly !== "profile-grid",
       }),
     initialPageParam: null as { created_at: string; id: string } | null,
     getNextPageParam: (last) => {
@@ -1043,7 +1047,20 @@ function Wall() {
       return rank(a.id) - rank(b.id);
     });
 
-  const shownFragments = publicFragments;
+  // Favorites have their own strip and See all shelf, so
+  // Latest leaves public kept cards out. The database does
+  // this in pagination after migration 034; this filter
+  // keeps the same promise before it runs. Hidden kept
+  // fragments stay here for the owner, dimmed as before.
+  const shownFragments =
+    wallThemeNameEarly === "profile-grid"
+      ? publicFragments
+      : publicFragments.filter(
+          (e: Entry) => !(e.is_favorite && e.is_visible && !e.is_private),
+        );
+  const latestTotal = wallCounts
+    ? Math.max(0, wallCounts.fragments - (wallCounts.favorites ?? 0))
+    : null;
   const sealedReadyById = new Map<string, Entry>();
   for (const entry of sealedReadyServer ?? entries) {
     if (isSealedReady(entry)) sealedReadyById.set(entry.id, entry);
@@ -1651,6 +1668,25 @@ function Wall() {
                 onOpen={(opened) => void openSealedReady(opened)}
               />
             ))}
+            {!isProfileGrid && (
+              <FavoritesStrip
+                profileId={profile.id}
+                ownerName={ownerName}
+                wallUsername={profile.username}
+                wallTheme={wallThemeName}
+                customTheme={parseCustomTheme(profile.custom_theme)}
+                featuredIds={profile.featured_entry_ids ?? []}
+                isOwner={isOwner}
+                reactionsEnabled={reactionsEnabled}
+                highlightedId={highlightId}
+                onChanged={() => {
+                  void refetch();
+                  void refetchReactions();
+                  void refetchReplies();
+                  void refetchRepliedFragments();
+                }}
+              />
+            )}
             {isProfileGrid && (
               <ProfileGridBody
                 tab={pgTab}
@@ -1784,7 +1820,7 @@ function Wall() {
                   The fragments could not load
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {publicFragments.length > 0 || sealed.length > 0
+                  {shownFragments.length > 0 || sealed.length > 0
                     ? "What you see below may be missing the newest pieces."
                     : "This wall is not empty, we just could not reach its fragments. It may be your connection."}
                 </p>
@@ -1801,13 +1837,13 @@ function Wall() {
               </div>
             )}
 
-            {showSection(profile.sections, "guestbook") && publicFragments.length > 0 && (isTimeline || isScene) && (
+            {showSection(profile.sections, "guestbook") && shownFragments.length > 0 && (isTimeline || isScene) && (
               <h2 className={isTimeline ? "timeline-signatures mb-3 text-left font-serif text-[20px] font-extrabold leading-tight sm:text-2xl" : "mb-3 text-left text-[20px] font-semibold leading-tight"}>
                 {isTimeline ? "Signatures" : sceneHeading}
               </h2>
             )}
 
-            {publicFragments.length === 0 && sealed.length === 0 ? (
+            {shownFragments.length === 0 && sealed.length === 0 ? (
               !(entriesLoading || sealedLoading || entriesError || sealedError) &&
               (isOwner ? (
                 <div className="frag-card glass mx-auto mb-16 max-w-md rounded-[var(--card-radius)] p-6 text-center sm:p-7">
@@ -1906,7 +1942,7 @@ function Wall() {
             {entriesQuery.hasNextPage && (
               <div className="mb-14 text-center">
                 <p className="mb-3 text-sm text-muted-foreground">
-                  {`Showing ${shownFragments.length}${wallCounts ? ` of ${wallCounts.fragments}` : ""} fragments. Older ones are below.`}
+                  {`Showing ${shownFragments.length}${latestTotal !== null ? ` of ${latestTotal}` : ""} latest fragments. Older ones are below.`}
                 </p>
                 <button
                   type="button"

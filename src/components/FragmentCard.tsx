@@ -266,6 +266,8 @@ export function FragmentCard({
     queryClient.invalidateQueries({ queryKey: ["entries"] });
     queryClient.invalidateQueries({ queryKey: ["sealed"] });
     queryClient.invalidateQueries({ queryKey: ["wall-counts"] });
+    queryClient.invalidateQueries({ queryKey: ["favorites-strip"] });
+    queryClient.invalidateQueries({ queryKey: ["favorites-all"] });
   }
   // Private fragments are stored hidden, but their label already
   // says so. Dimming is for fragments the owner hid from the wall.
@@ -295,7 +297,7 @@ export function FragmentCard({
   async function toggleFavorite() {
     try {
       await setEntryFavorite(entry.id, !entry.is_favorite);
-      toast.success(entry.is_favorite ? "Removed from favourites" : "Kept as a favourite", { id: "fragment-card:favourite" });
+      toast.success(entry.is_favorite ? "Removed from Favorites" : "Kept in Favorites", { id: "fragment-card:favorite" });
       refreshEntries();
     } catch {
       toast.error("Could not update fragment", { id: "fragment-card:Could not update fragment" });

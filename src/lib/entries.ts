@@ -131,6 +131,10 @@ export async function fetchEntriesPage(
     search?: string;
     featuredIds?: string[];
     favouritesOnly?: boolean;
+    /** Public favorites live in their own strip, so Latest
+        leaves them out instead of showing every kept card
+        twice. Hidden and private favorites are untouched. */
+    excludeFavorites?: boolean;
   } = {},
 ): Promise<EntriesPage> {
   let { data, error } = await sb.rpc("fetch_wall_entries_page", {
@@ -141,18 +145,20 @@ export async function fetchEntriesPage(
     p_search: opts.search?.trim() || null,
     p_featured_ids: opts.featuredIds ?? [],
     p_favourites_only: opts.favouritesOnly ?? false,
+    p_exclude_favorites: opts.excludeFavorites ?? false,
   });
   if (error) {
-    // Migration 027 not applied yet: the database still has
-    // the one-featured signature. Retry with it so walls keep
-    // loading either side of the migration.
+    // Migration 034 not applied yet: retry without the
+    // exclude-favorites argument. Latest may repeat a
+    // favorite until that migration runs, but walls keep
+    // loading either side of it.
     const retry = await sb.rpc("fetch_wall_entries_page", {
       p_profile_id: profileId,
       p_limit: WALL_PAGE_SIZE + 1,
       p_before_created: opts.cursor?.created_at ?? null,
       p_before_id: opts.cursor?.id ?? null,
       p_search: opts.search?.trim() || null,
-      p_featured_id: opts.featuredIds?.[0] ?? null,
+      p_featured_ids: opts.featuredIds ?? [],
       p_favourites_only: opts.favouritesOnly ?? false,
     } as never);
     data = retry.data;
@@ -175,6 +181,8 @@ export type WallCounts = {
   sealed: number;
   reactions: number;
   qa: number;
+  /** Public favorites only. Absent before migration 034. */
+  favorites?: number;
 };
 
 // True totals for the stats row, one call.
@@ -190,7 +198,93 @@ export async function fetchWallCounts(
     sealed: Number(data.sealed) || 0,
     reactions: Number(data.reactions) || 0,
     qa: Number(data.qa) || 0,
+    favorites: Number(data.favorites) || 0,
   };
+}
+
+export type FavoriteEntriesPage = {
+  entries: Entry[];
+  count: number;
+  hasMore: boolean;
+};
+
+function publicEntry(row: Entry): Entry {
+  return {
+    ...row,
+    sender_username: null,
+    sender_hidden: false,
+    sender_visitor_id: null,
+  };
+}
+
+// Public favorites only, read through entries_public. That
+// view is the privacy gate: visible, not private, not
+// pending, not safety-held, sealed day arrived, wall not
+// suspended. A private kept fragment cannot arrive here;
+// it joins Favorites only after the owner unhides it.
+// The exact count rides with every page, so See all stays
+// honest past the first 50.
+export async function fetchFavoriteEntriesPage(
+  profileId: string,
+  opts: {
+    cursor?: { created_at: string; id: string } | null;
+    limit?: number;
+    featuredIds?: string[];
+  } = {},
+): Promise<FavoriteEntriesPage> {
+  const limit = Math.min(Math.max(opts.limit ?? WALL_PAGE_SIZE, 1), WALL_PAGE_SIZE);
+  let query = sb
+    .from("entries_public")
+    .select(ENTRY_COLUMNS, { count: "exact" })
+    .eq("profile_id", profileId)
+    .eq("is_favorite", true)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit + 1);
+  if (opts.cursor) {
+    query = query.or(
+      `created_at.lt.${opts.cursor.created_at},and(created_at.eq.${opts.cursor.created_at},id.lt.${opts.cursor.id})`,
+    );
+  }
+  const { data, error, count } = await query;
+  if (error) throw error;
+  let rows = ((data ?? []) as Entry[]).map(publicEntry);
+  const hasMore = rows.length > limit;
+  rows = rows.slice(0, limit);
+
+  // Featured favorites lead the strip even when they are old
+  // enough to sit beyond this page. Featured data itself is
+  // untouched; this only orders the Favorites surface and
+  // marks those cards Featured inside it.
+  const featuredIds = (opts.featuredIds ?? []).slice(0, 5);
+  if (!opts.cursor && featuredIds.length > 0) {
+    const featured = await sb
+      .from("entries_public")
+      .select(ENTRY_COLUMNS)
+      .eq("profile_id", profileId)
+      .eq("is_favorite", true)
+      .in("id", featuredIds);
+    if (!featured.error) {
+      const byId = new Map<string, Entry>();
+      for (const row of rows) byId.set(row.id, row);
+      for (const row of (featured.data ?? []) as Entry[]) {
+        byId.set(row.id, publicEntry(row));
+      }
+      rows = [...byId.values()]
+        .sort((a, b) => {
+          const rank = (id: string) => {
+            const i = featuredIds.indexOf(id);
+            return i === -1 ? 100 : i;
+          };
+          return (
+            rank(a.id) - rank(b.id) ||
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+          );
+        })
+        .slice(0, limit);
+    }
+  }
+  return { entries: rows, count: count ?? rows.length, hasMore };
 }
 
 export async function fetchSealedEntries(profileId: string): Promise<SealedEntry[]> {
