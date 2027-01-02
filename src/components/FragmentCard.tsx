@@ -74,6 +74,9 @@ interface Props {
       briefly so their eye lands on it. Theme-neutral outline,
       defined once in styles.css, gone again in seconds. */
   highlighted?: boolean;
+  /** Favorites reading view: same card and controls, sized
+      for reading rather than managing the whole wall. */
+  compact?: boolean;
 }
 
 /** When a fragment landed, in plain words: today, yesterday,
@@ -100,11 +103,13 @@ export function ReactionRow({
   reactions,
   onReacted,
   className = "mt-3",
+  compact = false,
 }: {
   entryId: string;
   reactions: ReactionCounts | undefined;
   onReacted?: () => void;
   className?: string;
+  compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const counts = reactions ?? { heart: 0, laugh: 0, warm: 0, mine: [] };
@@ -134,13 +139,13 @@ export function ReactionRow({
             aria-label={label}
             aria-pressed={mine}
             title={label}
-            className={`reaction-pill relative inline-flex min-h-9 min-w-11 items-center justify-center rounded-full border px-3 py-1.5 backdrop-blur transition before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
+            className={`reaction-pill relative inline-flex ${compact ? "min-h-8 min-w-9 px-2 py-1" : "min-h-9 min-w-11 px-3 py-1.5"} items-center justify-center rounded-full border backdrop-blur transition before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
               mine
                 ? "border-transparent bg-primary shadow-md ring-2 ring-primary/50"
                 : "border-foreground/15 bg-background/70 hover:bg-background/90"
             }`}
           >
-            <span aria-hidden className="reaction-glyph text-[19px] leading-none">
+            <span aria-hidden className={`reaction-glyph leading-none ${compact ? "text-[16px]" : "text-[19px]"}`}>
               {glyph}
             </span>
           </button>
@@ -236,6 +241,7 @@ export function FragmentCard({
   wallTheme,
   customTheme,
   highlighted = false,
+  compact = false,
 }: Props) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -388,13 +394,13 @@ export function FragmentCard({
       <div
         id={!entry.is_private && entry.is_visible ? `fragment-${entry.id}` : undefined}
         data-fragment-id={entry.id}
-        className="mb-3.5 break-inside-avoid sm:mb-4 animate-float-up scroll-mt-24"
+        className={`${compact ? "mb-3" : "mb-3.5 sm:mb-4"} break-inside-avoid animate-float-up scroll-mt-24`}
         style={{ animationDelay: `${Math.min(index * 60, 600)}ms` }}
       >
         <div
           data-fragment-color={entry.color}
           style={colorStyle(entry.color)}
-          className={`frag-card group relative w-full rounded-[var(--card-radius)] p-3.5 sm:p-5 text-left shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
+          className={`frag-card group relative w-full rounded-[var(--card-radius)] ${compact ? "p-4" : "p-3.5 sm:p-5"} text-left shadow-[var(--shadow-soft)] transition-all duration-300 ${compact ? "" : "hover:-translate-y-1"} hover:shadow-[var(--shadow-glow)] ${hidden ? "opacity-50" : ""} ${highlighted ? "fragment-just-sent" : ""}`}
         >
           <button onClick={() => setOpen(true)} className="block w-full text-left">
             {entry.is_private && isOwner && (
@@ -407,15 +413,18 @@ export function FragmentCard({
                 Waiting for your approval
               </span>
             )}
-            {entry.is_favorite && !featured && (
+            {compact ? (
+              featured && (
+                <Star className="mb-1.5 h-3.5 w-3.5 fill-current opacity-55" aria-label="Featured" />
+              )
+            ) : entry.is_favorite && !featured ? (
               <Star className="mb-2 h-4 w-4 fill-current opacity-60" aria-hidden />
-            )}
-            {featured && (
+            ) : featured ? (
               <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-background/55 px-2.5 py-0.5 text-[11px] font-semibold">
                 <Pin className="h-3 w-3" aria-hidden /> Featured
               </span>
-            )}
-            <p className="font-serif text-base leading-[1.45] line-clamp-6 sm:text-[17px] whitespace-pre-wrap break-words">
+            ) : null}
+            <p className={`font-serif whitespace-pre-wrap break-words ${compact ? "text-[15px] leading-[1.5] line-clamp-[8]" : "text-base leading-[1.45] line-clamp-6 sm:text-[17px]"}`}>
               {entry.message}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -459,7 +468,7 @@ export function FragmentCard({
               when the card is too narrow to hold them. */}
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             {reactionsEnabled && !entry.is_private && entry.is_visible && (
-              <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} className="" />
+              <ReactionRow entryId={entry.id} reactions={reactions} onReacted={onReacted} className="" compact={compact} />
             )}
 
             {/* Shareable as an image, public fragments only. A
@@ -512,44 +521,47 @@ export function FragmentCard({
               not-yet-open sealed fragments stay hidden until
               those gates clear. Re-hiding uses Hide above. */}
           {isOwner && editMode && (
-            <div className="mt-4 flex flex-wrap gap-2 border-t border-black/5 pt-3">
+            <div className={`${compact ? "mt-2.5 gap-1.5 pt-2.5" : "mt-4 gap-2 pt-3"} flex flex-wrap border-t border-black/5`}>
               {entry.is_private ? (
                 <button
                   type="button"
                   onClick={() => setConfirmUnhide(true)}
                   disabled={unhideBusy || !!unhideBlockedReason}
-                  title={unhideBlockedReason ?? "Show on wall"}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Unhide fragment"
+                  title={unhideBlockedReason ?? "Unhide"}
+                  className={`inline-flex ${compact ? "h-9 w-9 justify-center px-0" : "min-h-11 px-4"} items-center gap-1.5 rounded-full bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`}
                 >
-                  <Eye className="h-3.5 w-3.5" aria-hidden /> Unhide
+                  <Eye className="h-3.5 w-3.5" aria-hidden /> <span className={compact ? "sr-only" : ""}>Unhide</span>
                 </button>
               ) : (
-                <button type="button" onClick={toggleVisibility} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <button type="button" onClick={toggleVisibility} aria-label={entry.is_visible ? "Hide fragment" : "Show fragment"} title={entry.is_visible ? "Hide" : "Show"} className={`inline-flex ${compact ? "h-9 w-9 justify-center px-0" : "min-h-11 px-4"} items-center gap-1.5 rounded-full bg-background/55 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
                   {entry.is_visible ? (
                     <>
-                      <EyeOff className="h-3.5 w-3.5" aria-hidden /> Hide
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden /> <span className={compact ? "sr-only" : ""}>Hide</span>
                     </>
                   ) : (
                     <>
-                      <Eye className="h-3.5 w-3.5" aria-hidden /> Show
+                      <Eye className="h-3.5 w-3.5" aria-hidden /> <span className={compact ? "sr-only" : ""}>Show</span>
                     </>
                   )}
                 </button>
               )}
-              <button type="button" onClick={toggleFavorite} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                <Star className="h-3.5 w-3.5" aria-hidden /> {entry.is_favorite ? "Unkeep" : "Keep"}
+              <button type="button" onClick={toggleFavorite} aria-label={entry.is_favorite ? "Remove from Favorites" : "Keep in Favorites"} title={entry.is_favorite ? "Unkeep" : "Keep"} className={`inline-flex ${compact ? "h-9 w-9 justify-center px-0" : "min-h-11 px-4"} items-center gap-1.5 rounded-full bg-background/55 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+                <Star className={`h-3.5 w-3.5 ${entry.is_favorite ? "fill-current" : ""}`} aria-hidden /> <span className={compact ? "sr-only" : ""}>{entry.is_favorite ? "Unkeep" : "Keep"}</span>
               </button>
               {onFeature && !entry.is_private && (
-                <button type="button" onClick={onFeature} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                  <Pin className="h-3.5 w-3.5" aria-hidden /> {featured ? "Unfeature" : "Feature"}
+                <button type="button" onClick={onFeature} aria-label={featured ? "Unfeature fragment" : "Feature fragment"} title={featured ? "Unfeature" : "Feature"} className={`inline-flex ${compact ? "h-9 w-9 justify-center px-0" : "min-h-11 px-4"} items-center gap-1.5 rounded-full bg-background/55 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+                  <Pin className="h-3.5 w-3.5" aria-hidden /> <span className={compact ? "sr-only" : ""}>{featured ? "Unfeature" : "Feature"}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background/55 px-4 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-destructive"
+                aria-label="Delete fragment"
+                title="Delete"
+                className={`inline-flex ${compact ? "h-9 w-9 justify-center px-0" : "min-h-11 px-4"} items-center gap-1.5 rounded-full bg-background/55 text-xs font-medium backdrop-blur transition hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-destructive`}
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
+                <Trash2 className="h-3.5 w-3.5" aria-hidden /> <span className={compact ? "sr-only" : ""}>Delete</span>
               </button>
               {collections && collections.length > 0 && onCollectionToggle && (
                 <select
